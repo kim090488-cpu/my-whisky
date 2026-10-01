@@ -48,12 +48,17 @@ export default function NewBottling() {
   const [caskType, setCaskType] = useState<CaskType>("unknown");
   const [bottler, setBottler] = useState<BottlerKind>("official");
   const [source, setSource] = useState<BarcodeSource>("unknown");
+  const [place, setPlace] = useState("");
+  const [price, setPrice] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [dupes, setDupes] = useState<DuplicateHit[]>([]);
   const [dupeChecking, setDupeChecking] = useState(false);
   const [dupeDismissed, setDupeDismissed] = useState(false);
+
+  const [placeSuggestions, setPlaceSuggestions] = useState<string[]>([]);
+  const [showPlaceSuggestions, setShowPlaceSuggestions] = useState(false);
 
   // 한글 이름 입력에 debounce 검색 — 이미 등록된 유사 이름 노출
   useEffect(() => {
@@ -95,6 +100,42 @@ export default function NewBottling() {
     };
   }, [nameKr]);
 
+  // 판매처 자동완성 — 다른 사용자가 price_records에 남긴 place 값에서 검색
+  useEffect(() => {
+    const q = place.trim();
+    if (q.length < 1) {
+      setPlaceSuggestions([]);
+      return;
+    }
+    const safe = q.replace(/[%_\\]/g, (m) => `\\${m}`);
+    const pattern = `%${safe}%`;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const { data } = await supabase
+        .from("price_records")
+        .select("place")
+        .not("place", "is", null)
+        .ilike("place", pattern)
+        .limit(30);
+      if (cancelled) return;
+      const freq = new Map<string, number>();
+      for (const row of (data ?? []) as { place: string | null }[]) {
+        const v = (row.place ?? "").trim();
+        if (!v) continue;
+        freq.set(v, (freq.get(v) ?? 0) + 1);
+      }
+      const sorted = Array.from(freq.entries())
+        .sort((a, b) => b[1] - a[1])
+        .map(([v]) => v)
+        .slice(0, 8);
+      setPlaceSuggestions(sorted);
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [place]);
+
   function intOrNull(v: string): number | null {
     const s = v.trim();
     if (!s) return null;
@@ -122,6 +163,14 @@ export default function NewBottling() {
     if (age !== null && (age < 0 || age > 100)) { setError("숙성 연수 0~100"); return; }
     const abvN = numOrNull(abv);
     if (abvN !== null && (abvN < 20 || abvN > 80)) { setError("ABV 20~80%"); return; }
+
+    const placeTrim = place.trim();
+    if (placeTrim.length > 100) { setError("판매처는 100자 이내"); return; }
+    const priceN = numOrNull(price);
+    if (priceN !== null && (priceN <= 0 || priceN > 100_000_000)) {
+      setError("가격은 1 ~ 1억 사이");
+      return;
+    }
 
     setSaving(true);
     const { data, error: insertError } = await supabase
@@ -156,6 +205,21 @@ export default function NewBottling() {
       if (barcodeError && !/duplicate|unique/i.test(barcodeError.message)) {
         // 위스키 등록은 됐으니 진행하되 유저에게 알림
         Alert.alert("바코드 등록 실패", `위스키는 등록됐지만 바코드 저장에 실패했어요: ${barcodeError.message}`);
+      }
+    }
+    if (newId && (placeTrim || priceN !== null)) {
+      const { error: priceError } = await supabase
+        .from("price_records")
+        .insert({
+          bottling_id: newId,
+          user_id: session.user.id,
+          price: priceN,
+          currency: "KRW",
+          source: "retail",
+          place: placeTrim || null,
+        } as never);
+      if (priceError) {
+        Alert.alert("판매처/가격 저장 실패", `위스키는 등록됐어요: ${priceError.message}`);
       }
     }
     setSaving(false);
@@ -287,6 +351,54 @@ export default function NewBottling() {
           </View>
         </View>
 
+        <View style={{ gap: 6 }}>
+          <Text style={styles.label}>구매처 (선택)</Text>
+          <TextInput
+            value={place}
+            onChangeText={(v) => { setPlace(v); setShowPlaceSuggestions(true); }}
+            onFocus={() => setShowPlaceSuggestions(true)}
+            maxLength={100}
+            placeholder="예: 봉주르 와인, 데일리샷, 신세계 L7"
+            placeholderTextColor="#525252"
+            style={styles.input}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          {showPlaceSuggestions && placeSuggestions.filter((s) => s !== place.trim()).length > 0 && (
+            <View style={styles.suggestCard}>
+              <Text style={styles.suggestHint}>최근 다른 사용자가 등록한 곳 — 탭하면 입력</Text>
+              <View style={{ gap: 4 }}>
+                {placeSuggestions
+                  .filter((s) => s !== place.trim())
+                  .slice(0, 6)
+                  .map((s) => (
+                    <Pressable
+                      key={s}
+                      onPress={() => { setPlace(s); setShowPlaceSuggestions(false); }}
+                      style={({ pressed }) => [styles.suggestRow, pressed && { opacity: 0.7 }]}
+                    >
+                      <Ionicons name="storefront-outline" size={13} color="#a3a3a3" />
+                      <Text style={styles.suggestText} numberOfLines={1}>{s}</Text>
+                    </Pressable>
+                  ))}
+              </View>
+            </View>
+          )}
+        </View>
+
+        <View style={{ gap: 6 }}>
+          <Text style={styles.label}>가격 (선택, KRW)</Text>
+          <TextInput
+            value={price}
+            onChangeText={setPrice}
+            keyboardType="number-pad"
+            maxLength={10}
+            placeholder="예: 95000"
+            placeholderTextColor="#525252"
+            style={styles.input}
+          />
+        </View>
+
         {error && <Text style={styles.error}>{error}</Text>}
 
         <Pressable onPress={submit} disabled={saving || !nameKr.trim()}
@@ -361,4 +473,25 @@ const styles = StyleSheet.create({
   dupeName: { color: "#fafafa", fontSize: 13, fontWeight: "500", marginTop: 2 },
   dupeMetaCol: { alignItems: "flex-end", gap: 2 },
   dupeCount: { color: "#737373", fontSize: 10 },
+
+  suggestCard: {
+    marginTop: 4,
+    padding: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#262626",
+    backgroundColor: "#141414",
+    gap: 6,
+  },
+  suggestHint: { color: "#737373", fontSize: 10 },
+  suggestRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 6,
+    backgroundColor: "#1c1c1c",
+  },
+  suggestText: { color: "#e5e5e5", fontSize: 13, flex: 1 },
 });

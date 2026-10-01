@@ -601,7 +601,7 @@ export interface Database {
           id: string;
           bottling_id: string;
           user_id: string | null;
-          price: number;
+          price: number | null;
           currency: string;
           source: PriceSource;
           source_url: string | null;
@@ -612,7 +612,7 @@ export interface Database {
         Insert: {
           bottling_id: string;
           user_id: string;
-          price: number;
+          price?: number | null;
           currency?: string;
           source?: PriceSource;
           source_url?: string | null;
