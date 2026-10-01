@@ -3,7 +3,9 @@ import {
   View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, Linking,
 } from "react-native";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
+import { useSession } from "@/lib/auth-context";
 import {
   COUNTRY_FLAG, COUNTRY_LABEL, CASK_LABEL, formatAge, formatAbv, formatPrice,
 } from "@/lib/format";
@@ -44,6 +46,7 @@ type AuctionStat = {
 export default function DistilleryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { session } = useSession();
   const [d, setD] = useState<Distillery | null>(null);
   const [bottlings, setBottlings] = useState<Bottling[]>([]);
   const [auction, setAuction] = useState<AuctionStat[]>([]);
@@ -107,7 +110,18 @@ export default function DistilleryDetailScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: d.name_kr ?? d.name }} />
+      <Stack.Screen
+        options={{
+          title: d.name_kr ?? d.name,
+          headerRight: session
+            ? () => (
+                <Pressable onPress={() => router.push(`/distilleries/${id}/edit` as never)} hitSlop={10}>
+                  <Ionicons name="create-outline" size={22} color="#fbbf24" />
+                </Pressable>
+              )
+            : undefined,
+        }}
+      />
       <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
         <View style={styles.header}>
           <Text style={styles.country}>

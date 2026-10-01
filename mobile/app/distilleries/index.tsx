@@ -3,6 +3,7 @@ import {
   View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable,
 } from "react-native";
 import { useRouter, Stack } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { COUNTRY_FLAG, COUNTRY_LABEL } from "@/lib/format";
 import type { WhiskyCountry, DistilleryStatus } from "@/types/database";
@@ -54,7 +55,16 @@ export default function DistilleriesScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: "증류소" }} />
+      <Stack.Screen
+        options={{
+          title: "증류소",
+          headerRight: () => (
+            <Pressable onPress={() => router.push("/distilleries/new" as never)} hitSlop={10}>
+              <Ionicons name="add" size={24} color="#fbbf24" />
+            </Pressable>
+          ),
+        }}
+      />
       <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
         <View style={styles.header}>
           <Text style={styles.h1}>증류소</Text>

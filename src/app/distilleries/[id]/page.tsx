@@ -55,10 +55,20 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
         )}
       </div>
 
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight">{d.name_kr ?? d.name}</h1>
-      {d.name_kr && (
-        <p className="text-sm text-neutral-500">{d.name}</p>
-      )}
+      <div className="mt-1 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-semibold tracking-tight">{d.name_kr ?? d.name}</h1>
+          {d.name_kr && (
+            <p className="text-sm text-neutral-500">{d.name}</p>
+          )}
+        </div>
+        <Link
+          href={`/contribute/distillery/${d.id}/edit`}
+          className="shrink-0 rounded-md border border-neutral-800 px-3 py-1.5 text-xs text-neutral-300 hover:border-amber-700/60 hover:text-amber-200"
+        >
+          편집
+        </Link>
+      </div>
 
       <dl className="mt-6 grid grid-cols-3 gap-x-4 gap-y-3 text-sm">
         <div>

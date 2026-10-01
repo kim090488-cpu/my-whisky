@@ -131,6 +131,98 @@ export async function createDistillery(formData: FormData) {
 }
 
 // ────────────────────────────────────────────────
+// updateDistillery (위키식 — 로그인 사용자 누구나)
+// ────────────────────────────────────────────────
+export async function updateDistillery(distilleryId: string, formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "로그인이 필요합니다." };
+  if (!distilleryId) return { error: "증류소 정보가 누락됐습니다." };
+
+  const limit = rateLimit(`contrib_distillery_edit:${user.id}`, { max: 20, windowMs: 3_600_000 });
+  if (!limit.ok) {
+    return { error: `증류소 수정은 1시간에 최대 20회까지. ${Math.ceil(limit.retryAfterMs / 60_000)}분 후 다시 시도해주세요.` };
+  }
+
+  const { data: existing } = await supabase
+    .from("distilleries")
+    .select("id, name, country")
+    .eq("id", distilleryId)
+    .maybeSingle();
+  if (!existing) return { error: "증류소를 찾을 수 없습니다." };
+
+  const name = String(formData.get("name") ?? "").trim();
+  const countryRaw = String(formData.get("country") ?? "");
+  const statusRaw = String(formData.get("status") ?? "active");
+
+  if (name.length < 1 || name.length > 100)
+    return { error: "이름은 1~100자." };
+  if (!(COUNTRIES as readonly string[]).includes(countryRaw))
+    return { error: "국가를 선택해주세요." };
+  const country = countryRaw as WhiskyCountry;
+  const status = (STATUSES as readonly string[]).includes(statusRaw)
+    ? (statusRaw as DistilleryStatus)
+    : "active";
+
+  const region = trimOrNull(formData.get("region"));
+  const name_kr = trimOrNull(formData.get("name_kr"));
+  if (name_kr && name_kr.length > 100)
+    return { error: "한글 이름은 100자 이내." };
+  const description = trimOrNull(formData.get("description"));
+  if (description && description.length > 2000)
+    return { error: "소개는 2000자 이내." };
+
+  const founded = intOrNull(formData.get("founded_year"));
+  if (founded !== null && (founded < 1500 || founded > THIS_YEAR + 1))
+    return { error: `설립 연도는 1500~${THIS_YEAR + 1} 사이.` };
+
+  const closed = intOrNull(formData.get("closed_year"));
+  if (closed !== null && (closed < 1500 || closed > THIS_YEAR + 1))
+    return { error: `폐쇄 연도는 1500~${THIS_YEAR + 1} 사이.` };
+
+  const websiteRaw = trimOrNull(formData.get("website"));
+  const websiteChecked = validateUrl(websiteRaw);
+  if (websiteChecked && typeof websiteChecked === "object")
+    return { error: websiteChecked.error };
+  const website = websiteChecked as string | null;
+
+  // 이름/국가가 바뀐 경우 중복 체크 (unique 제약 보호)
+  if (name.toLowerCase() !== existing.name.toLowerCase() || country !== existing.country) {
+    const { data: dup } = await supabase
+      .from("distilleries")
+      .select("id")
+      .ilike("name", name)
+      .eq("country", country)
+      .neq("id", distilleryId)
+      .maybeSingle();
+    if (dup)
+      return { error: "같은 국가에 동일 이름의 증류소가 이미 있어요." };
+  }
+
+  const { error } = await supabase
+    .from("distilleries")
+    .update({
+      name,
+      name_kr,
+      country,
+      region,
+      status,
+      founded_year: founded,
+      closed_year: closed,
+      website,
+      description,
+    })
+    .eq("id", distilleryId);
+  if (error) return { error: error.message };
+
+  revalidatePath("/distilleries");
+  revalidatePath(`/distilleries/${distilleryId}`);
+  redirect(`/distilleries/${distilleryId}`);
+}
+
+// ────────────────────────────────────────────────
 // createBottling
 // ────────────────────────────────────────────────
 export async function createBottling(formData: FormData) {
