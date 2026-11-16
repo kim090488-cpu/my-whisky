@@ -2,6 +2,11 @@ node_modules/
 .expo/
 dist/
 npm-debug.*
+
+# local asset backups (not for release)
+assets/_backup/
+assets/hero/_backup/
+
 *.jks
 *.p8
 *.p12

@@ -212,6 +212,7 @@ type Profile = {
   avatar_url: string | null;
   follower_count: number;
   following_count: number;
+  is_admin: boolean;
 };
 
 function LoggedIn() {
@@ -229,7 +230,7 @@ function LoggedIn() {
     const [pRes, tRes, cRes] = await Promise.all([
       supabase
         .from("profiles")
-        .select("username, display_name, avatar_url, follower_count, following_count")
+        .select("username, display_name, avatar_url, follower_count, following_count, is_admin")
         .eq("id", session.user.id)
         .maybeSingle(),
       supabase.from("tastings").select("*", { count: "exact", head: true }).eq("user_id", session.user.id),
@@ -414,6 +415,16 @@ function LoggedIn() {
           label="문의·건의"
           onPress={() => router.push("/settings/feedback" as never)}
         />
+        {profile?.is_admin && (
+          <>
+            <MenuDivider />
+            <MenuItem
+              icon="shield-checkmark-outline"
+              label="관리자"
+              onPress={() => router.push("/admin" as never)}
+            />
+          </>
+        )}
       </View>
 
       {/* 푸시 카드 */}

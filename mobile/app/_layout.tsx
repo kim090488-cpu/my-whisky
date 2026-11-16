@@ -94,6 +94,7 @@ export default function RootLayout() {
           <Stack.Screen name="settings/profile-edit" options={{ title: "프로필 편집" }} />
           <Stack.Screen name="settings/feedback" options={{ title: "문의·건의" }} />
           <Stack.Screen name="settings/delete-account" options={{ title: "계정 삭제" }} />
+          <Stack.Screen name="admin" options={{ headerShown: false }} />
         </Stack>
       </SessionProvider>
     </SafeAreaProvider>

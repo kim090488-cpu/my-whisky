@@ -3,7 +3,7 @@ import {
   View, Text, FlatList, TextInput, Pressable, StyleSheet,
   ActivityIndicator, RefreshControl,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { COUNTRY_FLAG, formatAge, formatAbv } from "@/lib/format";
@@ -29,8 +29,9 @@ const SELECT =
 
 export default function WhiskiesIndex() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ q?: string }>();
   const [items, setItems] = useState<Bottling[]>([]);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(params.q ?? "");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [end, setEnd] = useState(false);

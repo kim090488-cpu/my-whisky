@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   View, Text, StyleSheet, ScrollView, RefreshControl, Pressable,
-  Dimensions,
+  Dimensions, TextInput, ActivityIndicator,
 } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -32,6 +32,17 @@ type Bottle = {
   avg_score: number | null;
   tasting_count: number;
 };
+
+type SearchResult = {
+  id: string;
+  name: string;
+  name_kr: string | null;
+  distillery_name: string;
+  distillery_name_kr: string | null;
+  country: WhiskyCountry;
+};
+
+const SEARCH_LIMIT = 5;
 
 type MonthStats = {
   count: number;
@@ -150,7 +161,59 @@ export default function HomeScreen() {
   const [reviewersLoaded, setReviewersLoaded] = useState(false);
   const [monthStats, setMonthStats] = useState<MonthStats | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [searchQ, setSearchQ] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searching, setSearching] = useState(false);
   const today = getKstToday();
+
+  useEffect(() => {
+    const t = searchQ.trim();
+    if (!t) {
+      setSearchResults([]);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
+    const handle = setTimeout(async () => {
+      const safe = t.replace(/[%_\\]/g, (m) => `\\${m}`);
+      const pattern = `%${safe}%`;
+      const SEL =
+        "id, name, name_kr, distillery_name, distillery_name_kr, country";
+      const [byName, byDist] = await Promise.all([
+        supabase
+          .from("bottling_card_stats")
+          .select(SEL)
+          .or(`name.ilike.${pattern},name_kr.ilike.${pattern}`)
+          .order("tasting_count", { ascending: false, nullsFirst: false })
+          .limit(SEARCH_LIMIT),
+        supabase
+          .from("bottling_card_stats")
+          .select(SEL)
+          .or(`distillery_name.ilike.${pattern},distillery_name_kr.ilike.${pattern}`)
+          .order("tasting_count", { ascending: false, nullsFirst: false })
+          .limit(SEARCH_LIMIT),
+      ]);
+      const merged = [
+        ...((byName.data as SearchResult[]) ?? []),
+        ...((byDist.data as SearchResult[]) ?? []),
+      ];
+      const seen = new Set<string>();
+      const unique = merged.filter((b) => {
+        if (seen.has(b.id)) return false;
+        seen.add(b.id);
+        return true;
+      });
+      setSearchResults(unique.slice(0, SEARCH_LIMIT));
+      setSearching(false);
+    }, 250);
+    return () => clearTimeout(handle);
+  }, [searchQ]);
+
+  function goFullSearch() {
+    const t = searchQ.trim();
+    if (!t) return;
+    router.push(`/whiskies?q=${encodeURIComponent(t)}` as never);
+  }
 
   async function load() {
     const [d, b, t, picksRes] = await Promise.all([
@@ -526,6 +589,86 @@ export default function HomeScreen() {
     >
       {/* Hero */}
       <HeroCarousel />
+
+      {/* 위스키 검색 */}
+      <View style={styles.searchBox}>
+        <View style={styles.searchInputWrap}>
+          <Ionicons name="search" size={16} color="#737373" />
+          <TextInput
+            value={searchQ}
+            onChangeText={setSearchQ}
+            onSubmitEditing={goFullSearch}
+            placeholder="위스키·증류소 검색"
+            placeholderTextColor="#525252"
+            returnKeyType="search"
+            autoCorrect={false}
+            style={styles.searchInputField}
+          />
+          {searchQ.length > 0 && (
+            <Pressable onPress={() => setSearchQ("")} hitSlop={8}>
+              <Ionicons name="close-circle" size={16} color="#525252" />
+            </Pressable>
+          )}
+        </View>
+        {searchQ.trim().length > 0 && (
+          <View style={styles.searchResults}>
+            {searching ? (
+              <View style={styles.searchLoading}>
+                <ActivityIndicator size="small" color="#737373" />
+              </View>
+            ) : searchResults.length === 0 ? (
+              <Pressable
+                onPress={() =>
+                  router.push(
+                    `/whiskies/new?prefillName=${encodeURIComponent(searchQ.trim())}` as never,
+                  )
+                }
+                style={({ pressed }) => [
+                  styles.searchEmptyRow,
+                  pressed && { opacity: 0.6 },
+                ]}
+              >
+                <Ionicons name="add-circle-outline" size={16} color="#fcd34d" />
+                <Text style={styles.searchEmptyText}>
+                  '{searchQ.trim()}' 결과 없음 · 새로 추가하기 →
+                </Text>
+              </Pressable>
+            ) : (
+              <>
+                {searchResults.map((r) => (
+                  <Pressable
+                    key={r.id}
+                    onPress={() => router.push(`/whiskies/${r.id}`)}
+                    style={({ pressed }) => [
+                      styles.searchRow,
+                      pressed && { opacity: 0.6 },
+                    ]}
+                  >
+                    <Text style={styles.searchRowName} numberOfLines={1}>
+                      {r.name_kr ?? r.name}
+                    </Text>
+                    <Text style={styles.searchRowDist} numberOfLines={1}>
+                      {COUNTRY_FLAG[r.country]}{" "}
+                      {r.distillery_name_kr ?? r.distillery_name}
+                    </Text>
+                  </Pressable>
+                ))}
+                <Pressable
+                  onPress={goFullSearch}
+                  style={({ pressed }) => [
+                    styles.searchMore,
+                    pressed && { opacity: 0.6 },
+                  ]}
+                >
+                  <Text style={styles.searchMoreText} numberOfLines={1}>
+                    '{searchQ.trim()}' 전체 결과 보기 →
+                  </Text>
+                </Pressable>
+              </>
+            )}
+          </View>
+        )}
+      </View>
 
       {/* 노트 작성 CTA (로그인 시) */}
       {session && (
@@ -1129,6 +1272,80 @@ const styles = StyleSheet.create({
   heroDotActive: {
     backgroundColor: "#fbbf24",
     width: 18,
+  },
+
+  searchBox: {
+    marginTop: 16,
+    marginHorizontal: 16,
+  },
+  searchInputWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#262626",
+    backgroundColor: "#171717",
+  },
+  searchInputField: {
+    flex: 1,
+    color: "#fafafa",
+    fontSize: 14,
+    paddingVertical: 0,
+  },
+  searchResults: {
+    marginTop: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#262626",
+    backgroundColor: "#111",
+    overflow: "hidden",
+  },
+  searchLoading: {
+    paddingVertical: 20,
+    alignItems: "center",
+  },
+  searchEmptyRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+  },
+  searchEmptyText: {
+    color: "#fcd34d",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  searchRow: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#1f1f1f",
+  },
+  searchRowName: {
+    color: "#fafafa",
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  searchRowDist: {
+    color: "#a3a3a3",
+    fontSize: 11,
+    marginTop: 3,
+  },
+  searchMore: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    alignItems: "center",
+    backgroundColor: "#0f0f0f",
+  },
+  searchMoreText: {
+    color: "#fcd34d",
+    fontSize: 12,
+    fontWeight: "600",
   },
 
   writeCta: {
