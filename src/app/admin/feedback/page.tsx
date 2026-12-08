@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { updateFeedbackStatus as _updateFeedbackStatus, type FeedbackStatus } from "@/lib/feedback/actions";
 import { Pagination } from "@/components/admin/pagination";
+import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 
 type FormAction = (fd: FormData) => Promise<void>;
 const updateFeedbackStatus = _updateFeedbackStatus as unknown as FormAction;
@@ -38,30 +39,44 @@ const STATUS_TABS: { v: FeedbackStatus | "all"; l: string }[] = [
   { v: "all", l: "전체" },
 ];
 
-type SearchParams = Promise<{ status?: string; category?: string; page?: string }>;
+type SearchParams = Promise<{ status?: string; category?: string; page?: string; sort?: string; platform?: string }>;
 
 const PER_PAGE = 50;
+
+const SORT_OPTIONS: SortOption[] = [
+  { value: "newest", label: "최신순" },
+  { value: "oldest", label: "오래된순" },
+];
+
+type SortKey = "newest" | "oldest";
+
+const PLATFORMS = ["ios", "android", "web"] as const;
+type Platform = (typeof PLATFORMS)[number];
 
 export default async function AdminFeedbackPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const status = (sp.status ?? "open") as FeedbackStatus | "all";
   const category = sp.category as Category | undefined;
+  const platform = (PLATFORMS as readonly string[]).includes(sp.platform ?? "")
+    ? (sp.platform as Platform)
+    : undefined;
   const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const sort: SortKey = (SORT_OPTIONS.find((o) => o.value === sp.sort)?.value ?? "newest") as SortKey;
   const from = (page - 1) * PER_PAGE;
   const to = from + PER_PAGE - 1;
 
   const supabase = await createClient();
 
-  let q = supabase
-    .from("feedback")
-    .select(
-      "id, user_id, category, subject, body, status, admin_note, app_version, platform, created_at, resolved_at",
-      { count: "exact" },
-    )
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  const SELECT = "id, user_id, category, subject, body, status, admin_note, app_version, platform, created_at, resolved_at";
+  let q =
+    sort === "oldest"
+      ? supabase.from("feedback").select(SELECT, { count: "exact" })
+          .order("created_at", { ascending: true }).range(from, to)
+      : supabase.from("feedback").select(SELECT, { count: "exact" })
+          .order("created_at", { ascending: false }).range(from, to);
   if (status !== "all") q = q.eq("status", status);
   if (category) q = q.eq("category", category);
+  if (platform) q = q.eq("platform", platform);
 
   const { data: rows, count } = await q;
   const list = rows ?? [];
@@ -112,6 +127,31 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
           <CategoryFilter key={c} current={category} status={status} value={c} label={CATEGORY_LABEL[c]} />
         ))}
       </div>
+
+      <div className="mt-2 flex flex-wrap gap-2">
+        <PlatformFilter current={platform} status={status} category={category} value={undefined} label="전체 플랫폼" />
+        {PLATFORMS.map((p) => (
+          <PlatformFilter
+            key={p}
+            current={platform}
+            status={status}
+            category={category}
+            value={p}
+            label={p}
+          />
+        ))}
+      </div>
+
+      <SortChips
+        basePath="/admin/feedback"
+        options={SORT_OPTIONS}
+        current={sort}
+        searchParams={{
+          status: status === "open" ? undefined : status,
+          category,
+          platform,
+        }}
+      />
 
       {list.length === 0 ? (
         <div className="mt-8 rounded-md border border-neutral-800 bg-neutral-900/40 p-8 text-center text-sm text-neutral-500">
@@ -211,6 +251,8 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
         searchParams={{
           status: status === "open" ? undefined : status,
           category,
+          platform,
+          sort: sort === "newest" ? undefined : sort,
         }}
       />
     </main>
@@ -239,6 +281,35 @@ function CategoryFilter({
   const params = new URLSearchParams();
   params.set("status", status);
   if (value) params.set("category", value);
+  const active = current === value;
+  return (
+    <Link
+      href={`/admin/feedback?${params.toString()}`}
+      className={
+        "rounded-md border px-3 py-1 text-[11px] transition " +
+        (active
+          ? "border-neutral-500 bg-neutral-800 text-neutral-100"
+          : "border-neutral-800 text-neutral-500 hover:border-neutral-600 hover:text-neutral-200")
+      }
+    >
+      {label}
+    </Link>
+  );
+}
+
+function PlatformFilter({
+  current, status, category, value, label,
+}: {
+  current: Platform | undefined;
+  status: FeedbackStatus | "all";
+  category: Category | undefined;
+  value: Platform | undefined;
+  label: string;
+}) {
+  const params = new URLSearchParams();
+  params.set("status", status);
+  if (category) params.set("category", category);
+  if (value) params.set("platform", value);
   const active = current === value;
   return (
     <Link

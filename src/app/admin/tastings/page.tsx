@@ -5,6 +5,7 @@ import {
   unhideTasting as _unhideTasting,
 } from "@/lib/admin/actions";
 import { Pagination } from "@/components/admin/pagination";
+import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 
 type FormAction = (fd: FormData) => Promise<void>;
 const hideTasting = _hideTasting as unknown as FormAction;
@@ -13,27 +14,42 @@ const unhideTasting = _unhideTasting as unknown as FormAction;
 export const dynamic = "force-dynamic";
 export const metadata = { title: "노트 · my-whisky 관리" };
 
-type SearchParams = Promise<{ hidden?: string; page?: string }>;
+type SearchParams = Promise<{ hidden?: string; page?: string; sort?: string }>;
 
 const PER_PAGE = 50;
+
+const SORT_OPTIONS: SortOption[] = [
+  { value: "newest", label: "최신순" },
+  { value: "oldest", label: "오래된순" },
+  { value: "score_desc", label: "점수 ↓" },
+  { value: "score_asc", label: "점수 ↑" },
+];
+
+type SortKey = "newest" | "oldest" | "score_desc" | "score_asc";
 
 export default async function AdminTastingsPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const onlyHidden = sp.hidden === "1";
   const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const sort: SortKey = (SORT_OPTIONS.find((o) => o.value === sp.sort)?.value ?? "newest") as SortKey;
   const from = (page - 1) * PER_PAGE;
   const to = from + PER_PAGE - 1;
 
   const supabase = await createClient();
 
-  let query = supabase
-    .from("tastings")
-    .select(
-      "id, user_id, bottling_id, score, notes, visibility, created_at, hidden_at, hidden_reason",
-      { count: "exact" },
-    )
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  const SELECT = "id, user_id, bottling_id, score, notes, visibility, created_at, hidden_at, hidden_reason";
+  let query =
+    sort === "oldest"
+      ? supabase.from("tastings").select(SELECT, { count: "exact" })
+          .order("created_at", { ascending: true }).range(from, to)
+      : sort === "score_desc"
+      ? supabase.from("tastings").select(SELECT, { count: "exact" })
+          .order("score", { ascending: false, nullsFirst: false }).range(from, to)
+      : sort === "score_asc"
+      ? supabase.from("tastings").select(SELECT, { count: "exact" })
+          .order("score", { ascending: true, nullsFirst: false }).range(from, to)
+      : supabase.from("tastings").select(SELECT, { count: "exact" })
+          .order("created_at", { ascending: false }).range(from, to);
   if (onlyHidden) query = query.not("hidden_at", "is", null);
 
   const { data: rows, count } = await query;
@@ -77,6 +93,13 @@ export default async function AdminTastingsPage({ searchParams }: { searchParams
           숨김 처리된 노트만
         </Link>
       </div>
+
+      <SortChips
+        basePath="/admin/tastings"
+        options={SORT_OPTIONS}
+        current={sort}
+        searchParams={{ hidden: onlyHidden ? "1" : undefined }}
+      />
 
       <ul className="mt-6 space-y-2">
         {(rows ?? []).map((t) => {
@@ -173,7 +196,10 @@ export default async function AdminTastingsPage({ searchParams }: { searchParams
         page={page}
         perPage={PER_PAGE}
         total={total}
-        searchParams={{ hidden: onlyHidden ? "1" : undefined }}
+        searchParams={{
+          hidden: onlyHidden ? "1" : undefined,
+          sort: sort === "newest" ? undefined : sort,
+        }}
       />
     </main>
   );

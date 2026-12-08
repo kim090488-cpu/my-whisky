@@ -10,6 +10,7 @@ import {
   suspendUser as _suspendUser,
 } from "@/lib/admin/actions";
 import { Pagination } from "@/components/admin/pagination";
+import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 import type { ReportStatus, ReportTarget } from "@/types/database";
 
 // React 19 form action은 void 반환을 요구 — 서버 액션은 {ok|error} 반환하므로 캐스팅.
@@ -23,7 +24,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "신고 큐 · my-whisky 관리" };
 
-type SearchParams = Promise<{ status?: string; page?: string }>;
+type SearchParams = Promise<{ status?: string; page?: string; sort?: string }>;
 
 const STATUS_TABS: { v: ReportStatus | "all"; l: string }[] = [
   { v: "open", l: "미처리" },
@@ -35,23 +36,30 @@ const STATUS_TABS: { v: ReportStatus | "all"; l: string }[] = [
 
 const PER_PAGE = 50;
 
+const SORT_OPTIONS: SortOption[] = [
+  { value: "newest", label: "최신순" },
+  { value: "oldest", label: "오래된순" },
+];
+
+type SortKey = "newest" | "oldest";
+
 export default async function AdminReportsPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const status = (sp.status ?? "open") as ReportStatus | "all";
   const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const sort: SortKey = (SORT_OPTIONS.find((o) => o.value === sp.sort)?.value ?? "newest") as SortKey;
   const from = (page - 1) * PER_PAGE;
   const to = from + PER_PAGE - 1;
 
   const supabase = await createClient();
 
-  let q = supabase
-    .from("reports")
-    .select(
-      "id, reporter_id, target_table, target_id, reason, body, status, resolved_by, resolved_at, resolution_note, created_at",
-      { count: "exact" },
-    )
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  const SELECT = "id, reporter_id, target_table, target_id, reason, body, status, resolved_by, resolved_at, resolution_note, created_at";
+  let q =
+    sort === "oldest"
+      ? supabase.from("reports").select(SELECT, { count: "exact" })
+          .order("created_at", { ascending: true }).range(from, to)
+      : supabase.from("reports").select(SELECT, { count: "exact" })
+          .order("created_at", { ascending: false }).range(from, to);
   if (status !== "all") q = q.eq("status", status);
 
   const { data: reports, count } = await q;
@@ -123,6 +131,13 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
           </Link>
         ))}
       </div>
+
+      <SortChips
+        basePath="/admin/reports"
+        options={SORT_OPTIONS}
+        current={sort}
+        searchParams={{ status: status === "open" ? undefined : status }}
+      />
 
       {!reports || reports.length === 0 ? (
         <div className="mt-8 rounded-md border border-neutral-800 bg-neutral-900/40 p-8 text-center text-sm text-neutral-500">
@@ -214,7 +229,10 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
         page={page}
         perPage={PER_PAGE}
         total={total}
-        searchParams={{ status: status === "open" ? undefined : status }}
+        searchParams={{
+          status: status === "open" ? undefined : status,
+          sort: sort === "newest" ? undefined : sort,
+        }}
       />
     </main>
   );

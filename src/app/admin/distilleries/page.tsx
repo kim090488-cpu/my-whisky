@@ -2,30 +2,54 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { COUNTRY_LABEL } from "@/lib/format";
 import { Pagination } from "@/components/admin/pagination";
+import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 import type { WhiskyCountry } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "증류소 · my-whisky 관리" };
 
-type SearchParams = Promise<{ q?: string; page?: string }>;
+type SearchParams = Promise<{ q?: string; page?: string; sort?: string }>;
 
 const PER_PAGE = 50;
+
+const SORT_OPTIONS: SortOption[] = [
+  { value: "newest", label: "최신순" },
+  { value: "oldest", label: "오래된순" },
+  { value: "name", label: "이름순" },
+];
+
+type SortKey = "newest" | "oldest" | "name";
 
 export default async function AdminDistilleriesPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const rawQ = (sp.q ?? "").trim();
   const q = rawQ.replace(/[^\p{L}\p{N}\s]/gu, "").slice(0, 40);
   const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const sort: SortKey = (SORT_OPTIONS.find((o) => o.value === sp.sort)?.value ?? "newest") as SortKey;
   const from = (page - 1) * PER_PAGE;
   const to = from + PER_PAGE - 1;
 
   const supabase = await createClient();
 
-  let query = supabase
-    .from("distilleries")
-    .select("id, name, name_kr, country, region, status, created_at, created_by", { count: "exact" })
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  // 정렬은 인라인 switch (generic helper로 뽑으면 Supabase 빌더 타입 손실)
+  let query =
+    sort === "oldest"
+      ? supabase
+          .from("distilleries")
+          .select("id, name, name_kr, country, region, status, created_at, created_by", { count: "exact" })
+          .order("created_at", { ascending: true })
+          .range(from, to)
+      : sort === "name"
+      ? supabase
+          .from("distilleries")
+          .select("id, name, name_kr, country, region, status, created_at, created_by", { count: "exact" })
+          .order("name", { ascending: true })
+          .range(from, to)
+      : supabase
+          .from("distilleries")
+          .select("id, name, name_kr, country, region, status, created_at, created_by", { count: "exact" })
+          .order("created_at", { ascending: false })
+          .range(from, to);
   if (q) query = query.or(`name.ilike.%${q}%,name_kr.ilike.%${q}%`);
 
   const { data: rows, count } = await query;
@@ -59,6 +83,14 @@ export default async function AdminDistilleriesPage({ searchParams }: { searchPa
           검색
         </button>
       </form>
+
+      <SortChips
+        basePath="/admin/distilleries"
+        options={SORT_OPTIONS}
+        current={sort}
+        searchParams={{ q }}
+      />
+
 
       <ul className="mt-6 space-y-2">
         {(rows ?? []).map((d) => {
@@ -109,7 +141,7 @@ export default async function AdminDistilleriesPage({ searchParams }: { searchPa
         page={page}
         perPage={PER_PAGE}
         total={total}
-        searchParams={{ q }}
+        searchParams={{ q, sort: sort === "newest" ? undefined : sort }}
       />
     </main>
   );

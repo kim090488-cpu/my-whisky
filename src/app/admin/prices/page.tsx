@@ -2,31 +2,49 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PRICE_SOURCE_LABEL, formatPrice } from "@/lib/format";
 import { Pagination } from "@/components/admin/pagination";
+import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 import type { PriceSource } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "시세 제보 · my-whisky 관리" };
 
-type SearchParams = Promise<{ page?: string }>;
+type SearchParams = Promise<{ page?: string; sort?: string }>;
 
 const PER_PAGE = 50;
+
+const SORT_OPTIONS: SortOption[] = [
+  { value: "newest", label: "최신순" },
+  { value: "oldest", label: "오래된순" },
+  { value: "price_desc", label: "가격 ↓" },
+  { value: "price_asc", label: "가격 ↑" },
+];
+
+type SortKey = "newest" | "oldest" | "price_desc" | "price_asc";
 
 export default async function AdminPricesPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const sort: SortKey = (SORT_OPTIONS.find((o) => o.value === sp.sort)?.value ?? "newest") as SortKey;
   const from = (page - 1) * PER_PAGE;
   const to = from + PER_PAGE - 1;
 
   const supabase = await createClient();
 
-  const { data: rows, count } = await supabase
-    .from("price_records")
-    .select(
-      "id, bottling_id, user_id, price, currency, source, source_url, place, recorded_at, created_at",
-      { count: "exact" },
-    )
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  const SELECT = "id, bottling_id, user_id, price, currency, source, source_url, place, recorded_at, created_at";
+  const query =
+    sort === "oldest"
+      ? supabase.from("price_records").select(SELECT, { count: "exact" })
+          .order("created_at", { ascending: true }).range(from, to)
+      : sort === "price_desc"
+      ? supabase.from("price_records").select(SELECT, { count: "exact" })
+          .order("price", { ascending: false, nullsFirst: false }).range(from, to)
+      : sort === "price_asc"
+      ? supabase.from("price_records").select(SELECT, { count: "exact" })
+          .order("price", { ascending: true, nullsFirst: false }).range(from, to)
+      : supabase.from("price_records").select(SELECT, { count: "exact" })
+          .order("created_at", { ascending: false }).range(from, to);
+
+  const { data: rows, count } = await query;
   const total = count ?? rows?.length ?? 0;
 
   const userIds = Array.from(
@@ -55,6 +73,12 @@ export default async function AdminPricesPage({ searchParams }: { searchParams: 
     <main className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="text-2xl font-semibold">시세 제보</h1>
       <p className="mt-1 text-sm text-neutral-500">최근 제보 순</p>
+
+      <SortChips
+        basePath="/admin/prices"
+        options={SORT_OPTIONS}
+        current={sort}
+      />
 
       <ul className="mt-6 space-y-2">
         {(rows ?? []).map((r) => {
@@ -116,7 +140,13 @@ export default async function AdminPricesPage({ searchParams }: { searchParams: 
         )}
       </ul>
 
-      <Pagination basePath="/admin/prices" page={page} perPage={PER_PAGE} total={total} />
+      <Pagination
+        basePath="/admin/prices"
+        page={page}
+        perPage={PER_PAGE}
+        total={total}
+        searchParams={{ sort: sort === "newest" ? undefined : sort }}
+      />
     </main>
   );
 }

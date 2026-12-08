@@ -1,32 +1,48 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Pagination } from "@/components/admin/pagination";
+import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "보틀링 · my-whisky 관리" };
 
-type SearchParams = Promise<{ q?: string; page?: string }>;
+type SearchParams = Promise<{ q?: string; page?: string; sort?: string }>;
 
 const PER_PAGE = 50;
+
+const SORT_OPTIONS: SortOption[] = [
+  { value: "newest", label: "최신순" },
+  { value: "oldest", label: "오래된순" },
+  { value: "name", label: "이름순" },
+  { value: "age_desc", label: "연수 ↓" },
+];
+
+type SortKey = "newest" | "oldest" | "name" | "age_desc";
 
 export default async function AdminBottlingsPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const rawQ = (sp.q ?? "").trim();
   const q = rawQ.replace(/[^\p{L}\p{N}\s]/gu, "").slice(0, 40);
   const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const sort: SortKey = (SORT_OPTIONS.find((o) => o.value === sp.sort)?.value ?? "newest") as SortKey;
   const from = (page - 1) * PER_PAGE;
   const to = from + PER_PAGE - 1;
 
   const supabase = await createClient();
 
-  let query = supabase
-    .from("bottlings")
-    .select(
-      "id, name, name_kr, age_years, abv, bottler, bottler_name, created_at, created_by, distillery_id",
-      { count: "exact" },
-    )
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  const SELECT = "id, name, name_kr, age_years, abv, bottler, bottler_name, created_at, created_by, distillery_id";
+  let query =
+    sort === "oldest"
+      ? supabase.from("bottlings").select(SELECT, { count: "exact" })
+          .order("created_at", { ascending: true }).range(from, to)
+      : sort === "name"
+      ? supabase.from("bottlings").select(SELECT, { count: "exact" })
+          .order("name", { ascending: true }).range(from, to)
+      : sort === "age_desc"
+      ? supabase.from("bottlings").select(SELECT, { count: "exact" })
+          .order("age_years", { ascending: false, nullsFirst: false }).range(from, to)
+      : supabase.from("bottlings").select(SELECT, { count: "exact" })
+          .order("created_at", { ascending: false }).range(from, to);
   if (q) query = query.or(`name.ilike.%${q}%,name_kr.ilike.%${q}%`);
 
   const { data: rows, count } = await query;
@@ -70,6 +86,13 @@ export default async function AdminBottlingsPage({ searchParams }: { searchParam
           검색
         </button>
       </form>
+
+      <SortChips
+        basePath="/admin/bottlings"
+        options={SORT_OPTIONS}
+        current={sort}
+        searchParams={{ q }}
+      />
 
       <ul className="mt-6 space-y-2">
         {(rows ?? []).map((b) => {
@@ -126,7 +149,7 @@ export default async function AdminBottlingsPage({ searchParams }: { searchParam
         page={page}
         perPage={PER_PAGE}
         total={total}
-        searchParams={{ q }}
+        searchParams={{ q, sort: sort === "newest" ? undefined : sort }}
       />
     </main>
   );

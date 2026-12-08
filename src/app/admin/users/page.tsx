@@ -6,6 +6,7 @@ import {
   unsuspendUser as _unsuspendUser,
 } from "@/lib/admin/actions";
 import { Pagination } from "@/components/admin/pagination";
+import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 
 type FormAction = (fd: FormData) => Promise<void>;
 const suspendUser = _suspendUser as unknown as FormAction;
@@ -15,9 +16,18 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "사용자 · my-whisky 관리" };
 
-type SearchParams = Promise<{ q?: string; suspended?: string; page?: string }>;
+type SearchParams = Promise<{ q?: string; suspended?: string; page?: string; sort?: string }>;
 
 const PER_PAGE = 50;
+
+const SORT_OPTIONS: SortOption[] = [
+  { value: "newest", label: "가입 최신" },
+  { value: "oldest", label: "가입 오래됨" },
+  { value: "followers", label: "팔로워 많음" },
+  { value: "name", label: "이름순" },
+];
+
+type SortKey = "newest" | "oldest" | "followers" | "name";
 
 export default async function AdminUsersPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
@@ -27,19 +37,25 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
   const q = rawQ.replace(/[^\p{L}\p{N}\s]/gu, "").slice(0, 40);
   const onlySuspended = sp.suspended === "1";
   const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const sort: SortKey = (SORT_OPTIONS.find((o) => o.value === sp.sort)?.value ?? "newest") as SortKey;
   const from = (page - 1) * PER_PAGE;
   const to = from + PER_PAGE - 1;
 
   const supabase = await createClient();
 
-  let query = supabase
-    .from("profiles")
-    .select(
-      "id, username, display_name, avatar_url, follower_count, following_count, is_admin, suspended_until, suspension_reason, created_at",
-      { count: "exact" },
-    )
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  const SELECT = "id, username, display_name, avatar_url, follower_count, following_count, is_admin, suspended_until, suspension_reason, created_at";
+  let query =
+    sort === "oldest"
+      ? supabase.from("profiles").select(SELECT, { count: "exact" })
+          .order("created_at", { ascending: true }).range(from, to)
+      : sort === "followers"
+      ? supabase.from("profiles").select(SELECT, { count: "exact" })
+          .order("follower_count", { ascending: false }).range(from, to)
+      : sort === "name"
+      ? supabase.from("profiles").select(SELECT, { count: "exact" })
+          .order("username", { ascending: true }).range(from, to)
+      : supabase.from("profiles").select(SELECT, { count: "exact" })
+          .order("created_at", { ascending: false }).range(from, to);
   if (q) query = query.or(`username.ilike.%${q}%,display_name.ilike.%${q}%`);
   if (onlySuspended) query = query.gt("suspended_until", new Date().toISOString());
 
@@ -73,6 +89,13 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
           정지된 사용자만
         </Link>
       </form>
+
+      <SortChips
+        basePath="/admin/users"
+        options={SORT_OPTIONS}
+        current={sort}
+        searchParams={{ q, suspended: onlySuspended ? "1" : undefined }}
+      />
 
       <ul className="mt-6 space-y-2">
         {(users ?? []).map((u) => {
@@ -151,7 +174,11 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
         page={page}
         perPage={PER_PAGE}
         total={total}
-        searchParams={{ q, suspended: onlySuspended ? "1" : undefined }}
+        searchParams={{
+          q,
+          suspended: onlySuspended ? "1" : undefined,
+          sort: sort === "newest" ? undefined : sort,
+        }}
       />
     </main>
   );
