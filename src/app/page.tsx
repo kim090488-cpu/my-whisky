@@ -279,7 +279,7 @@ export default async function HomePage({
   return (
     <main>
       {/* Hero — 모바일 홈과 동일한 배경 캐러셀 (hero1~3.jpg · 5초 교체 · 페이드) */}
-      <section className="relative">
+      <section className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
         <HeroCarousel />
       </section>
 

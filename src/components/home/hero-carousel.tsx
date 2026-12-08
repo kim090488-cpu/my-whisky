@@ -23,7 +23,7 @@ export function HeroCarousel() {
   }, []);
 
   return (
-    <div className="relative h-[180px] w-full overflow-hidden bg-neutral-950 sm:h-[260px] md:h-[320px]">
+    <div className="relative h-[180px] w-full overflow-hidden rounded-2xl bg-neutral-950 sm:h-[240px] md:h-[300px]">
       {/* 이미지 중첩 — opacity 전환으로 페이드 */}
       {HERO_IMAGES.map((src, i) => (
         <Image
