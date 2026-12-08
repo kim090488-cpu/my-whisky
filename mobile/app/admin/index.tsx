@@ -14,13 +14,18 @@ type Counts = {
   comments: number;
   likes: number;
   prices: number;
-  newProfiles: number;
-  newTastings: number;
   openReports: number;
   openFeedback: number;
   suspended: number;
   hiddenTastings: number;
   hiddenComments: number;
+  today24Profiles: number;
+  today24Tastings: number;
+  today24Comments: number;
+  today24Reports: number;
+  today24Feedback: number;
+  new7dProfiles: number;
+  new7dTastings: number;
 };
 
 type RecentAction = {
@@ -41,13 +46,15 @@ export default function AdminDashboard() {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
     const nowIso = new Date().toISOString();
+    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
     const [
       profilesC, distilleriesC, bottlingsC, tastingsC, commentsC, likesC, pricesC,
-      newProfilesC, newTastingsC, openReportsC, openFeedbackC,
-      suspendedC, hiddenTastingsC, hiddenCommentsC,
+      openReportsC, openFeedbackC, suspendedC, hiddenTastingsC, hiddenCommentsC,
+      t24ProfilesC, t24TastingsC, t24CommentsC, t24ReportsC, t24FeedbackC,
+      n7dProfilesC, n7dTastingsC,
     ] = await Promise.all([
       supabase.from("profiles").select("*", { count: "exact", head: true }),
       supabase.from("distilleries").select("*", { count: "exact", head: true }),
@@ -56,13 +63,18 @@ export default function AdminDashboard() {
       supabase.from("tasting_comments").select("*", { count: "exact", head: true }),
       supabase.from("tasting_likes").select("*", { count: "exact", head: true }),
       supabase.from("price_records").select("*", { count: "exact", head: true }),
-      supabase.from("profiles").select("*", { count: "exact", head: true }).gt("created_at", since),
-      supabase.from("tastings").select("*", { count: "exact", head: true }).gt("created_at", since),
       supabase.from("reports").select("*", { count: "exact", head: true }).in("status", ["open", "in_progress"]),
       supabase.from("feedback").select("*", { count: "exact", head: true }).in("status", ["open", "in_progress"]),
       supabase.from("profiles").select("*", { count: "exact", head: true }).gt("suspended_until", nowIso),
       supabase.from("tastings").select("*", { count: "exact", head: true }).not("hidden_at", "is", null),
       supabase.from("tasting_comments").select("*", { count: "exact", head: true }).not("hidden_at", "is", null),
+      supabase.from("profiles").select("*", { count: "exact", head: true }).gt("created_at", since24h),
+      supabase.from("tastings").select("*", { count: "exact", head: true }).gt("created_at", since24h),
+      supabase.from("tasting_comments").select("*", { count: "exact", head: true }).gt("created_at", since24h),
+      supabase.from("reports").select("*", { count: "exact", head: true }).gt("created_at", since24h),
+      supabase.from("feedback").select("*", { count: "exact", head: true }).gt("created_at", since24h),
+      supabase.from("profiles").select("*", { count: "exact", head: true }).gt("created_at", since7d),
+      supabase.from("tastings").select("*", { count: "exact", head: true }).gt("created_at", since7d),
     ]);
 
     setCounts({
@@ -73,13 +85,18 @@ export default function AdminDashboard() {
       comments: commentsC.count ?? 0,
       likes: likesC.count ?? 0,
       prices: pricesC.count ?? 0,
-      newProfiles: newProfilesC.count ?? 0,
-      newTastings: newTastingsC.count ?? 0,
       openReports: openReportsC.count ?? 0,
       openFeedback: openFeedbackC.count ?? 0,
       suspended: suspendedC.count ?? 0,
       hiddenTastings: hiddenTastingsC.count ?? 0,
       hiddenComments: hiddenCommentsC.count ?? 0,
+      today24Profiles: t24ProfilesC.count ?? 0,
+      today24Tastings: t24TastingsC.count ?? 0,
+      today24Comments: t24CommentsC.count ?? 0,
+      today24Reports: t24ReportsC.count ?? 0,
+      today24Feedback: t24FeedbackC.count ?? 0,
+      new7dProfiles: n7dProfilesC.count ?? 0,
+      new7dTastings: n7dTastingsC.count ?? 0,
     });
 
     const { data: actionsData } = await supabase
@@ -124,40 +141,88 @@ export default function AdminDashboard() {
     );
   }
 
+  const urgentTotal = counts.openReports + counts.openFeedback;
+
   return (
     <ScrollView
       style={styles.scroll}
       contentContainerStyle={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fbbf24" />}
     >
-      {/* 큐 — 가장 중요한 미처리 항목 */}
-      <Section title="큐">
-        <QueueCard
-          icon="flag-outline"
-          label="미처리 신고"
-          value={counts.openReports}
-          onPress={() => router.push("/admin/reports" as never)}
-          urgent={counts.openReports > 0}
-        />
-        <QueueCard
-          icon="mail-unread-outline"
-          label="미처리 문의"
-          value={counts.openFeedback}
-          onPress={() => router.push("/admin/feedback" as never)}
-          urgent={counts.openFeedback > 0}
-          color="amber"
-        />
-        <QueueCard
-          icon="people-outline"
-          label="사용자 관리"
-          value={counts.suspended}
-          subLabel={counts.suspended > 0 ? "정지 중" : "검색·정지"}
-          onPress={() => router.push("/admin/users" as never)}
-        />
+      {/* ─── 긴급 큐 ─── */}
+      {urgentTotal > 0 ? (
+        <View style={styles.urgentCard}>
+          <Text style={styles.urgentLabel}>처리 대기</Text>
+          <Text style={styles.urgentValue}>{urgentTotal}건</Text>
+          <Text style={styles.urgentSub}>
+            신고 {counts.openReports} · 문의 {counts.openFeedback}
+          </Text>
+          <View style={styles.urgentActions}>
+            {counts.openReports > 0 && (
+              <Pressable
+                onPress={() => router.push("/admin/reports" as never)}
+                style={({ pressed }) => [styles.urgentBtn, styles.urgentBtnRed, pressed && { opacity: 0.75 }]}
+              >
+                <Text style={styles.urgentBtnRedText}>신고 {counts.openReports}건</Text>
+                <Ionicons name="chevron-forward" size={14} color="#fca5a5" />
+              </Pressable>
+            )}
+            {counts.openFeedback > 0 && (
+              <Pressable
+                onPress={() => router.push("/admin/feedback" as never)}
+                style={({ pressed }) => [styles.urgentBtn, styles.urgentBtnAmber, pressed && { opacity: 0.75 }]}
+              >
+                <Text style={styles.urgentBtnAmberText}>문의 {counts.openFeedback}건</Text>
+                <Ionicons name="chevron-forward" size={14} color="#fde68a" />
+              </Pressable>
+            )}
+          </View>
+        </View>
+      ) : (
+        <View style={styles.calmCard}>
+          <Ionicons name="checkmark-circle" size={20} color="#86efac" />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.calmLabel}>처리 대기</Text>
+            <Text style={styles.calmText}>모두 처리됨</Text>
+          </View>
+        </View>
+      )}
+
+      {/* ─── 빠른 접근 ─── */}
+      <Section title="빠른 접근">
+        <View style={styles.quickGrid}>
+          <QuickLink label="사용자" onPress={() => router.push("/admin/users" as never)} />
+          <QuickLink label="정지 사용자" onPress={() => router.push("/admin/users?suspended=1" as never)} />
+          <QuickLink label="숨김 노트" onPress={() => router.push("/admin/tastings?hidden=1" as never)} />
+          <QuickLink label="숨김 댓글" onPress={() => router.push("/admin/comments?hidden=1" as never)} />
+          <QuickLink label="시세 제보" onPress={() => router.push("/admin/prices" as never)} />
+          <QuickLink label="증류소" onPress={() => router.push("/admin/distilleries" as never)} />
+        </View>
       </Section>
 
-      {/* 데이터 통계 */}
-      <Section title="데이터">
+      {/* ─── 오늘 24시간 ─── */}
+      <Section title="오늘 24시간">
+        <View style={styles.grid}>
+          <Stat label="신규 유저" value={counts.today24Profiles} accent />
+          <Stat label="신규 노트" value={counts.today24Tastings} accent />
+          <Stat label="신규 댓글" value={counts.today24Comments} />
+          <Stat label="신규 신고" value={counts.today24Reports} danger={counts.today24Reports > 0} />
+          <Stat label="신규 문의" value={counts.today24Feedback} warn={counts.today24Feedback > 0} />
+        </View>
+      </Section>
+
+      {/* ─── 최근 7일 ─── */}
+      <Section title="최근 7일">
+        <View style={styles.grid}>
+          <Stat label="신규 가입" value={counts.new7dProfiles} />
+          <Stat label="신규 노트" value={counts.new7dTastings} />
+          <Stat label="정지 중" value={counts.suspended} danger={counts.suspended > 0} />
+          <Stat label="숨김 처리" value={counts.hiddenTastings + counts.hiddenComments} />
+        </View>
+      </Section>
+
+      {/* ─── 전체 데이터 ─── */}
+      <Section title="전체 데이터">
         <View style={styles.grid}>
           <StatLink label="사용자" value={counts.profiles} onPress={() => router.push("/admin/users" as never)} />
           <StatLink label="증류소" value={counts.distilleries} onPress={() => router.push("/admin/distilleries" as never)} />
@@ -169,28 +234,7 @@ export default function AdminDashboard() {
         </View>
       </Section>
 
-      <Section title="최근 7일">
-        <View style={styles.grid}>
-          <Stat label="신규 가입" value={counts.newProfiles} accent />
-          <Stat label="신규 노트" value={counts.newTastings} accent />
-        </View>
-      </Section>
-
-      <Section title="모더레이션">
-        <View style={styles.grid}>
-          <StatLink
-            label="숨김 노트"
-            value={counts.hiddenTastings}
-            onPress={() => router.push("/admin/tastings?hidden=1" as never)}
-          />
-          <StatLink
-            label="숨김 댓글"
-            value={counts.hiddenComments}
-            onPress={() => router.push("/admin/comments?hidden=1" as never)}
-          />
-        </View>
-      </Section>
-
+      {/* ─── 최근 관리 액션 ─── */}
       <Section title="최근 관리 액션">
         {actions.length === 0 ? (
           <View style={styles.emptyBox}>
@@ -236,11 +280,22 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function Stat({ label, value, accent }: { label: string; value: number; accent?: boolean }) {
+function Stat({
+  label, value, accent, warn, danger,
+}: { label: string; value: number; accent?: boolean; warn?: boolean; danger?: boolean }) {
   return (
-    <View style={styles.statBox}>
+    <View style={[
+      styles.statBox,
+      danger && styles.statBoxDanger,
+      warn && !danger && styles.statBoxWarn,
+    ]}>
       <Text style={styles.statLabel}>{label}</Text>
-      <Text style={[styles.statValue, accent && styles.statValueAccent]}>
+      <Text style={[
+        styles.statValue,
+        danger && styles.statValueDanger,
+        warn && !danger && styles.statValueWarn,
+        accent && !danger && !warn && styles.statValueAccent,
+      ]}>
         {value.toLocaleString()}
       </Text>
     </View>
@@ -259,51 +314,13 @@ function StatLink({ label, value, onPress }: { label: string; value: number; onP
   );
 }
 
-function QueueCard({
-  icon, label, value, subLabel, onPress, urgent, color,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
-  label: string;
-  value: number;
-  subLabel?: string;
-  onPress: () => void;
-  urgent?: boolean;
-  color?: "amber";
-}) {
-  const isAmber = color === "amber";
+function QuickLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.queueCard,
-        urgent && !isAmber && styles.queueCardUrgentRed,
-        urgent && isAmber && styles.queueCardUrgentAmber,
-        pressed && { opacity: 0.75 },
-      ]}
+      style={({ pressed }) => [styles.quickBtn, pressed && { opacity: 0.75 }]}
     >
-      <View style={styles.queueLeft}>
-        <Ionicons
-          name={icon}
-          size={22}
-          color={urgent ? (isAmber ? "#fbbf24" : "#f87171") : "#a3a3a3"}
-        />
-        <View>
-          <Text style={styles.queueLabel}>{label}</Text>
-          {subLabel && <Text style={styles.queueSubLabel}>{subLabel}</Text>}
-        </View>
-      </View>
-      <View style={styles.queueRight}>
-        <Text
-          style={[
-            styles.queueValue,
-            urgent && !isAmber && { color: "#fca5a5" },
-            urgent && isAmber && { color: "#fde68a" },
-          ]}
-        >
-          {value.toLocaleString()}
-        </Text>
-        <Ionicons name="chevron-forward" size={16} color="#525252" />
-      </View>
+      <Text style={styles.quickBtnText}>{label}</Text>
     </Pressable>
   );
 }
@@ -313,12 +330,67 @@ const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: "#0a0a0a" },
   container: { padding: 16, paddingBottom: 40, gap: 20 },
 
+  // Urgent
+  urgentCard: {
+    padding: 16, borderRadius: 14,
+    borderWidth: 1, borderColor: "rgba(244,63,94,0.4)",
+    backgroundColor: "rgba(244,63,94,0.08)",
+    gap: 6,
+  },
+  urgentLabel: {
+    fontSize: 10, color: "#fca5a5",
+    textTransform: "uppercase", letterSpacing: 0.8, fontWeight: "700",
+  },
+  urgentValue: { fontSize: 26, fontWeight: "700", color: "#fecaca" },
+  urgentSub: { fontSize: 11, color: "#a3a3a3" },
+  urgentActions: { flexDirection: "row", gap: 8, marginTop: 6, flexWrap: "wrap" },
+  urgentBtn: {
+    flexDirection: "row", alignItems: "center", gap: 4,
+    paddingHorizontal: 10, paddingVertical: 7,
+    borderRadius: 8, borderWidth: 1,
+  },
+  urgentBtnRed: {
+    borderColor: "rgba(244,63,94,0.5)",
+    backgroundColor: "rgba(244,63,94,0.15)",
+  },
+  urgentBtnRedText: { color: "#fca5a5", fontSize: 12, fontWeight: "600" },
+  urgentBtnAmber: {
+    borderColor: "rgba(251,191,36,0.5)",
+    backgroundColor: "rgba(251,191,36,0.15)",
+  },
+  urgentBtnAmberText: { color: "#fde68a", fontSize: 12, fontWeight: "600" },
+
+  calmCard: {
+    flexDirection: "row", alignItems: "center", gap: 12,
+    padding: 16, borderRadius: 14,
+    borderWidth: 1, borderColor: "rgba(16,185,129,0.3)",
+    backgroundColor: "rgba(16,185,129,0.06)",
+  },
+  calmLabel: {
+    fontSize: 10, color: "#86efac",
+    textTransform: "uppercase", letterSpacing: 0.8, fontWeight: "700",
+  },
+  calmText: { fontSize: 13, color: "#d1fae5", marginTop: 2 },
+
+  // Section
   section: { gap: 10 },
   sectionTitle: {
     fontSize: 11, color: "#737373",
     textTransform: "uppercase", letterSpacing: 0.8, fontWeight: "600",
   },
 
+  // Quick
+  quickGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  quickBtn: {
+    flexBasis: "31%", flexGrow: 1,
+    paddingVertical: 10, paddingHorizontal: 10,
+    borderRadius: 8, borderWidth: 1,
+    borderColor: "#262626", backgroundColor: "#0a0a0a",
+    alignItems: "center",
+  },
+  quickBtnText: { color: "#d4d4d4", fontSize: 12, fontWeight: "600" },
+
+  // Grid
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   statBox: {
     flexBasis: "31%", flexGrow: 1,
@@ -327,33 +399,20 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1, borderColor: "#262626",
   },
-  statBoxLink: {
-    borderColor: "#333",
+  statBoxLink: { borderColor: "#333" },
+  statBoxDanger: {
+    borderColor: "rgba(244,63,94,0.3)",
+    backgroundColor: "rgba(244,63,94,0.05)",
+  },
+  statBoxWarn: {
+    borderColor: "rgba(251,191,36,0.3)",
+    backgroundColor: "rgba(251,191,36,0.05)",
   },
   statLabel: { fontSize: 10, color: "#737373", textTransform: "uppercase", letterSpacing: 0.6, fontWeight: "600" },
   statValue: { marginTop: 4, fontSize: 20, fontWeight: "700", color: "#fafafa" },
   statValueAccent: { color: "#fbbf24" },
-
-  queueCard: {
-    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingVertical: 14, paddingHorizontal: 14,
-    backgroundColor: "#111",
-    borderRadius: 10,
-    borderWidth: 1, borderColor: "#262626",
-  },
-  queueCardUrgentRed: {
-    borderColor: "rgba(244,63,94,0.4)",
-    backgroundColor: "rgba(244,63,94,0.08)",
-  },
-  queueCardUrgentAmber: {
-    borderColor: "rgba(251,191,36,0.4)",
-    backgroundColor: "rgba(251,191,36,0.08)",
-  },
-  queueLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
-  queueLabel: { color: "#fafafa", fontSize: 14, fontWeight: "600" },
-  queueSubLabel: { color: "#737373", fontSize: 11, marginTop: 2 },
-  queueRight: { flexDirection: "row", alignItems: "center", gap: 6 },
-  queueValue: { color: "#fafafa", fontSize: 18, fontWeight: "700" },
+  statValueDanger: { color: "#fca5a5" },
+  statValueWarn: { color: "#fde68a" },
 
   emptyBox: {
     padding: 20, borderRadius: 10,
