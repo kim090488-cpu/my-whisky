@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { GlassWater, NotebookPen, TrendingUp, Sparkles, ArrowRight, MessageCircle, Camera, PenLine } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { HeroCarousel } from "@/components/home/hero-carousel";
 import { Avatar } from "@/components/avatar";
 import { BottleCard } from "@/components/bottle/bottle-card";
 import { TastingTile, type TastingTileData } from "@/components/social/tasting-tile";
@@ -277,42 +278,42 @@ export default async function HomePage({
 
   return (
     <main>
-      {/* Hero */}
+      {/* Hero — 모바일 홈과 동일한 배경 캐러셀 (hero1~3.jpg · 5초 교체 · 페이드) */}
       <section className="relative">
-        <div className="mx-auto max-w-6xl px-6 pt-24 pb-20 sm:pt-32 sm:pb-28">
-          <p className="mb-5 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-            <span className="inline-block size-1 rounded-full bg-primary/80" />
-            한국 위스키 커뮤니티
-          </p>
+        <HeroCarousel />
+      </section>
 
-          <h1 className="font-serif text-5xl leading-[1.05] tracking-tight text-foreground sm:text-7xl">
-            한 잔에서
-            <br />
-            기억으로<span className="text-primary">.</span>
-          </h1>
-
-          <p className="mt-6 max-w-xl text-lg text-muted-foreground sm:text-xl">
-            보틀링을 찾고, 향과 맛을 기록하고, 다른 사람의 노트와 시세를 함께 봅니다.
-          </p>
-
-          <div className="mt-10 flex flex-wrap gap-3">
-            <Link
-              href="/whiskies"
-              className={cn(buttonVariants({ size: "lg" }), "px-6 py-5 text-base")}
-            >
-              위스키 둘러보기
-              <ArrowRight className="size-4" />
-            </Link>
-            <Link
-              href="/ranking"
-              className={cn(
-                buttonVariants({ variant: "outline", size: "lg" }),
-                "px-6 py-5 text-base",
-              )}
-            >
-              랭킹 보기
-            </Link>
-          </div>
+      {/* 캐치 카피 + CTA (웹 특화) */}
+      <section className="mx-auto max-w-6xl px-6 pt-10 pb-6 sm:pt-14 sm:pb-8">
+        <p className="mb-4 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+          <span className="inline-block size-1 rounded-full bg-primary/80" />
+          한국 위스키 커뮤니티
+        </p>
+        <h1 className="font-serif text-4xl leading-[1.05] tracking-tight text-foreground sm:text-6xl">
+          한 잔에서
+          <br />
+          기억으로<span className="text-primary">.</span>
+        </h1>
+        <p className="mt-5 max-w-xl text-base text-muted-foreground sm:text-lg">
+          보틀링을 찾고, 향과 맛을 기록하고, 다른 사람의 노트와 시세를 함께 봅니다.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link
+            href="/whiskies"
+            className={cn(buttonVariants({ size: "lg" }), "px-6 py-5 text-base")}
+          >
+            위스키 둘러보기
+            <ArrowRight className="size-4" />
+          </Link>
+          <Link
+            href="/ranking"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "lg" }),
+              "px-6 py-5 text-base",
+            )}
+          >
+            랭킹 보기
+          </Link>
         </div>
       </section>
 
