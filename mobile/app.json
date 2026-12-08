@@ -16,7 +16,12 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mywhisky.app",
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "associatedDomains": [
+        "applinks:dswhiskey.com",
+        "applinks:www.dswhiskey.com",
+        "webcredentials:dswhiskey.com"
+      ]
     },
     "android": {
       "package": "com.mywhisky.app",
@@ -28,7 +33,28 @@
       "permissions": [
         "android.permission.CAMERA"
       ],
-      "googleServicesFile": "$GOOGLE_SERVICES_JSON"
+      "googleServicesFile": "$GOOGLE_SERVICES_JSON",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "dswhiskey.com", "pathPrefix": "/tastings/" },
+            { "scheme": "https", "host": "dswhiskey.com", "pathPrefix": "/whiskies/" },
+            { "scheme": "https", "host": "dswhiskey.com", "pathPrefix": "/posts/" },
+            { "scheme": "https", "host": "dswhiskey.com", "pathPrefix": "/profile/" },
+            { "scheme": "https", "host": "dswhiskey.com", "pathPrefix": "/distilleries/" },
+            { "scheme": "https", "host": "dswhiskey.com", "pathPrefix": "/community/" },
+            { "scheme": "https", "host": "www.dswhiskey.com", "pathPrefix": "/tastings/" },
+            { "scheme": "https", "host": "www.dswhiskey.com", "pathPrefix": "/whiskies/" },
+            { "scheme": "https", "host": "www.dswhiskey.com", "pathPrefix": "/posts/" },
+            { "scheme": "https", "host": "www.dswhiskey.com", "pathPrefix": "/profile/" },
+            { "scheme": "https", "host": "www.dswhiskey.com", "pathPrefix": "/distilleries/" },
+            { "scheme": "https", "host": "www.dswhiskey.com", "pathPrefix": "/community/" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "plugins": [
       "expo-router",
