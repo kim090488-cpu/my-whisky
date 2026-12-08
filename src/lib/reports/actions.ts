@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { getAdminGuard } from "@/lib/admin/guards";
+import { serverAdminRpc } from "@/lib/admin/rpc";
 import { rateLimit } from "@/lib/auth/rate-limit";
 import type { ReportReason, ReportStatus, ReportTarget } from "@/types/database";
 
@@ -56,26 +57,18 @@ export async function updateReportStatus(formData: FormData) {
 
   const reportId = String(formData.get("report_id") ?? "").trim();
   const statusRaw = String(formData.get("status") ?? "");
-  const note = (String(formData.get("resolution_note") ?? "")).trim() || null;
+  const note = String(formData.get("resolution_note") ?? "").trim() || null;
 
   if (!reportId) return { error: "report_id 누락" };
   if (!(STATUSES as readonly string[]).includes(statusRaw))
     return { error: "잘못된 상태값." };
 
-  const status = statusRaw as ReportStatus;
-  const isFinal = status === "resolved" || status === "dismissed";
-
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("reports")
-    .update({
-      status,
-      resolution_note: note,
-      resolved_by: isFinal ? user.id : null,
-      resolved_at: isFinal ? new Date().toISOString() : null,
-    })
-    .eq("id", reportId);
-  if (error) return { error: error.message };
+  const { error } = await serverAdminRpc.updateReportStatus(
+    reportId,
+    statusRaw as ReportStatus,
+    note,
+  );
+  if (error) return { error };
 
   revalidatePath("/admin/reports");
   revalidatePath("/admin");

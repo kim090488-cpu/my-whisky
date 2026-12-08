@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { getAdminGuard } from "@/lib/admin/guards";
+import { serverAdminRpc } from "@/lib/admin/rpc";
 
 export type FeedbackCategory = "bug" | "suggestion" | "question" | "other";
 export type FeedbackStatus = "open" | "in_progress" | "resolved";
@@ -64,27 +65,12 @@ export async function updateFeedbackStatus(formData: FormData) {
     return { error: "관리자 메모는 2000자 이내." };
   }
 
-  const status = statusRaw as FeedbackStatus;
-
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("feedback")
-    .update({
-      status,
-      admin_note: note,
-      resolved_at: status === "resolved" ? new Date().toISOString() : null,
-    })
-    .eq("id", feedbackId);
-
-  if (error) return { error: error.message };
-
-  await supabase.from("admin_actions").insert({
-    admin_id: user.id,
-    action: "update_feedback",
-    target_table: "feedback",
-    target_id: feedbackId,
-    reason: `status: ${status}`,
-  });
+  const { error } = await serverAdminRpc.updateFeedbackStatus(
+    feedbackId,
+    statusRaw as FeedbackStatus,
+    note,
+  );
+  if (error) return { error };
 
   revalidatePath("/admin/feedback");
   revalidatePath("/admin");
