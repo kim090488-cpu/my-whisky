@@ -159,13 +159,13 @@ export default function AdminDashboard() {
       {/* 데이터 통계 */}
       <Section title="데이터">
         <View style={styles.grid}>
-          <Stat label="사용자" value={counts.profiles} />
-          <Stat label="증류소" value={counts.distilleries} />
-          <Stat label="보틀링" value={counts.bottlings} />
-          <Stat label="테이스팅" value={counts.tastings} />
-          <Stat label="댓글" value={counts.comments} />
+          <StatLink label="사용자" value={counts.profiles} onPress={() => router.push("/admin/users" as never)} />
+          <StatLink label="증류소" value={counts.distilleries} onPress={() => router.push("/admin/distilleries" as never)} />
+          <StatLink label="보틀링" value={counts.bottlings} onPress={() => router.push("/admin/bottlings" as never)} />
+          <StatLink label="테이스팅" value={counts.tastings} onPress={() => router.push("/admin/tastings" as never)} />
+          <StatLink label="댓글" value={counts.comments} onPress={() => router.push("/admin/comments" as never)} />
           <Stat label="좋아요" value={counts.likes} />
-          <Stat label="시세 제보" value={counts.prices} />
+          <StatLink label="시세 제보" value={counts.prices} onPress={() => router.push("/admin/prices" as never)} />
         </View>
       </Section>
 
@@ -178,8 +178,16 @@ export default function AdminDashboard() {
 
       <Section title="모더레이션">
         <View style={styles.grid}>
-          <Stat label="숨김 노트" value={counts.hiddenTastings} />
-          <Stat label="숨김 댓글" value={counts.hiddenComments} />
+          <StatLink
+            label="숨김 노트"
+            value={counts.hiddenTastings}
+            onPress={() => router.push("/admin/tastings?hidden=1" as never)}
+          />
+          <StatLink
+            label="숨김 댓글"
+            value={counts.hiddenComments}
+            onPress={() => router.push("/admin/comments?hidden=1" as never)}
+          />
         </View>
       </Section>
 
@@ -236,6 +244,18 @@ function Stat({ label, value, accent }: { label: string; value: number; accent?:
         {value.toLocaleString()}
       </Text>
     </View>
+  );
+}
+
+function StatLink({ label, value, onPress }: { label: string; value: number; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.statBox, styles.statBoxLink, pressed && { opacity: 0.75 }]}
+    >
+      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statValue}>{value.toLocaleString()}</Text>
+    </Pressable>
   );
 }
 
@@ -306,6 +326,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#111",
     borderRadius: 10,
     borderWidth: 1, borderColor: "#262626",
+  },
+  statBoxLink: {
+    borderColor: "#333",
   },
   statLabel: { fontSize: 10, color: "#737373", textTransform: "uppercase", letterSpacing: 0.6, fontWeight: "600" },
   statValue: { marginTop: 4, fontSize: 20, fontWeight: "700", color: "#fafafa" },

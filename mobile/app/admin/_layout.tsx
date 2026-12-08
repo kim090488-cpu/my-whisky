@@ -57,6 +57,11 @@ export default function AdminLayout() {
       <Stack.Screen name="reports" options={{ title: "신고 큐" }} />
       <Stack.Screen name="feedback" options={{ title: "문의·건의" }} />
       <Stack.Screen name="users" options={{ title: "사용자" }} />
+      <Stack.Screen name="distilleries" options={{ title: "증류소" }} />
+      <Stack.Screen name="bottlings" options={{ title: "보틀링" }} />
+      <Stack.Screen name="tastings" options={{ title: "노트" }} />
+      <Stack.Screen name="comments" options={{ title: "댓글" }} />
+      <Stack.Screen name="prices" options={{ title: "시세 제보" }} />
     </Stack>
   );
 }

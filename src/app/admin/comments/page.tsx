@@ -1,0 +1,108 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "댓글 · my-whisky 관리" };
+
+type SearchParams = Promise<{ hidden?: string }>;
+
+export default async function AdminCommentsPage({ searchParams }: { searchParams: SearchParams }) {
+  const sp = await searchParams;
+  const onlyHidden = sp.hidden === "1";
+
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("tasting_comments")
+    .select("id, tasting_id, user_id, body, created_at, hidden_at, hidden_reason")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (onlyHidden) query = query.not("hidden_at", "is", null);
+
+  const { data: rows } = await query;
+
+  const userIds = Array.from(new Set((rows ?? []).map((r) => r.user_id)));
+  const usersById = new Map<string, { username: string; display_name: string | null }>();
+  if (userIds.length > 0) {
+    const { data: profs } = await supabase
+      .from("profiles")
+      .select("id, username, display_name")
+      .in("id", userIds);
+    for (const p of profs ?? []) usersById.set(p.id, p);
+  }
+
+  return (
+    <main className="mx-auto max-w-4xl px-4 py-8">
+      <h1 className="text-2xl font-semibold">댓글</h1>
+      <p className="mt-1 text-sm text-neutral-500">최근 작성 순 · 최대 50건</p>
+
+      <div className="mt-6 flex gap-2">
+        <Link
+          href={onlyHidden ? "/admin/comments" : "/admin/comments?hidden=1"}
+          className={
+            "rounded-md border px-4 py-2 text-sm " +
+            (onlyHidden
+              ? "border-amber-500 bg-amber-400/10 text-amber-200"
+              : "border-neutral-700 text-neutral-300 hover:border-neutral-500")
+          }
+        >
+          숨김 처리된 댓글만
+        </Link>
+      </div>
+
+      <ul className="mt-6 space-y-2">
+        {(rows ?? []).map((c) => {
+          const user = usersById.get(c.user_id);
+          const isHidden = !!c.hidden_at;
+          return (
+            <li
+              key={c.id}
+              className={
+                "rounded-lg border p-4 " +
+                (isHidden
+                  ? "border-red-900/50 bg-red-950/20"
+                  : "border-neutral-800 bg-neutral-900/40")
+              }
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-2 text-xs text-neutral-500">
+                    {user && (
+                      <Link
+                        href={`/profile/${user.username}`}
+                        className="font-medium text-neutral-200 hover:text-amber-300"
+                      >
+                        {user.display_name ?? user.username}
+                      </Link>
+                    )}
+                    <span>{new Date(c.created_at).toLocaleString("ko-KR")}</span>
+                    {isHidden && (
+                      <span className="rounded bg-red-900/40 px-1.5 py-0.5 text-[10px] text-red-300">
+                        숨김
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-200">{c.body}</p>
+                  {isHidden && c.hidden_reason && (
+                    <p className="mt-1 text-xs text-red-300">사유: {c.hidden_reason}</p>
+                  )}
+                </div>
+                <Link
+                  href={`/tastings/${c.tasting_id}`}
+                  className="shrink-0 rounded-md border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 hover:border-amber-500 hover:text-amber-200"
+                >
+                  노트 →
+                </Link>
+              </div>
+            </li>
+          );
+        })}
+        {(!rows || rows.length === 0) && (
+          <li className="rounded-md border border-neutral-800 bg-neutral-900/40 p-8 text-center text-sm text-neutral-500">
+            결과 없음
+          </li>
+        )}
+      </ul>
+    </main>
+  );
+}

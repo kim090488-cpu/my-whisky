@@ -57,13 +57,13 @@ export default async function AdminDashboardPage() {
       <section className="mt-8">
         <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">데이터</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          <Stat label="사용자" value={profilesC.count ?? 0} />
-          <Stat label="증류소" value={distilleriesC.count ?? 0} />
-          <Stat label="보틀링" value={bottlingsC.count ?? 0} />
-          <Stat label="테이스팅" value={tastingsC.count ?? 0} />
-          <Stat label="댓글" value={commentsC.count ?? 0} />
+          <StatLink href="/admin/users" label="사용자" value={profilesC.count ?? 0} />
+          <StatLink href="/admin/distilleries" label="증류소" value={distilleriesC.count ?? 0} />
+          <StatLink href="/admin/bottlings" label="보틀링" value={bottlingsC.count ?? 0} />
+          <StatLink href="/admin/tastings" label="테이스팅" value={tastingsC.count ?? 0} />
+          <StatLink href="/admin/comments" label="댓글" value={commentsC.count ?? 0} />
           <Stat label="좋아요" value={likesC.count ?? 0} />
-          <Stat label="시세 제보" value={pricesC.count ?? 0} />
+          <StatLink href="/admin/prices" label="시세 제보" value={pricesC.count ?? 0} />
         </div>
       </section>
 
@@ -99,8 +99,8 @@ export default async function AdminDashboardPage() {
             <div className="text-xs uppercase tracking-wide text-neutral-500">정지된 사용자</div>
             <div className="mt-1 text-2xl font-semibold">{(suspendedC.count ?? 0).toLocaleString()}</div>
           </Link>
-          <Stat label="숨김 노트" value={hiddenTastingsC.count ?? 0} />
-          <Stat label="숨김 댓글" value={hiddenCommentsC.count ?? 0} />
+          <StatLink href="/admin/tastings?hidden=1" label="숨김 노트" value={hiddenTastingsC.count ?? 0} />
+          <StatLink href="/admin/comments?hidden=1" label="숨김 댓글" value={hiddenCommentsC.count ?? 0} />
         </div>
       </section>
 
@@ -161,5 +161,17 @@ function Stat({ label, value, accent }: { label: string; value: number; accent?:
         {value.toLocaleString()}
       </div>
     </div>
+  );
+}
+
+function StatLink({ href, label, value }: { href: string; label: string; value: number }) {
+  return (
+    <Link
+      href={href}
+      className="rounded-lg border border-neutral-800 bg-neutral-900/40 p-4 transition hover:border-amber-500/60 hover:bg-neutral-900"
+    >
+      <div className="text-xs uppercase tracking-wide text-neutral-500">{label}</div>
+      <div className="mt-1 text-2xl font-semibold">{value.toLocaleString()}</div>
+    </Link>
   );
 }
