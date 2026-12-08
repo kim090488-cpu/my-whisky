@@ -34,7 +34,11 @@ export async function GET(request: Request) {
     supabase
       .from("bottling_card_stats")
       .select("id, name, name_kr, age_years, abv, distillery_name, distillery_name_kr, country, region, avg_score, tasting_count")
-      .or(`name.ilike.%${safe}%,name_kr.ilike.%${safe}%`)
+      // 보틀링 이름 + 증류소 이름 (한/영) 통합 매칭
+      // 예: "맥캘란" 쳐도 Macallan 증류소의 모든 보틀링 나옴
+      .or(
+        `name.ilike.%${safe}%,name_kr.ilike.%${safe}%,distillery_name.ilike.%${safe}%,distillery_name_kr.ilike.%${safe}%`,
+      )
       .order("tasting_count", { ascending: false })
       .order("name")
       .limit(limit),
