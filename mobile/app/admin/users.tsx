@@ -21,47 +21,71 @@ type UserRow = {
   created_at: string;
 };
 
+const PER_PAGE = 50;
+
 export default function AdminUsersScreen() {
   const router = useRouter();
   const { session } = useSession();
   const [query, setQuery] = useState("");
   const [onlySuspended, setOnlySuspended] = useState(false);
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [suspendModal, setSuspendModal] = useState<UserRow | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (targetPage: number, append: boolean) => {
     // 웹과 동일한 안전 필터: 알파벳·숫자·공백·한글만
     const safe = query.trim().replace(/[^\p{L}\p{N}\s]/gu, "").slice(0, 40);
+    const from = (targetPage - 1) * PER_PAGE;
+    const to = from + PER_PAGE - 1;
 
     let q = supabase
       .from("profiles")
       .select(
         "id, username, display_name, avatar_url, follower_count, following_count, is_admin, suspended_until, suspension_reason, created_at",
+        { count: "exact" },
       )
       .order("created_at", { ascending: false })
-      .limit(50);
+      .range(from, to);
     if (safe) q = q.or(`username.ilike.%${safe}%,display_name.ilike.%${safe}%`);
     if (onlySuspended) q = q.gt("suspended_until", new Date().toISOString());
 
-    const { data } = await q;
-    setUsers((data ?? []) as UserRow[]);
+    const { data, count } = await q;
+    const list = (data ?? []) as UserRow[];
+    if (append) {
+      setUsers((prev) => [...prev, ...list]);
+    } else {
+      setUsers(list);
+    }
+    setPage(targetPage);
+    setTotal(count ?? 0);
     setLoading(false);
   }, [query, onlySuspended]);
 
   useFocusEffect(
     useCallback(() => {
       setLoading(true);
-      void load();
+      void load(1, false);
     }, [load]),
   );
 
   async function onRefresh() {
     setRefreshing(true);
-    await load();
+    await load(1, false);
     setRefreshing(false);
   }
+
+  async function loadMore() {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    await load(page + 1, true);
+    setLoadingMore(false);
+  }
+
+  const hasMore = users.length < total;
 
   async function unsuspend(userId: string) {
     if (!session) return;
@@ -83,7 +107,7 @@ export default function AdminUsersScreen() {
       target_table: "user",
       target_id: userId,
     });
-    await load();
+    await load(1, false);
   }
 
   function confirmUnsuspend(user: UserRow) {
@@ -129,7 +153,7 @@ export default function AdminUsersScreen() {
       reason: reason.trim() || null,
     });
     setSuspendModal(null);
-    await load();
+    await load(1, false);
   }
 
   if (loading) {
@@ -151,7 +175,7 @@ export default function AdminUsersScreen() {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          onSubmitEditing={() => void load()}
+          onSubmitEditing={() => void load(1, false)}
           returnKeyType="search"
           placeholder="username · display_name 검색"
           placeholderTextColor="#525252"
@@ -160,7 +184,7 @@ export default function AdminUsersScreen() {
           style={styles.searchInput}
         />
         <Pressable
-          onPress={() => void load()}
+          onPress={() => void load(1, false)}
           style={({ pressed }) => [styles.searchBtn, pressed && { opacity: 0.75 }]}
         >
           <Ionicons name="search" size={16} color="#fbbf24" />
@@ -257,6 +281,26 @@ export default function AdminUsersScreen() {
               </View>
             );
           })}
+
+          {hasMore && (
+            <Pressable
+              onPress={() => void loadMore()}
+              disabled={loadingMore}
+              style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.75 }]}
+            >
+              {loadingMore ? (
+                <ActivityIndicator size="small" color="#fbbf24" />
+              ) : (
+                <Text style={styles.moreBtnText}>더 보기 ({total - users.length}건 남음)</Text>
+              )}
+            </Pressable>
+          )}
+
+          {total > 0 && (
+            <Text style={styles.counter}>
+              {total.toLocaleString()}건 중 {users.length.toLocaleString()}건 표시
+            </Text>
+          )}
         </View>
       )}
 
@@ -423,6 +467,19 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(16,185,129,0.08)",
   },
   unsuspendBtnText: { color: "#86efac", fontSize: 12, fontWeight: "600" },
+
+  moreBtn: {
+    marginTop: 4, paddingVertical: 12,
+    borderRadius: 8, borderWidth: 1,
+    borderColor: "rgba(251,191,36,0.3)",
+    backgroundColor: "rgba(251,191,36,0.06)",
+    alignItems: "center",
+  },
+  moreBtnText: { color: "#fde68a", fontSize: 13, fontWeight: "600" },
+  counter: {
+    textAlign: "center", color: "#525252", fontSize: 10,
+    marginTop: 4,
+  },
 
   modalBackdrop: {
     flex: 1, backgroundColor: "rgba(0,0,0,0.7)",

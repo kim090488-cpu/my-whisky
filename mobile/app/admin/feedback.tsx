@@ -46,25 +46,41 @@ const STATUS_LABEL: Record<FeedbackStatus, string> = {
 
 type Author = { username: string; display_name: string | null };
 
+const PER_PAGE = 50;
+
 export default function AdminFeedbackScreen() {
   const router = useRouter();
   const { session } = useSession();
   const [status, setStatus] = useState<FeedbackStatus | "all">("open");
   const [rows, setRows] = useState<FeedbackRow[]>([]);
   const [authors, setAuthors] = useState<Record<string, Author>>({});
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (targetPage: number, append: boolean) => {
+    const from = (targetPage - 1) * PER_PAGE;
+    const to = from + PER_PAGE - 1;
     let q = supabase
       .from("feedback")
-      .select("id, user_id, category, subject, body, status, admin_note, app_version, platform, created_at")
+      .select(
+        "id, user_id, category, subject, body, status, admin_note, app_version, platform, created_at",
+        { count: "exact" },
+      )
       .order("created_at", { ascending: false })
-      .limit(100);
+      .range(from, to);
     if (status !== "all") q = q.eq("status", status);
-    const { data } = await q;
+    const { data, count } = await q;
     const list = (data ?? []) as FeedbackRow[];
-    setRows(list);
+    if (append) {
+      setRows((prev) => [...prev, ...list]);
+    } else {
+      setRows(list);
+    }
+    setPage(targetPage);
+    setTotal(count ?? 0);
 
     const userIds = Array.from(new Set(list.map((r) => r.user_id)));
     if (userIds.length > 0) {
@@ -74,8 +90,9 @@ export default function AdminFeedbackScreen() {
         .in("id", userIds);
       const map: Record<string, Author> = {};
       for (const p of profs ?? []) map[p.id] = { username: p.username, display_name: p.display_name };
-      setAuthors(map);
-    } else {
+      if (append) setAuthors((prev) => ({ ...prev, ...map }));
+      else setAuthors(map);
+    } else if (!append) {
       setAuthors({});
     }
     setLoading(false);
@@ -84,13 +101,22 @@ export default function AdminFeedbackScreen() {
   useFocusEffect(
     useCallback(() => {
       setLoading(true);
-      void load();
+      void load(1, false);
     }, [load]),
   );
 
+  async function loadMore() {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    await load(page + 1, true);
+    setLoadingMore(false);
+  }
+
+  const hasMore = rows.length < total;
+
   async function onRefresh() {
     setRefreshing(true);
-    await load();
+    await load(1, false);
     setRefreshing(false);
   }
 
@@ -116,7 +142,7 @@ export default function AdminFeedbackScreen() {
         reason: `status: ${newStatus}`,
       });
     }
-    await load();
+    await load(1, false);
   }
 
   if (loading) {
@@ -167,6 +193,26 @@ export default function AdminFeedbackScreen() {
               onNavigateUser={(username) => router.push(`/profile/${username}` as never)}
             />
           ))}
+
+          {hasMore && (
+            <Pressable
+              onPress={() => void loadMore()}
+              disabled={loadingMore}
+              style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.75 }]}
+            >
+              {loadingMore ? (
+                <ActivityIndicator size="small" color="#fbbf24" />
+              ) : (
+                <Text style={styles.moreBtnText}>더 보기 ({total - rows.length}건 남음)</Text>
+              )}
+            </Pressable>
+          )}
+
+          {total > 0 && (
+            <Text style={styles.counter}>
+              {total.toLocaleString()}건 중 {rows.length.toLocaleString()}건 표시
+            </Text>
+          )}
         </View>
       )}
     </ScrollView>
@@ -377,4 +423,17 @@ const styles = StyleSheet.create({
   actionBtnText: { color: "#d4d4d4", fontSize: 12, fontWeight: "600" },
   actionBtnTextCurrent: { color: "#737373" },
   actionBtnTextDisabled: { color: "#525252" },
+
+  moreBtn: {
+    marginTop: 4, paddingVertical: 12,
+    borderRadius: 8, borderWidth: 1,
+    borderColor: "rgba(251,191,36,0.3)",
+    backgroundColor: "rgba(251,191,36,0.06)",
+    alignItems: "center",
+  },
+  moreBtnText: { color: "#fde68a", fontSize: 13, fontWeight: "600" },
+  counter: {
+    textAlign: "center", color: "#525252", fontSize: 10,
+    marginTop: 4,
+  },
 });

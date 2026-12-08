@@ -19,25 +19,42 @@ type Row = {
   created_at: string;
 };
 
+const PER_PAGE = 50;
+
 export default function AdminBottlingsScreen() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [distNames, setDistNames] = useState<Record<string, string>>({});
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (targetPage: number, append: boolean) => {
     const safe = query.trim().replace(/[^\p{L}\p{N}\s]/gu, "").slice(0, 40);
+    const from = (targetPage - 1) * PER_PAGE;
+    const to = from + PER_PAGE - 1;
     let q = supabase
       .from("bottlings")
-      .select("id, name, name_kr, age_years, abv, bottler, bottler_name, distillery_id, created_at")
+      .select(
+        "id, name, name_kr, age_years, abv, bottler, bottler_name, distillery_id, created_at",
+        { count: "exact" },
+      )
       .order("created_at", { ascending: false })
-      .limit(50);
+      .range(from, to);
     if (safe) q = q.or(`name.ilike.%${safe}%,name_kr.ilike.%${safe}%`);
-    const { data } = await q;
+    const { data, count } = await q;
     const list = (data ?? []) as Row[];
-    setRows(list);
+
+    if (append) {
+      setRows((prev) => [...prev, ...list]);
+    } else {
+      setRows(list);
+    }
+    setPage(targetPage);
+    setTotal(count ?? 0);
 
     const distIds = Array.from(new Set(list.map((b) => b.distillery_id)));
     if (distIds.length > 0) {
@@ -49,20 +66,33 @@ export default function AdminBottlingsScreen() {
       for (const d of (dists ?? []) as Array<{ id: string; name: string; name_kr: string | null }>) {
         map[d.id] = d.name_kr ?? d.name;
       }
-      setDistNames(map);
-    } else {
+      if (append) {
+        setDistNames((prev) => ({ ...prev, ...map }));
+      } else {
+        setDistNames(map);
+      }
+    } else if (!append) {
       setDistNames({});
     }
     setLoading(false);
   }, [query]);
 
-  useFocusEffect(useCallback(() => { setLoading(true); void load(); }, [load]));
+  useFocusEffect(useCallback(() => { setLoading(true); void load(1, false); }, [load]));
 
   async function onRefresh() {
     setRefreshing(true);
-    await load();
+    await load(1, false);
     setRefreshing(false);
   }
+
+  async function loadMore() {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    await load(page + 1, true);
+    setLoadingMore(false);
+  }
+
+  const hasMore = rows.length < total;
 
   if (loading) {
     return <View style={styles.center}><ActivityIndicator color="#fbbf24" /></View>;
@@ -79,7 +109,7 @@ export default function AdminBottlingsScreen() {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          onSubmitEditing={() => void load()}
+          onSubmitEditing={() => void load(1, false)}
           returnKeyType="search"
           placeholder="이름 검색"
           placeholderTextColor="#525252"
@@ -88,7 +118,7 @@ export default function AdminBottlingsScreen() {
           style={styles.searchInput}
         />
         <Pressable
-          onPress={() => void load()}
+          onPress={() => void load(1, false)}
           style={({ pressed }) => [styles.searchBtn, pressed && { opacity: 0.75 }]}
         >
           <Ionicons name="search" size={16} color="#fbbf24" />
@@ -129,6 +159,26 @@ export default function AdminBottlingsScreen() {
               </Pressable>
             );
           })}
+
+          {hasMore && (
+            <Pressable
+              onPress={() => void loadMore()}
+              disabled={loadingMore}
+              style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.75 }]}
+            >
+              {loadingMore ? (
+                <ActivityIndicator size="small" color="#fbbf24" />
+              ) : (
+                <Text style={styles.moreBtnText}>더 보기 ({total - rows.length}건 남음)</Text>
+              )}
+            </Pressable>
+          )}
+
+          {total > 0 && (
+            <Text style={styles.counter}>
+              {total.toLocaleString()}건 중 {rows.length.toLocaleString()}건 표시
+            </Text>
+          )}
         </View>
       )}
     </ScrollView>
@@ -164,4 +214,17 @@ const styles = StyleSheet.create({
   name: { color: "#fafafa", fontSize: 14, fontWeight: "600" },
   sub: { color: "#737373", fontSize: 11, marginTop: 2 },
   meta: { color: "#525252", fontSize: 11, marginTop: 3 },
+
+  moreBtn: {
+    marginTop: 4, paddingVertical: 12,
+    borderRadius: 8, borderWidth: 1,
+    borderColor: "rgba(251,191,36,0.3)",
+    backgroundColor: "rgba(251,191,36,0.06)",
+    alignItems: "center",
+  },
+  moreBtnText: { color: "#fde68a", fontSize: 13, fontWeight: "600" },
+  counter: {
+    textAlign: "center", color: "#525252", fontSize: 10,
+    marginTop: 4,
+  },
 });

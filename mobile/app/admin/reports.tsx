@@ -60,6 +60,8 @@ type CommentPreview = { id: string; body: string; tasting_id: string; user_id: s
 type UserPreview = { id: string; username: string; display_name: string | null };
 type BottlingPreview = { id: string; name_kr: string | null; name_en: string | null };
 
+const PER_PAGE = 50;
+
 export default function AdminReportsScreen() {
   const router = useRouter();
   const { session } = useSession();
@@ -70,19 +72,33 @@ export default function AdminReportsScreen() {
   const [comments, setComments] = useState<Record<string, CommentPreview>>({});
   const [users, setUsers] = useState<Record<string, UserPreview>>({});
   const [bottlings, setBottlings] = useState<Record<string, BottlingPreview>>({});
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (targetPage: number, append: boolean) => {
+    const from = (targetPage - 1) * PER_PAGE;
+    const to = from + PER_PAGE - 1;
     let q = supabase
       .from("reports")
-      .select("id, reporter_id, target_table, target_id, reason, body, status, resolution_note, created_at")
+      .select(
+        "id, reporter_id, target_table, target_id, reason, body, status, resolution_note, created_at",
+        { count: "exact" },
+      )
       .order("created_at", { ascending: false })
-      .limit(100);
+      .range(from, to);
     if (status !== "all") q = q.eq("status", status);
-    const { data } = await q;
+    const { data, count } = await q;
     const list = (data ?? []) as Report[];
-    setReports(list);
+    if (append) {
+      setReports((prev) => [...prev, ...list]);
+    } else {
+      setReports(list);
+    }
+    setPage(targetPage);
+    setTotal(count ?? 0);
 
     const reporterIds = Array.from(new Set(list.map((r) => r.reporter_id)));
     const tastingIds = list.filter((r) => r.target_table === "tasting").map((r) => r.target_id);
@@ -110,23 +126,28 @@ export default function AdminReportsScreen() {
 
     const rMap: Record<string, Reporter> = {};
     for (const r of rRes.data ?? []) rMap[r.id] = { username: r.username, display_name: r.display_name };
-    setReporters(rMap);
+    if (append) setReporters((prev) => ({ ...prev, ...rMap }));
+    else setReporters(rMap);
 
     const tMap: Record<string, TastingPreview> = {};
     for (const t of tRes.data ?? []) tMap[t.id] = t;
-    setTastings(tMap);
+    if (append) setTastings((prev) => ({ ...prev, ...tMap }));
+    else setTastings(tMap);
 
     const cMap: Record<string, CommentPreview> = {};
     for (const c of cRes.data ?? []) cMap[c.id] = c;
-    setComments(cMap);
+    if (append) setComments((prev) => ({ ...prev, ...cMap }));
+    else setComments(cMap);
 
     const uMap: Record<string, UserPreview> = {};
     for (const u of uRes.data ?? []) uMap[u.id] = u;
-    setUsers(uMap);
+    if (append) setUsers((prev) => ({ ...prev, ...uMap }));
+    else setUsers(uMap);
 
     const bMap: Record<string, BottlingPreview> = {};
     for (const b of bRes.data ?? []) bMap[b.id] = b;
-    setBottlings(bMap);
+    if (append) setBottlings((prev) => ({ ...prev, ...bMap }));
+    else setBottlings(bMap);
 
     setLoading(false);
   }, [status]);
@@ -134,15 +155,24 @@ export default function AdminReportsScreen() {
   useFocusEffect(
     useCallback(() => {
       setLoading(true);
-      void load();
+      void load(1, false);
     }, [load]),
   );
 
   async function onRefresh() {
     setRefreshing(true);
-    await load();
+    await load(1, false);
     setRefreshing(false);
   }
+
+  async function loadMore() {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    await load(page + 1, true);
+    setLoadingMore(false);
+  }
+
+  const hasMore = reports.length < total;
 
   async function changeStatus(reportId: string, newStatus: ReportStatus, note?: string) {
     if (!session) return;
@@ -160,7 +190,7 @@ export default function AdminReportsScreen() {
       Alert.alert("실패", error.message);
       return;
     }
-    await load();
+    await load(1, false);
   }
 
   async function hideTasting(tastingId: string, reportId: string) {
@@ -186,7 +216,7 @@ export default function AdminReportsScreen() {
       reason: "신고 처리",
     });
     Alert.alert("완료", "노트를 숨겼어요.");
-    await load();
+    await load(1, false);
   }
 
   async function hideComment(commentId: string, reportId: string) {
@@ -212,7 +242,7 @@ export default function AdminReportsScreen() {
       reason: "신고 처리",
     });
     Alert.alert("완료", "댓글을 숨겼어요.");
-    await load();
+    await load(1, false);
   }
 
   function confirmHideTasting(tastingId: string, reportId: string) {
@@ -286,6 +316,26 @@ export default function AdminReportsScreen() {
               onNavigateBottling={(id) => router.push(`/(tabs)/whiskies/${id}` as never)}
             />
           ))}
+
+          {hasMore && (
+            <Pressable
+              onPress={() => void loadMore()}
+              disabled={loadingMore}
+              style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.75 }]}
+            >
+              {loadingMore ? (
+                <ActivityIndicator size="small" color="#fbbf24" />
+              ) : (
+                <Text style={styles.moreBtnText}>더 보기 ({total - reports.length}건 남음)</Text>
+              )}
+            </Pressable>
+          )}
+
+          {total > 0 && (
+            <Text style={styles.counter}>
+              {total.toLocaleString()}건 중 {reports.length.toLocaleString()}건 표시
+            </Text>
+          )}
         </View>
       )}
     </ScrollView>
@@ -648,4 +698,17 @@ const styles = StyleSheet.create({
   modalBtnCancelText: { color: "#a3a3a3", fontSize: 13, fontWeight: "600" },
   modalBtnPrimary: { borderColor: "#fbbf24", backgroundColor: "rgba(251,191,36,0.15)" },
   modalBtnPrimaryText: { color: "#fde68a", fontSize: 13, fontWeight: "600" },
+
+  moreBtn: {
+    marginTop: 4, paddingVertical: 12,
+    borderRadius: 8, borderWidth: 1,
+    borderColor: "rgba(251,191,36,0.3)",
+    backgroundColor: "rgba(251,191,36,0.06)",
+    alignItems: "center",
+  },
+  moreBtnText: { color: "#fde68a", fontSize: 13, fontWeight: "600" },
+  counter: {
+    textAlign: "center", color: "#525252", fontSize: 10,
+    marginTop: 4,
+  },
 });

@@ -18,26 +18,42 @@ type Row = {
   hidden_reason: string | null;
 };
 
+const PER_PAGE = 50;
+
 export default function AdminCommentsScreen() {
   const router = useRouter();
   const { session } = useSession();
   const [onlyHidden, setOnlyHidden] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [usersById, setUsersById] = useState<Record<string, { username: string; display_name: string | null }>>({});
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [hideModal, setHideModal] = useState<Row | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (targetPage: number, append: boolean) => {
+    const from = (targetPage - 1) * PER_PAGE;
+    const to = from + PER_PAGE - 1;
     let q = supabase
       .from("tasting_comments")
-      .select("id, tasting_id, user_id, body, created_at, hidden_at, hidden_reason")
+      .select(
+        "id, tasting_id, user_id, body, created_at, hidden_at, hidden_reason",
+        { count: "exact" },
+      )
       .order("created_at", { ascending: false })
-      .limit(50);
+      .range(from, to);
     if (onlyHidden) q = q.not("hidden_at", "is", null);
-    const { data } = await q;
+    const { data, count } = await q;
     const list = (data ?? []) as Row[];
-    setRows(list);
+    if (append) {
+      setRows((prev) => [...prev, ...list]);
+    } else {
+      setRows(list);
+    }
+    setPage(targetPage);
+    setTotal(count ?? 0);
 
     const uids = Array.from(new Set(list.map((c) => c.user_id)));
     if (uids.length > 0) {
@@ -49,20 +65,30 @@ export default function AdminCommentsScreen() {
       for (const p of (profs ?? []) as Array<{ id: string; username: string; display_name: string | null }>) {
         m[p.id] = { username: p.username, display_name: p.display_name };
       }
-      setUsersById(m);
-    } else {
+      if (append) setUsersById((prev) => ({ ...prev, ...m }));
+      else setUsersById(m);
+    } else if (!append) {
       setUsersById({});
     }
     setLoading(false);
   }, [onlyHidden]);
 
-  useFocusEffect(useCallback(() => { setLoading(true); void load(); }, [load]));
+  useFocusEffect(useCallback(() => { setLoading(true); void load(1, false); }, [load]));
 
   async function onRefresh() {
     setRefreshing(true);
-    await load();
+    await load(1, false);
     setRefreshing(false);
   }
+
+  async function loadMore() {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    await load(page + 1, true);
+    setLoadingMore(false);
+  }
+
+  const hasMore = rows.length < total;
 
   async function hideComment(row: Row, reason: string) {
     if (!session) return;
@@ -86,7 +112,7 @@ export default function AdminCommentsScreen() {
       reason: reason.trim() || null,
     });
     setHideModal(null);
-    await load();
+    await load(1, false);
   }
 
   async function unhideComment(row: Row) {
@@ -105,7 +131,7 @@ export default function AdminCommentsScreen() {
       target_table: "comment",
       target_id: row.id,
     });
-    await load();
+    await load(1, false);
   }
 
   function confirmUnhide(row: Row) {
@@ -200,6 +226,26 @@ export default function AdminCommentsScreen() {
               </View>
             );
           })}
+
+          {hasMore && (
+            <Pressable
+              onPress={() => void loadMore()}
+              disabled={loadingMore}
+              style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.75 }]}
+            >
+              {loadingMore ? (
+                <ActivityIndicator size="small" color="#fbbf24" />
+              ) : (
+                <Text style={styles.moreBtnText}>더 보기 ({total - rows.length}건 남음)</Text>
+              )}
+            </Pressable>
+          )}
+
+          {total > 0 && (
+            <Text style={styles.counter}>
+              {total.toLocaleString()}건 중 {rows.length.toLocaleString()}건 표시
+            </Text>
+          )}
         </View>
       )}
 
@@ -363,4 +409,17 @@ const styles = StyleSheet.create({
   modalBtnCancelText: { color: "#a3a3a3", fontSize: 13, fontWeight: "600" },
   modalBtnDanger: { borderColor: "rgba(244,63,94,0.4)", backgroundColor: "rgba(244,63,94,0.15)" },
   modalBtnDangerText: { color: "#fca5a5", fontSize: 13, fontWeight: "600" },
+
+  moreBtn: {
+    marginTop: 4, paddingVertical: 12,
+    borderRadius: 8, borderWidth: 1,
+    borderColor: "rgba(251,191,36,0.3)",
+    backgroundColor: "rgba(251,191,36,0.06)",
+    alignItems: "center",
+  },
+  moreBtnText: { color: "#fde68a", fontSize: 13, fontWeight: "600" },
+  counter: {
+    textAlign: "center", color: "#525252", fontSize: 10,
+    marginTop: 4,
+  },
 });

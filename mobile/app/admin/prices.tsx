@@ -21,22 +21,38 @@ type Row = {
   created_at: string;
 };
 
+const PER_PAGE = 50;
+
 export default function AdminPricesScreen() {
   const router = useRouter();
   const [rows, setRows] = useState<Row[]>([]);
   const [usersById, setUsersById] = useState<Record<string, { username: string; display_name: string | null }>>({});
   const [bottlingsById, setBottlingsById] = useState<Record<string, string>>({});
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const load = useCallback(async () => {
-    const { data } = await supabase
+  const load = useCallback(async (targetPage: number, append: boolean) => {
+    const from = (targetPage - 1) * PER_PAGE;
+    const to = from + PER_PAGE - 1;
+    const { data, count } = await supabase
       .from("price_records")
-      .select("id, bottling_id, user_id, price, currency, source, source_url, place, recorded_at, created_at")
+      .select(
+        "id, bottling_id, user_id, price, currency, source, source_url, place, recorded_at, created_at",
+        { count: "exact" },
+      )
       .order("created_at", { ascending: false })
-      .limit(50);
+      .range(from, to);
     const list = (data ?? []) as Row[];
-    setRows(list);
+    if (append) {
+      setRows((prev) => [...prev, ...list]);
+    } else {
+      setRows(list);
+    }
+    setPage(targetPage);
+    setTotal(count ?? 0);
 
     const uids = Array.from(new Set(list.map((r) => r.user_id).filter((v): v is string => !!v)));
     if (uids.length > 0) {
@@ -48,8 +64,9 @@ export default function AdminPricesScreen() {
       for (const p of (profs ?? []) as Array<{ id: string; username: string; display_name: string | null }>) {
         m[p.id] = { username: p.username, display_name: p.display_name };
       }
-      setUsersById(m);
-    } else {
+      if (append) setUsersById((prev) => ({ ...prev, ...m }));
+      else setUsersById(m);
+    } else if (!append) {
       setUsersById({});
     }
 
@@ -63,20 +80,30 @@ export default function AdminPricesScreen() {
       for (const b of (bs ?? []) as Array<{ id: string; name: string; name_kr: string | null }>) {
         m[b.id] = b.name_kr ?? b.name;
       }
-      setBottlingsById(m);
-    } else {
+      if (append) setBottlingsById((prev) => ({ ...prev, ...m }));
+      else setBottlingsById(m);
+    } else if (!append) {
       setBottlingsById({});
     }
     setLoading(false);
   }, []);
 
-  useFocusEffect(useCallback(() => { setLoading(true); void load(); }, [load]));
+  useFocusEffect(useCallback(() => { setLoading(true); void load(1, false); }, [load]));
 
   async function onRefresh() {
     setRefreshing(true);
-    await load();
+    await load(1, false);
     setRefreshing(false);
   }
+
+  async function loadMore() {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    await load(page + 1, true);
+    setLoadingMore(false);
+  }
+
+  const hasMore = rows.length < total;
 
   if (loading) {
     return <View style={styles.center}><ActivityIndicator color="#fbbf24" /></View>;
@@ -133,6 +160,26 @@ export default function AdminPricesScreen() {
               </Pressable>
             );
           })}
+
+          {hasMore && (
+            <Pressable
+              onPress={() => void loadMore()}
+              disabled={loadingMore}
+              style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.75 }]}
+            >
+              {loadingMore ? (
+                <ActivityIndicator size="small" color="#fbbf24" />
+              ) : (
+                <Text style={styles.moreBtnText}>더 보기 ({total - rows.length}건 남음)</Text>
+              )}
+            </Pressable>
+          )}
+
+          {total > 0 && (
+            <Text style={styles.counter}>
+              {total.toLocaleString()}건 중 {rows.length.toLocaleString()}건 표시
+            </Text>
+          )}
         </View>
       )}
     </ScrollView>
@@ -164,4 +211,17 @@ const styles = StyleSheet.create({
   },
   meta: { color: "#737373", fontSize: 11, marginTop: 4 },
   link: { color: "#fbbf24", fontSize: 11, marginTop: 4 },
+
+  moreBtn: {
+    marginTop: 4, paddingVertical: 12,
+    borderRadius: 8, borderWidth: 1,
+    borderColor: "rgba(251,191,36,0.3)",
+    backgroundColor: "rgba(251,191,36,0.06)",
+    alignItems: "center",
+  },
+  moreBtnText: { color: "#fde68a", fontSize: 13, fontWeight: "600" },
+  counter: {
+    textAlign: "center", color: "#525252", fontSize: 10,
+    marginTop: 4,
+  },
 });
