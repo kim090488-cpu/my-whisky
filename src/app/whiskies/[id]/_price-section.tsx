@@ -6,7 +6,7 @@ import type { PriceSource } from "@/types/database";
 
 type PriceRecord = {
   id: string;
-  price: number;
+  price: number | null;
   currency: string;
   source: PriceSource;
   source_url: string | null;
@@ -23,8 +23,10 @@ type Props = {
 };
 
 export function PriceSection({ bottlingId, records, currentUserId }: Props) {
-  // KRW만 통계에 사용 (혼합 통화 평균은 의미없음)
-  const krw = records.filter((r) => r.currency === "KRW").map((r) => Number(r.price));
+  // KRW만 통계에 사용 (혼합 통화 평균은 의미없음). price가 null인 "판매처만" 제보는 제외.
+  const krw = records
+    .filter((r) => r.currency === "KRW" && r.price !== null)
+    .map((r) => Number(r.price));
   const stats =
     krw.length > 0
       ? {
@@ -72,7 +74,7 @@ export function PriceSection({ bottlingId, records, currentUserId }: Props) {
             >
               <span className="w-20 shrink-0 text-xs text-neutral-500">{r.recorded_at}</span>
               <span className="w-24 shrink-0 text-right font-medium tabular-nums">
-                {formatPrice(Number(r.price), r.currency)}
+                {r.price !== null ? formatPrice(Number(r.price), r.currency) : "—"}
               </span>
               <span className="rounded bg-neutral-800 px-1.5 py-0.5 text-[10px] text-neutral-400">
                 {PRICE_SOURCE_LABEL[r.source]}
