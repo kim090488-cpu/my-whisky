@@ -1,25 +1,31 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { COUNTRY_LABEL } from "@/lib/format";
+import { Pagination } from "@/components/admin/pagination";
 import type { WhiskyCountry } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "증류소 · my-whisky 관리" };
 
-type SearchParams = Promise<{ q?: string }>;
+type SearchParams = Promise<{ q?: string; page?: string }>;
+
+const PER_PAGE = 50;
 
 export default async function AdminDistilleriesPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const rawQ = (sp.q ?? "").trim();
   const q = rawQ.replace(/[^\p{L}\p{N}\s]/gu, "").slice(0, 40);
+  const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const from = (page - 1) * PER_PAGE;
+  const to = from + PER_PAGE - 1;
 
   const supabase = await createClient();
 
   let query = supabase
     .from("distilleries")
-    .select("id, name, name_kr, country, region, status, created_at, created_by")
+    .select("id, name, name_kr, country, region, status, created_at, created_by", { count: "exact" })
     .order("created_at", { ascending: false })
-    .limit(50);
+    .range(from, to);
   if (q) query = query.or(`name.ilike.%${q}%,name_kr.ilike.%${q}%`);
 
   const { data: rows, count } = await query;
@@ -40,7 +46,7 @@ export default async function AdminDistilleriesPage({ searchParams }: { searchPa
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="text-2xl font-semibold">증류소</h1>
-      <p className="mt-1 text-sm text-neutral-500">최근 등록 순 · 최대 50건</p>
+      <p className="mt-1 text-sm text-neutral-500">최근 등록 순</p>
 
       <form className="mt-6 flex gap-2">
         <input
@@ -98,11 +104,13 @@ export default async function AdminDistilleriesPage({ searchParams }: { searchPa
         )}
       </ul>
 
-      {total > 0 && (
-        <p className="mt-4 text-right text-[10px] text-neutral-600">
-          표시 {rows?.length ?? 0}건 (최근 50건 제한)
-        </p>
-      )}
+      <Pagination
+        basePath="/admin/distilleries"
+        page={page}
+        perPage={PER_PAGE}
+        total={total}
+        searchParams={{ q }}
+      />
     </main>
   );
 }

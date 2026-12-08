@@ -1,19 +1,33 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PRICE_SOURCE_LABEL, formatPrice } from "@/lib/format";
+import { Pagination } from "@/components/admin/pagination";
 import type { PriceSource } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "시세 제보 · my-whisky 관리" };
 
-export default async function AdminPricesPage() {
+type SearchParams = Promise<{ page?: string }>;
+
+const PER_PAGE = 50;
+
+export default async function AdminPricesPage({ searchParams }: { searchParams: SearchParams }) {
+  const sp = await searchParams;
+  const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const from = (page - 1) * PER_PAGE;
+  const to = from + PER_PAGE - 1;
+
   const supabase = await createClient();
 
-  const { data: rows } = await supabase
+  const { data: rows, count } = await supabase
     .from("price_records")
-    .select("id, bottling_id, user_id, price, currency, source, source_url, place, recorded_at, created_at")
+    .select(
+      "id, bottling_id, user_id, price, currency, source, source_url, place, recorded_at, created_at",
+      { count: "exact" },
+    )
     .order("created_at", { ascending: false })
-    .limit(50);
+    .range(from, to);
+  const total = count ?? rows?.length ?? 0;
 
   const userIds = Array.from(
     new Set((rows ?? []).map((r) => r.user_id).filter((v): v is string => !!v)),
@@ -40,7 +54,7 @@ export default async function AdminPricesPage() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="text-2xl font-semibold">시세 제보</h1>
-      <p className="mt-1 text-sm text-neutral-500">최근 제보 순 · 최대 50건</p>
+      <p className="mt-1 text-sm text-neutral-500">최근 제보 순</p>
 
       <ul className="mt-6 space-y-2">
         {(rows ?? []).map((r) => {
@@ -101,6 +115,8 @@ export default async function AdminPricesPage() {
           </li>
         )}
       </ul>
+
+      <Pagination basePath="/admin/prices" page={page} perPage={PER_PAGE} total={total} />
     </main>
   );
 }

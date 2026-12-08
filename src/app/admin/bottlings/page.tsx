@@ -1,26 +1,36 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { Pagination } from "@/components/admin/pagination";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "보틀링 · my-whisky 관리" };
 
-type SearchParams = Promise<{ q?: string }>;
+type SearchParams = Promise<{ q?: string; page?: string }>;
+
+const PER_PAGE = 50;
 
 export default async function AdminBottlingsPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const rawQ = (sp.q ?? "").trim();
   const q = rawQ.replace(/[^\p{L}\p{N}\s]/gu, "").slice(0, 40);
+  const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const from = (page - 1) * PER_PAGE;
+  const to = from + PER_PAGE - 1;
 
   const supabase = await createClient();
 
   let query = supabase
     .from("bottlings")
-    .select("id, name, name_kr, age_years, abv, bottler, bottler_name, created_at, created_by, distillery_id")
+    .select(
+      "id, name, name_kr, age_years, abv, bottler, bottler_name, created_at, created_by, distillery_id",
+      { count: "exact" },
+    )
     .order("created_at", { ascending: false })
-    .limit(50);
+    .range(from, to);
   if (q) query = query.or(`name.ilike.%${q}%,name_kr.ilike.%${q}%`);
 
-  const { data: rows } = await query;
+  const { data: rows, count } = await query;
+  const total = count ?? rows?.length ?? 0;
 
   const creatorIds = Array.from(
     new Set((rows ?? []).map((r) => r.created_by).filter((v): v is string => !!v)),
@@ -47,7 +57,7 @@ export default async function AdminBottlingsPage({ searchParams }: { searchParam
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="text-2xl font-semibold">보틀링</h1>
-      <p className="mt-1 text-sm text-neutral-500">최근 등록 순 · 최대 50건</p>
+      <p className="mt-1 text-sm text-neutral-500">최근 등록 순</p>
 
       <form className="mt-6 flex gap-2">
         <input
@@ -110,6 +120,14 @@ export default async function AdminBottlingsPage({ searchParams }: { searchParam
           </li>
         )}
       </ul>
+
+      <Pagination
+        basePath="/admin/bottlings"
+        page={page}
+        perPage={PER_PAGE}
+        total={total}
+        searchParams={{ q }}
+      />
     </main>
   );
 }

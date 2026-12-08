@@ -4,6 +4,7 @@ import {
   hideTasting as _hideTasting,
   unhideTasting as _unhideTasting,
 } from "@/lib/admin/actions";
+import { Pagination } from "@/components/admin/pagination";
 
 type FormAction = (fd: FormData) => Promise<void>;
 const hideTasting = _hideTasting as unknown as FormAction;
@@ -12,11 +13,16 @@ const unhideTasting = _unhideTasting as unknown as FormAction;
 export const dynamic = "force-dynamic";
 export const metadata = { title: "노트 · my-whisky 관리" };
 
-type SearchParams = Promise<{ hidden?: string }>;
+type SearchParams = Promise<{ hidden?: string; page?: string }>;
+
+const PER_PAGE = 50;
 
 export default async function AdminTastingsPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const onlyHidden = sp.hidden === "1";
+  const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const from = (page - 1) * PER_PAGE;
+  const to = from + PER_PAGE - 1;
 
   const supabase = await createClient();
 
@@ -24,12 +30,14 @@ export default async function AdminTastingsPage({ searchParams }: { searchParams
     .from("tastings")
     .select(
       "id, user_id, bottling_id, score, notes, visibility, created_at, hidden_at, hidden_reason",
+      { count: "exact" },
     )
     .order("created_at", { ascending: false })
-    .limit(50);
+    .range(from, to);
   if (onlyHidden) query = query.not("hidden_at", "is", null);
 
-  const { data: rows } = await query;
+  const { data: rows, count } = await query;
+  const total = count ?? rows?.length ?? 0;
 
   const userIds = Array.from(new Set((rows ?? []).map((r) => r.user_id)));
   const usersById = new Map<string, { username: string; display_name: string | null }>();
@@ -54,7 +62,7 @@ export default async function AdminTastingsPage({ searchParams }: { searchParams
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="text-2xl font-semibold">테이스팅 노트</h1>
-      <p className="mt-1 text-sm text-neutral-500">최근 작성 순 · 최대 50건</p>
+      <p className="mt-1 text-sm text-neutral-500">최근 작성 순</p>
 
       <div className="mt-6 flex gap-2">
         <Link
@@ -159,6 +167,14 @@ export default async function AdminTastingsPage({ searchParams }: { searchParams
           </li>
         )}
       </ul>
+
+      <Pagination
+        basePath="/admin/tastings"
+        page={page}
+        perPage={PER_PAGE}
+        total={total}
+        searchParams={{ hidden: onlyHidden ? "1" : undefined }}
+      />
     </main>
   );
 }

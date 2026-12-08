@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { updateFeedbackStatus as _updateFeedbackStatus, type FeedbackStatus } from "@/lib/feedback/actions";
+import { Pagination } from "@/components/admin/pagination";
 
 type FormAction = (fd: FormData) => Promise<void>;
 const updateFeedbackStatus = _updateFeedbackStatus as unknown as FormAction;
@@ -37,25 +38,34 @@ const STATUS_TABS: { v: FeedbackStatus | "all"; l: string }[] = [
   { v: "all", l: "전체" },
 ];
 
-type SearchParams = Promise<{ status?: string; category?: string }>;
+type SearchParams = Promise<{ status?: string; category?: string; page?: string }>;
+
+const PER_PAGE = 50;
 
 export default async function AdminFeedbackPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const status = (sp.status ?? "open") as FeedbackStatus | "all";
   const category = sp.category as Category | undefined;
+  const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const from = (page - 1) * PER_PAGE;
+  const to = from + PER_PAGE - 1;
 
   const supabase = await createClient();
 
   let q = supabase
     .from("feedback")
-    .select("id, user_id, category, subject, body, status, admin_note, app_version, platform, created_at, resolved_at")
+    .select(
+      "id, user_id, category, subject, body, status, admin_note, app_version, platform, created_at, resolved_at",
+      { count: "exact" },
+    )
     .order("created_at", { ascending: false })
-    .limit(100);
+    .range(from, to);
   if (status !== "all") q = q.eq("status", status);
   if (category) q = q.eq("category", category);
 
-  const { data: rows } = await q;
+  const { data: rows, count } = await q;
   const list = rows ?? [];
+  const total = count ?? list.length;
 
   const userIds = Array.from(new Set(list.map((r) => r.user_id)));
   const profilesById = new Map<string, { username: string; display_name: string | null; email?: string | null }>();
@@ -192,6 +202,17 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
           })}
         </ul>
       )}
+
+      <Pagination
+        basePath="/admin/feedback"
+        page={page}
+        perPage={PER_PAGE}
+        total={total}
+        searchParams={{
+          status: status === "open" ? undefined : status,
+          category,
+        }}
+      />
     </main>
   );
 }

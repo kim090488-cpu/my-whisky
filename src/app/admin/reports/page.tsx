@@ -9,6 +9,7 @@ import {
   hideComment as _hideComment,
   suspendUser as _suspendUser,
 } from "@/lib/admin/actions";
+import { Pagination } from "@/components/admin/pagination";
 import type { ReportStatus, ReportTarget } from "@/types/database";
 
 // React 19 form action은 void 반환을 요구 — 서버 액션은 {ok|error} 반환하므로 캐스팅.
@@ -22,7 +23,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "신고 큐 · my-whisky 관리" };
 
-type SearchParams = Promise<{ status?: string }>;
+type SearchParams = Promise<{ status?: string; page?: string }>;
 
 const STATUS_TABS: { v: ReportStatus | "all"; l: string }[] = [
   { v: "open", l: "미처리" },
@@ -32,9 +33,14 @@ const STATUS_TABS: { v: ReportStatus | "all"; l: string }[] = [
   { v: "all", l: "전체" },
 ];
 
+const PER_PAGE = 50;
+
 export default async function AdminReportsPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const status = (sp.status ?? "open") as ReportStatus | "all";
+  const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const from = (page - 1) * PER_PAGE;
+  const to = from + PER_PAGE - 1;
 
   const supabase = await createClient();
 
@@ -42,12 +48,14 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
     .from("reports")
     .select(
       "id, reporter_id, target_table, target_id, reason, body, status, resolved_by, resolved_at, resolution_note, created_at",
+      { count: "exact" },
     )
     .order("created_at", { ascending: false })
-    .limit(100);
+    .range(from, to);
   if (status !== "all") q = q.eq("status", status);
 
-  const { data: reports } = await q;
+  const { data: reports, count } = await q;
+  const total = count ?? reports?.length ?? 0;
 
   // 신고자·대상 정보 묶기
   const reporterIds = Array.from(new Set((reports ?? []).map((r) => r.reporter_id)));
@@ -200,6 +208,14 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
           })}
         </ul>
       )}
+
+      <Pagination
+        basePath="/admin/reports"
+        page={page}
+        perPage={PER_PAGE}
+        total={total}
+        searchParams={{ status: status === "open" ? undefined : status }}
+      />
     </main>
   );
 }

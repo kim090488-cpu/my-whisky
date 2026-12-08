@@ -5,6 +5,7 @@ import {
   suspendUser as _suspendUser,
   unsuspendUser as _unsuspendUser,
 } from "@/lib/admin/actions";
+import { Pagination } from "@/components/admin/pagination";
 
 type FormAction = (fd: FormData) => Promise<void>;
 const suspendUser = _suspendUser as unknown as FormAction;
@@ -14,7 +15,9 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "사용자 · my-whisky 관리" };
 
-type SearchParams = Promise<{ q?: string; suspended?: string }>;
+type SearchParams = Promise<{ q?: string; suspended?: string; page?: string }>;
+
+const PER_PAGE = 50;
 
 export default async function AdminUsersPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
@@ -23,6 +26,9 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
   // 또 LIKE 와일드카드 `%` `_` 도 literal 처리 필요. 안전하게 알파벳·숫자·공백·한글만 허용.
   const q = rawQ.replace(/[^\p{L}\p{N}\s]/gu, "").slice(0, 40);
   const onlySuspended = sp.suspended === "1";
+  const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const from = (page - 1) * PER_PAGE;
+  const to = from + PER_PAGE - 1;
 
   const supabase = await createClient();
 
@@ -30,13 +36,15 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
     .from("profiles")
     .select(
       "id, username, display_name, avatar_url, follower_count, following_count, is_admin, suspended_until, suspension_reason, created_at",
+      { count: "exact" },
     )
     .order("created_at", { ascending: false })
-    .limit(50);
+    .range(from, to);
   if (q) query = query.or(`username.ilike.%${q}%,display_name.ilike.%${q}%`);
   if (onlySuspended) query = query.gt("suspended_until", new Date().toISOString());
 
-  const { data: users } = await query;
+  const { data: users, count } = await query;
+  const total = count ?? users?.length ?? 0;
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
@@ -137,6 +145,14 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
           </li>
         )}
       </ul>
+
+      <Pagination
+        basePath="/admin/users"
+        page={page}
+        perPage={PER_PAGE}
+        total={total}
+        searchParams={{ q, suspended: onlySuspended ? "1" : undefined }}
+      />
     </main>
   );
 }
