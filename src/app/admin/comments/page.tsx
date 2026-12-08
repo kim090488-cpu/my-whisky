@@ -1,5 +1,13 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import {
+  hideComment as _hideComment,
+  unhideComment as _unhideComment,
+} from "@/lib/admin/actions";
+
+type FormAction = (fd: FormData) => Promise<void>;
+const hideComment = _hideComment as unknown as FormAction;
+const unhideComment = _unhideComment as unknown as FormAction;
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "댓글 · my-whisky 관리" };
@@ -93,6 +101,30 @@ export default async function AdminCommentsPage({ searchParams }: { searchParams
                 >
                   노트 →
                 </Link>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-800 pt-3 text-xs">
+                {isHidden ? (
+                  <form action={unhideComment} className="inline">
+                    <input type="hidden" name="comment_id" value={c.id} />
+                    <button className="rounded-md border border-emerald-700/50 px-2.5 py-1 text-emerald-300 hover:border-emerald-500">
+                      복구
+                    </button>
+                  </form>
+                ) : (
+                  <form action={hideComment} className="inline-flex items-center gap-1">
+                    <input type="hidden" name="comment_id" value={c.id} />
+                    <input
+                      name="reason"
+                      placeholder="사유 (선택)"
+                      maxLength={200}
+                      className="w-40 rounded border border-neutral-800 bg-neutral-950 px-2 py-1 text-[11px]"
+                    />
+                    <button className="rounded-md border border-red-700/50 px-2.5 py-1 text-red-300 hover:border-red-500">
+                      숨김
+                    </button>
+                  </form>
+                )}
               </div>
             </li>
           );

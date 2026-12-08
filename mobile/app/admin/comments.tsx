@@ -1,10 +1,12 @@
 import { useCallback, useState } from "react";
 import {
   View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, RefreshControl,
+  Alert, Modal, TextInput, KeyboardAvoidingView, Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { useSession } from "@/lib/auth-context";
 
 type Row = {
   id: string;
@@ -18,11 +20,13 @@ type Row = {
 
 export default function AdminCommentsScreen() {
   const router = useRouter();
+  const { session } = useSession();
   const [onlyHidden, setOnlyHidden] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [usersById, setUsersById] = useState<Record<string, { username: string; display_name: string | null }>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [hideModal, setHideModal] = useState<Row | null>(null);
 
   const load = useCallback(async () => {
     let q = supabase
@@ -58,6 +62,57 @@ export default function AdminCommentsScreen() {
     setRefreshing(true);
     await load();
     setRefreshing(false);
+  }
+
+  async function hideComment(row: Row, reason: string) {
+    if (!session) return;
+    const { error } = await supabase
+      .from("tasting_comments")
+      .update({
+        hidden_at: new Date().toISOString(),
+        hidden_by: session.user.id,
+        hidden_reason: reason.trim() || null,
+      })
+      .eq("id", row.id);
+    if (error) {
+      Alert.alert("실패", error.message);
+      return;
+    }
+    await supabase.from("admin_actions").insert({
+      admin_id: session.user.id,
+      action: "hide_comment",
+      target_table: "comment",
+      target_id: row.id,
+      reason: reason.trim() || null,
+    });
+    setHideModal(null);
+    await load();
+  }
+
+  async function unhideComment(row: Row) {
+    if (!session) return;
+    const { error } = await supabase
+      .from("tasting_comments")
+      .update({ hidden_at: null, hidden_by: null, hidden_reason: null })
+      .eq("id", row.id);
+    if (error) {
+      Alert.alert("실패", error.message);
+      return;
+    }
+    await supabase.from("admin_actions").insert({
+      admin_id: session.user.id,
+      action: "unhide_comment",
+      target_table: "comment",
+      target_id: row.id,
+    });
+    await load();
+  }
+
+  function confirmUnhide(row: Row) {
+    Alert.alert("복구", "이 댓글을 공개 상태로 복구할까요?", [
+      { text: "취소", style: "cancel" },
+      { text: "복구", onPress: () => unhideComment(row) },
+    ]);
   }
 
   if (loading) {
@@ -99,37 +154,110 @@ export default function AdminCommentsScreen() {
             const user = usersById[c.user_id];
             const isHidden = !!c.hidden_at;
             return (
-              <Pressable
+              <View
                 key={c.id}
-                onPress={() => router.push(`/tastings/${c.tasting_id}` as never)}
-                style={({ pressed }) => [
-                  styles.card,
-                  isHidden && styles.cardHidden,
-                  pressed && { opacity: 0.75 },
-                ]}
+                style={[styles.card, isHidden && styles.cardHidden]}
               >
-                <View style={{ flex: 1 }}>
-                  <View style={styles.headerRow}>
-                    <Text style={styles.name} numberOfLines={1}>
-                      {user?.display_name ?? user?.username ?? "?"}
-                    </Text>
-                    <Text style={styles.when}>
-                      {new Date(c.created_at).toLocaleString("ko-KR")}
-                    </Text>
-                    {isHidden && <Text style={styles.hiddenBadge}>숨김</Text>}
+                <Pressable
+                  onPress={() => router.push(`/tastings/${c.tasting_id}` as never)}
+                  style={({ pressed }) => [styles.cardMain, pressed && { opacity: 0.75 }]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.headerRow}>
+                      <Text style={styles.name} numberOfLines={1}>
+                        {user?.display_name ?? user?.username ?? "?"}
+                      </Text>
+                      <Text style={styles.when}>
+                        {new Date(c.created_at).toLocaleString("ko-KR")}
+                      </Text>
+                      {isHidden && <Text style={styles.hiddenBadge}>숨김</Text>}
+                    </View>
+                    <Text style={styles.body} numberOfLines={3}>{c.body}</Text>
+                    {isHidden && c.hidden_reason && (
+                      <Text style={styles.hiddenReason}>사유: {c.hidden_reason}</Text>
+                    )}
                   </View>
-                  <Text style={styles.body} numberOfLines={3}>{c.body}</Text>
-                  {isHidden && c.hidden_reason && (
-                    <Text style={styles.hiddenReason}>사유: {c.hidden_reason}</Text>
+                  <Ionicons name="chevron-forward" size={18} color="#525252" />
+                </Pressable>
+
+                <View style={styles.actionBar}>
+                  {isHidden ? (
+                    <Pressable
+                      onPress={() => confirmUnhide(c)}
+                      style={({ pressed }) => [styles.unhideBtn, pressed && { opacity: 0.75 }]}
+                    >
+                      <Text style={styles.unhideBtnText}>복구</Text>
+                    </Pressable>
+                  ) : (
+                    <Pressable
+                      onPress={() => setHideModal(c)}
+                      style={({ pressed }) => [styles.hideBtn, pressed && { opacity: 0.75 }]}
+                    >
+                      <Text style={styles.hideBtnText}>숨김</Text>
+                    </Pressable>
                   )}
                 </View>
-                <Ionicons name="chevron-forward" size={18} color="#525252" />
-              </Pressable>
+              </View>
             );
           })}
         </View>
       )}
+
+      <HideReasonModal
+        target={hideModal}
+        onCancel={() => setHideModal(null)}
+        onSubmit={(reason) => {
+          if (hideModal) void hideComment(hideModal, reason);
+        }}
+      />
     </ScrollView>
+  );
+}
+
+function HideReasonModal({
+  target, onCancel, onSubmit,
+}: {
+  target: Row | null;
+  onCancel: () => void;
+  onSubmit: (reason: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+
+  return (
+    <Modal visible={target !== null} transparent animationType="fade" onRequestClose={onCancel}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={styles.modalBackdrop}
+      >
+        <View style={styles.modalCard}>
+          <Text style={styles.modalTitle}>댓글 숨김</Text>
+          <Text style={styles.modalLabel}>사유 (선택, 200자)</Text>
+          <TextInput
+            value={reason}
+            onChangeText={setReason}
+            placeholder="예: 욕설·괴롭힘"
+            placeholderTextColor="#525252"
+            multiline
+            maxLength={200}
+            style={[styles.modalInput, { minHeight: 70, textAlignVertical: "top" }]}
+          />
+          <View style={styles.modalBtns}>
+            <Pressable
+              onPress={onCancel}
+              style={({ pressed }) => [styles.modalBtn, styles.modalBtnCancel, pressed && { opacity: 0.75 }]}
+            >
+              <Text style={styles.modalBtnCancelText}>취소</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => onSubmit(reason)}
+              style={({ pressed }) => [styles.modalBtn, styles.modalBtnDanger, pressed && { opacity: 0.75 }]}
+            >
+              <Text style={styles.modalBtnDangerText}>숨김</Text>
+            </Pressable>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
   );
 }
 
@@ -160,13 +288,17 @@ const styles = StyleSheet.create({
   emptyText: { color: "#737373", fontSize: 13 },
 
   card: {
-    flexDirection: "row", alignItems: "flex-start", gap: 10,
-    padding: 12, borderRadius: 10,
+    borderRadius: 10,
     backgroundColor: "#111", borderWidth: 1, borderColor: "#262626",
+    overflow: "hidden",
   },
   cardHidden: {
     borderColor: "rgba(244,63,94,0.3)",
     backgroundColor: "rgba(244,63,94,0.05)",
+  },
+  cardMain: {
+    flexDirection: "row", alignItems: "flex-start", gap: 10,
+    padding: 12,
   },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   name: { color: "#fafafa", fontSize: 13, fontWeight: "600" },
@@ -178,4 +310,57 @@ const styles = StyleSheet.create({
   },
   body: { color: "#e5e5e5", fontSize: 13, marginTop: 6, lineHeight: 18 },
   hiddenReason: { color: "#fca5a5", fontSize: 11, marginTop: 4 },
+
+  actionBar: {
+    flexDirection: "row", gap: 8, justifyContent: "flex-end",
+    paddingHorizontal: 12, paddingVertical: 8,
+    borderTopWidth: 1, borderTopColor: "#262626",
+    backgroundColor: "#0a0a0a",
+  },
+  hideBtn: {
+    paddingHorizontal: 14, paddingVertical: 6,
+    borderRadius: 8, borderWidth: 1,
+    borderColor: "rgba(244,63,94,0.4)",
+    backgroundColor: "rgba(244,63,94,0.08)",
+  },
+  hideBtnText: { color: "#fca5a5", fontSize: 12, fontWeight: "600" },
+  unhideBtn: {
+    paddingHorizontal: 14, paddingVertical: 6,
+    borderRadius: 8, borderWidth: 1,
+    borderColor: "rgba(16,185,129,0.4)",
+    backgroundColor: "rgba(16,185,129,0.08)",
+  },
+  unhideBtnText: { color: "#86efac", fontSize: 12, fontWeight: "600" },
+
+  modalBackdrop: {
+    flex: 1, backgroundColor: "rgba(0,0,0,0.7)",
+    alignItems: "center", justifyContent: "center", padding: 24,
+  },
+  modalCard: {
+    width: "100%",
+    padding: 16, borderRadius: 12,
+    backgroundColor: "#171717",
+    borderWidth: 1, borderColor: "#262626",
+    gap: 10,
+  },
+  modalTitle: { color: "#fafafa", fontSize: 15, fontWeight: "600" },
+  modalLabel: {
+    color: "#a3a3a3", fontSize: 11, marginTop: 4,
+    textTransform: "uppercase", letterSpacing: 0.6, fontWeight: "600",
+  },
+  modalInput: {
+    padding: 10, borderRadius: 8,
+    borderWidth: 1, borderColor: "#262626",
+    backgroundColor: "#0a0a0a",
+    color: "#fafafa", fontSize: 13,
+  },
+  modalBtns: { flexDirection: "row", gap: 8, justifyContent: "flex-end", marginTop: 4 },
+  modalBtn: {
+    paddingHorizontal: 16, paddingVertical: 9,
+    borderRadius: 8, borderWidth: 1,
+  },
+  modalBtnCancel: { borderColor: "#404040", backgroundColor: "transparent" },
+  modalBtnCancelText: { color: "#a3a3a3", fontSize: 13, fontWeight: "600" },
+  modalBtnDanger: { borderColor: "rgba(244,63,94,0.4)", backgroundColor: "rgba(244,63,94,0.15)" },
+  modalBtnDangerText: { color: "#fca5a5", fontSize: 13, fontWeight: "600" },
 });
