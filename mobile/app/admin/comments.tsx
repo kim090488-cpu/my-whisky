@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, RefreshControl,
   Alert, Modal, TextInput, KeyboardAvoidingView, Platform,
@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/auth-context";
+import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 
 type Row = {
   id: string;
@@ -20,10 +21,18 @@ type Row = {
 
 const PER_PAGE = 50;
 
+type SortKey = "newest" | "oldest";
+
+const SORT_OPTIONS: SortOption<SortKey>[] = [
+  { value: "newest", label: "최신" },
+  { value: "oldest", label: "오래된" },
+];
+
 export default function AdminCommentsScreen() {
   const router = useRouter();
   const { session } = useSession();
   const [onlyHidden, setOnlyHidden] = useState(false);
+  const [sort, setSort] = useState<SortKey>("newest");
   const [rows, setRows] = useState<Row[]>([]);
   const [usersById, setUsersById] = useState<Record<string, { username: string; display_name: string | null }>>({});
   const [page, setPage] = useState(1);
@@ -36,14 +45,13 @@ export default function AdminCommentsScreen() {
   const load = useCallback(async (targetPage: number, append: boolean) => {
     const from = (targetPage - 1) * PER_PAGE;
     const to = from + PER_PAGE - 1;
-    let q = supabase
-      .from("tasting_comments")
-      .select(
-        "id, tasting_id, user_id, body, created_at, hidden_at, hidden_reason",
-        { count: "exact" },
-      )
-      .order("created_at", { ascending: false })
-      .range(from, to);
+    const SELECT = "id, tasting_id, user_id, body, created_at, hidden_at, hidden_reason";
+    let q =
+      sort === "oldest"
+        ? supabase.from("tasting_comments").select(SELECT, { count: "exact" })
+            .order("created_at", { ascending: true }).range(from, to)
+        : supabase.from("tasting_comments").select(SELECT, { count: "exact" })
+            .order("created_at", { ascending: false }).range(from, to);
     if (onlyHidden) q = q.not("hidden_at", "is", null);
     const { data, count } = await q;
     const list = (data ?? []) as Row[];
@@ -71,9 +79,12 @@ export default function AdminCommentsScreen() {
       setUsersById({});
     }
     setLoading(false);
-  }, [onlyHidden]);
+  }, [onlyHidden, sort]);
 
   useFocusEffect(useCallback(() => { setLoading(true); void load(1, false); }, [load]));
+
+  // sort 변경 시 자동 reload
+  useEffect(() => { void load(1, false); }, [sort]);
 
   async function onRefresh() {
     setRefreshing(true);
@@ -168,6 +179,8 @@ export default function AdminCommentsScreen() {
           숨김 댓글만
         </Text>
       </Pressable>
+
+      <SortChips options={SORT_OPTIONS} current={sort} onChange={setSort} />
 
       {rows.length === 0 ? (
         <View style={styles.emptyBox}>

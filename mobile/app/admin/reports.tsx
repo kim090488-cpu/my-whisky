@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator,
   RefreshControl, Alert, Modal, TextInput, KeyboardAvoidingView, Platform,
@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/auth-context";
+import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 
 type ReportStatus = "open" | "in_progress" | "resolved" | "dismissed";
 type ReportTarget = "tasting" | "comment" | "user" | "bottling";
@@ -62,10 +63,18 @@ type BottlingPreview = { id: string; name_kr: string | null; name_en: string | n
 
 const PER_PAGE = 50;
 
+type SortKey = "newest" | "oldest";
+
+const SORT_OPTIONS: SortOption<SortKey>[] = [
+  { value: "newest", label: "최신" },
+  { value: "oldest", label: "오래된" },
+];
+
 export default function AdminReportsScreen() {
   const router = useRouter();
   const { session } = useSession();
   const [status, setStatus] = useState<ReportStatus | "all">("open");
+  const [sort, setSort] = useState<SortKey>("newest");
   const [reports, setReports] = useState<Report[]>([]);
   const [reporters, setReporters] = useState<Record<string, Reporter>>({});
   const [tastings, setTastings] = useState<Record<string, TastingPreview>>({});
@@ -81,14 +90,13 @@ export default function AdminReportsScreen() {
   const load = useCallback(async (targetPage: number, append: boolean) => {
     const from = (targetPage - 1) * PER_PAGE;
     const to = from + PER_PAGE - 1;
-    let q = supabase
-      .from("reports")
-      .select(
-        "id, reporter_id, target_table, target_id, reason, body, status, resolution_note, created_at",
-        { count: "exact" },
-      )
-      .order("created_at", { ascending: false })
-      .range(from, to);
+    const SELECT = "id, reporter_id, target_table, target_id, reason, body, status, resolution_note, created_at";
+    let q =
+      sort === "oldest"
+        ? supabase.from("reports").select(SELECT, { count: "exact" })
+            .order("created_at", { ascending: true }).range(from, to)
+        : supabase.from("reports").select(SELECT, { count: "exact" })
+            .order("created_at", { ascending: false }).range(from, to);
     if (status !== "all") q = q.eq("status", status);
     const { data, count } = await q;
     const list = (data ?? []) as Report[];
@@ -150,7 +158,7 @@ export default function AdminReportsScreen() {
     else setBottlings(bMap);
 
     setLoading(false);
-  }, [status]);
+  }, [status, sort]);
 
   useFocusEffect(
     useCallback(() => {
@@ -158,6 +166,9 @@ export default function AdminReportsScreen() {
       void load(1, false);
     }, [load]),
   );
+
+  // sort 변경 시 자동 reload
+  useEffect(() => { void load(1, false); }, [sort]);
 
   async function onRefresh() {
     setRefreshing(true);
@@ -289,6 +300,8 @@ export default function AdminReportsScreen() {
           </Pressable>
         ))}
       </ScrollView>
+
+      <SortChips options={SORT_OPTIONS} current={sort} onChange={setSort} />
 
       {reports.length === 0 ? (
         <View style={styles.emptyBox}>

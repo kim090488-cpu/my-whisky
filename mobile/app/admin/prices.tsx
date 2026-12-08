@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, RefreshControl, Linking,
 } from "react-native";
@@ -7,6 +7,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { formatPrice, PRICE_SOURCE_LABEL } from "@/lib/format";
 import type { PriceSource } from "@/types/database";
+import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 
 type Row = {
   id: string;
@@ -23,8 +24,18 @@ type Row = {
 
 const PER_PAGE = 50;
 
+type SortKey = "newest" | "oldest" | "price_desc" | "price_asc";
+
+const SORT_OPTIONS: SortOption<SortKey>[] = [
+  { value: "newest", label: "최신" },
+  { value: "oldest", label: "오래된" },
+  { value: "price_desc", label: "가격 ↓" },
+  { value: "price_asc", label: "가격 ↑" },
+];
+
 export default function AdminPricesScreen() {
   const router = useRouter();
+  const [sort, setSort] = useState<SortKey>("newest");
   const [rows, setRows] = useState<Row[]>([]);
   const [usersById, setUsersById] = useState<Record<string, { username: string; display_name: string | null }>>({});
   const [bottlingsById, setBottlingsById] = useState<Record<string, string>>({});
@@ -37,14 +48,20 @@ export default function AdminPricesScreen() {
   const load = useCallback(async (targetPage: number, append: boolean) => {
     const from = (targetPage - 1) * PER_PAGE;
     const to = from + PER_PAGE - 1;
-    const { data, count } = await supabase
-      .from("price_records")
-      .select(
-        "id, bottling_id, user_id, price, currency, source, source_url, place, recorded_at, created_at",
-        { count: "exact" },
-      )
-      .order("created_at", { ascending: false })
-      .range(from, to);
+    const SELECT = "id, bottling_id, user_id, price, currency, source, source_url, place, recorded_at, created_at";
+    const query =
+      sort === "oldest"
+        ? supabase.from("price_records").select(SELECT, { count: "exact" })
+            .order("created_at", { ascending: true }).range(from, to)
+        : sort === "price_desc"
+        ? supabase.from("price_records").select(SELECT, { count: "exact" })
+            .order("price", { ascending: false, nullsFirst: false }).range(from, to)
+        : sort === "price_asc"
+        ? supabase.from("price_records").select(SELECT, { count: "exact" })
+            .order("price", { ascending: true, nullsFirst: false }).range(from, to)
+        : supabase.from("price_records").select(SELECT, { count: "exact" })
+            .order("created_at", { ascending: false }).range(from, to);
+    const { data, count } = await query;
     const list = (data ?? []) as Row[];
     if (append) {
       setRows((prev) => [...prev, ...list]);
@@ -86,9 +103,12 @@ export default function AdminPricesScreen() {
       setBottlingsById({});
     }
     setLoading(false);
-  }, []);
+  }, [sort]);
 
   useFocusEffect(useCallback(() => { setLoading(true); void load(1, false); }, [load]));
+
+  // sort 변경 시 자동 reload
+  useEffect(() => { void load(1, false); }, [sort]);
 
   async function onRefresh() {
     setRefreshing(true);
@@ -115,6 +135,8 @@ export default function AdminPricesScreen() {
       contentContainerStyle={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fbbf24" />}
     >
+      <SortChips options={SORT_OPTIONS} current={sort} onChange={setSort} />
+
       {rows.length === 0 ? (
         <View style={styles.emptyBox}>
           <Ionicons name="pricetag-outline" size={32} color="#525252" />

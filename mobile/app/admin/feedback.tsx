@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator,
   RefreshControl, Alert, TextInput,
@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/auth-context";
+import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 
 type FeedbackCategory = "bug" | "suggestion" | "question" | "other";
 type FeedbackStatus = "open" | "in_progress" | "resolved";
@@ -48,10 +49,18 @@ type Author = { username: string; display_name: string | null };
 
 const PER_PAGE = 50;
 
+type SortKey = "newest" | "oldest";
+
+const SORT_OPTIONS: SortOption<SortKey>[] = [
+  { value: "newest", label: "최신" },
+  { value: "oldest", label: "오래된" },
+];
+
 export default function AdminFeedbackScreen() {
   const router = useRouter();
   const { session } = useSession();
   const [status, setStatus] = useState<FeedbackStatus | "all">("open");
+  const [sort, setSort] = useState<SortKey>("newest");
   const [rows, setRows] = useState<FeedbackRow[]>([]);
   const [authors, setAuthors] = useState<Record<string, Author>>({});
   const [page, setPage] = useState(1);
@@ -63,14 +72,13 @@ export default function AdminFeedbackScreen() {
   const load = useCallback(async (targetPage: number, append: boolean) => {
     const from = (targetPage - 1) * PER_PAGE;
     const to = from + PER_PAGE - 1;
-    let q = supabase
-      .from("feedback")
-      .select(
-        "id, user_id, category, subject, body, status, admin_note, app_version, platform, created_at",
-        { count: "exact" },
-      )
-      .order("created_at", { ascending: false })
-      .range(from, to);
+    const SELECT = "id, user_id, category, subject, body, status, admin_note, app_version, platform, created_at";
+    let q =
+      sort === "oldest"
+        ? supabase.from("feedback").select(SELECT, { count: "exact" })
+            .order("created_at", { ascending: true }).range(from, to)
+        : supabase.from("feedback").select(SELECT, { count: "exact" })
+            .order("created_at", { ascending: false }).range(from, to);
     if (status !== "all") q = q.eq("status", status);
     const { data, count } = await q;
     const list = (data ?? []) as FeedbackRow[];
@@ -96,7 +104,7 @@ export default function AdminFeedbackScreen() {
       setAuthors({});
     }
     setLoading(false);
-  }, [status]);
+  }, [status, sort]);
 
   useFocusEffect(
     useCallback(() => {
@@ -104,6 +112,9 @@ export default function AdminFeedbackScreen() {
       void load(1, false);
     }, [load]),
   );
+
+  // sort 변경 시 자동 reload
+  useEffect(() => { void load(1, false); }, [sort]);
 
   async function loadMore() {
     if (loadingMore) return;
@@ -174,6 +185,8 @@ export default function AdminFeedbackScreen() {
           </Pressable>
         ))}
       </ScrollView>
+
+      <SortChips options={SORT_OPTIONS} current={sort} onChange={setSort} />
 
       {rows.length === 0 ? (
         <View style={styles.emptyBox}>

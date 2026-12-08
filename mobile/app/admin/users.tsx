@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator,
   RefreshControl, Alert, TextInput, Image, Modal, KeyboardAvoidingView, Platform,
@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/auth-context";
+import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 
 type UserRow = {
   id: string;
@@ -23,11 +24,21 @@ type UserRow = {
 
 const PER_PAGE = 50;
 
+type SortKey = "newest" | "oldest" | "followers" | "name";
+
+const SORT_OPTIONS: SortOption<SortKey>[] = [
+  { value: "newest", label: "가입 최신" },
+  { value: "oldest", label: "가입 오래됨" },
+  { value: "followers", label: "팔로워 ↓" },
+  { value: "name", label: "이름순" },
+];
+
 export default function AdminUsersScreen() {
   const router = useRouter();
   const { session } = useSession();
   const [query, setQuery] = useState("");
   const [onlySuspended, setOnlySuspended] = useState(false);
+  const [sort, setSort] = useState<SortKey>("newest");
   const [users, setUsers] = useState<UserRow[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -42,14 +53,19 @@ export default function AdminUsersScreen() {
     const from = (targetPage - 1) * PER_PAGE;
     const to = from + PER_PAGE - 1;
 
-    let q = supabase
-      .from("profiles")
-      .select(
-        "id, username, display_name, avatar_url, follower_count, following_count, is_admin, suspended_until, suspension_reason, created_at",
-        { count: "exact" },
-      )
-      .order("created_at", { ascending: false })
-      .range(from, to);
+    const SELECT = "id, username, display_name, avatar_url, follower_count, following_count, is_admin, suspended_until, suspension_reason, created_at";
+    let q =
+      sort === "oldest"
+        ? supabase.from("profiles").select(SELECT, { count: "exact" })
+            .order("created_at", { ascending: true }).range(from, to)
+        : sort === "followers"
+        ? supabase.from("profiles").select(SELECT, { count: "exact" })
+            .order("follower_count", { ascending: false }).range(from, to)
+        : sort === "name"
+        ? supabase.from("profiles").select(SELECT, { count: "exact" })
+            .order("username", { ascending: true }).range(from, to)
+        : supabase.from("profiles").select(SELECT, { count: "exact" })
+            .order("created_at", { ascending: false }).range(from, to);
     if (safe) q = q.or(`username.ilike.%${safe}%,display_name.ilike.%${safe}%`);
     if (onlySuspended) q = q.gt("suspended_until", new Date().toISOString());
 
@@ -63,7 +79,7 @@ export default function AdminUsersScreen() {
     setPage(targetPage);
     setTotal(count ?? 0);
     setLoading(false);
-  }, [query, onlySuspended]);
+  }, [query, onlySuspended, sort]);
 
   useFocusEffect(
     useCallback(() => {
@@ -71,6 +87,9 @@ export default function AdminUsersScreen() {
       void load(1, false);
     }, [load]),
   );
+
+  // sort 변경 시 자동 reload
+  useEffect(() => { void load(1, false); }, [sort]);
 
   async function onRefresh() {
     setRefreshing(true);
@@ -208,6 +227,8 @@ export default function AdminUsersScreen() {
           정지된 사용자만
         </Text>
       </Pressable>
+
+      <SortChips options={SORT_OPTIONS} current={sort} onChange={setSort} />
 
       {users.length === 0 ? (
         <View style={styles.emptyBox}>

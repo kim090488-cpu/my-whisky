@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator,
   RefreshControl, TextInput,
@@ -6,6 +6,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 
 type Row = {
   id: string;
@@ -21,9 +22,19 @@ type Row = {
 
 const PER_PAGE = 50;
 
+type SortKey = "newest" | "oldest" | "name" | "age_desc";
+
+const SORT_OPTIONS: SortOption<SortKey>[] = [
+  { value: "newest", label: "최신" },
+  { value: "oldest", label: "오래된" },
+  { value: "name", label: "이름순" },
+  { value: "age_desc", label: "연수 ↓" },
+];
+
 export default function AdminBottlingsScreen() {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<SortKey>("newest");
   const [rows, setRows] = useState<Row[]>([]);
   const [distNames, setDistNames] = useState<Record<string, string>>({});
   const [page, setPage] = useState(1);
@@ -36,14 +47,19 @@ export default function AdminBottlingsScreen() {
     const safe = query.trim().replace(/[^\p{L}\p{N}\s]/gu, "").slice(0, 40);
     const from = (targetPage - 1) * PER_PAGE;
     const to = from + PER_PAGE - 1;
-    let q = supabase
-      .from("bottlings")
-      .select(
-        "id, name, name_kr, age_years, abv, bottler, bottler_name, distillery_id, created_at",
-        { count: "exact" },
-      )
-      .order("created_at", { ascending: false })
-      .range(from, to);
+    const SELECT = "id, name, name_kr, age_years, abv, bottler, bottler_name, distillery_id, created_at";
+    let q =
+      sort === "oldest"
+        ? supabase.from("bottlings").select(SELECT, { count: "exact" })
+            .order("created_at", { ascending: true }).range(from, to)
+        : sort === "name"
+        ? supabase.from("bottlings").select(SELECT, { count: "exact" })
+            .order("name", { ascending: true }).range(from, to)
+        : sort === "age_desc"
+        ? supabase.from("bottlings").select(SELECT, { count: "exact" })
+            .order("age_years", { ascending: false, nullsFirst: false }).range(from, to)
+        : supabase.from("bottlings").select(SELECT, { count: "exact" })
+            .order("created_at", { ascending: false }).range(from, to);
     if (safe) q = q.or(`name.ilike.%${safe}%,name_kr.ilike.%${safe}%`);
     const { data, count } = await q;
     const list = (data ?? []) as Row[];
@@ -75,9 +91,12 @@ export default function AdminBottlingsScreen() {
       setDistNames({});
     }
     setLoading(false);
-  }, [query]);
+  }, [query, sort]);
 
   useFocusEffect(useCallback(() => { setLoading(true); void load(1, false); }, [load]));
+
+  // sort 변경 시 자동 reload
+  useEffect(() => { void load(1, false); }, [sort]);
 
   async function onRefresh() {
     setRefreshing(true);
@@ -124,6 +143,8 @@ export default function AdminBottlingsScreen() {
           <Ionicons name="search" size={16} color="#fbbf24" />
         </Pressable>
       </View>
+
+      <SortChips options={SORT_OPTIONS} current={sort} onChange={setSort} />
 
       {rows.length === 0 ? (
         <View style={styles.emptyBox}>
