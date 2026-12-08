@@ -23,7 +23,7 @@ export function HeroCarousel() {
   }, []);
 
   return (
-    <div className="relative aspect-[682/400] w-full overflow-hidden rounded-none bg-neutral-950 sm:aspect-[21/9]">
+    <div className="relative h-[180px] w-full overflow-hidden bg-neutral-950 sm:h-[260px] md:h-[320px]">
       {/* 이미지 중첩 — opacity 전환으로 페이드 */}
       {HERO_IMAGES.map((src, i) => (
         <Image
@@ -51,26 +51,26 @@ export function HeroCarousel() {
       />
 
       {/* 중앙 브랜드 라인 */}
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
-        <span className="font-serif text-2xl tracking-wide text-neutral-100 drop-shadow-lg sm:text-4xl">
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 text-center">
+        <span className="font-serif text-xl tracking-wide text-neutral-100 drop-shadow-lg sm:text-2xl md:text-3xl">
           whiskey blind
         </span>
-        <span className="font-serif text-xl text-neutral-300 drop-shadow-lg sm:text-2xl">
+        <span className="font-serif text-base text-neutral-300 drop-shadow-lg sm:text-lg">
           ×
         </span>
-        <span className="font-serif text-2xl tracking-wide text-neutral-100 drop-shadow-lg sm:text-4xl">
+        <span className="font-serif text-xl tracking-wide text-neutral-100 drop-shadow-lg sm:text-2xl md:text-3xl">
           ds.whiskey
         </span>
       </div>
 
       {/* 하단 dots */}
-      <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1.5">
+      <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
         {HERO_IMAGES.map((_, i) => (
           <span
             key={i}
-            className="h-1.5 rounded-full transition-all duration-500"
+            className="h-1 rounded-full transition-all duration-500"
             style={{
-              width: i === activeIndex ? 20 : 6,
+              width: i === activeIndex ? 16 : 5,
               backgroundColor:
                 i === activeIndex ? "rgba(250,250,250,0.9)" : "rgba(250,250,250,0.35)",
             }}

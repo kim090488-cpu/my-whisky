@@ -283,40 +283,6 @@ export default async function HomePage({
         <HeroCarousel />
       </section>
 
-      {/* 캐치 카피 + CTA (웹 특화) */}
-      <section className="mx-auto max-w-6xl px-6 pt-10 pb-6 sm:pt-14 sm:pb-8">
-        <p className="mb-4 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-          <span className="inline-block size-1 rounded-full bg-primary/80" />
-          한국 위스키 커뮤니티
-        </p>
-        <h1 className="font-serif text-4xl leading-[1.05] tracking-tight text-foreground sm:text-6xl">
-          한 잔에서
-          <br />
-          기억으로<span className="text-primary">.</span>
-        </h1>
-        <p className="mt-5 max-w-xl text-base text-muted-foreground sm:text-lg">
-          보틀링을 찾고, 향과 맛을 기록하고, 다른 사람의 노트와 시세를 함께 봅니다.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link
-            href="/whiskies"
-            className={cn(buttonVariants({ size: "lg" }), "px-6 py-5 text-base")}
-          >
-            위스키 둘러보기
-            <ArrowRight className="size-4" />
-          </Link>
-          <Link
-            href="/ranking"
-            className={cn(
-              buttonVariants({ variant: "outline", size: "lg" }),
-              "px-6 py-5 text-base",
-            )}
-          >
-            랭킹 보기
-          </Link>
-        </div>
-      </section>
-
       {/* 노트 작성 CTA (로그인 시) */}
       {user && (
         <section className="mx-auto max-w-6xl px-6 pb-8">
