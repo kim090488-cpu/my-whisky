@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight, Lock, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { hideTasting as _hideTasting } from "@/lib/admin/actions";
 import {
   COUNTRY_FLAG, COUNTRY_LABEL, CASK_LABEL, BOTTLER_LABEL,
   formatAge, formatAbv, formatScore,
@@ -40,6 +41,10 @@ import { cn } from "@/lib/utils";
 import type { WhiskyCountry } from "@/types/database";
 
 export const dynamic = "force-dynamic";
+
+// React 19 form action은 void 반환 요구 — 서버 액션 캐스팅
+type FormAction = (fd: FormData) => Promise<void>;
+const hideTasting = _hideTasting as unknown as FormAction;
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<{
@@ -124,6 +129,16 @@ export default async function BottlingDetailPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  let isAdmin = false;
+  if (user) {
+    const { data: adminRow } = await supabase
+      .from("profiles")
+      .select("is_admin")
+      .eq("id", user.id)
+      .maybeSingle();
+    isAdmin = adminRow?.is_admin ?? false;
+  }
 
   // 유사 취향 테이스터 (viewer 있을 때만) — 별도 병렬 fetch
   const similarTastersPromise: Promise<SimilarTaster[]> = user
@@ -634,6 +649,24 @@ export default async function BottlingDetailPage({
                 )}
 
                 <div className="mt-4 flex items-center justify-end gap-3 border-t border-border pt-3">
+                  {isAdmin && (
+                    <form action={hideTasting} className="mr-auto inline-flex items-center gap-1">
+                      <input type="hidden" name="tasting_id" value={t.id} />
+                      <input
+                        name="reason"
+                        placeholder="사유 (선택)"
+                        maxLength={200}
+                        className="w-28 rounded border border-border bg-background/60 px-2 py-1 text-[10px] text-foreground/90 focus:border-rose-400 focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        className="rounded-md border border-rose-700/50 bg-rose-900/10 px-2.5 py-1 text-[11px] font-medium text-rose-300 hover:border-rose-500 hover:bg-rose-900/20"
+                        title="관리자 전용 — 이 평점 숨김"
+                      >
+                        관리자 숨김
+                      </button>
+                    </form>
+                  )}
                   <ReportButton
                     targetTable="tasting"
                     targetId={t.id}

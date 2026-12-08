@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  View, Text, Image, Pressable, StyleSheet, ScrollView,
+  View, Text, Image, Pressable, StyleSheet, ScrollView, Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
@@ -29,14 +29,21 @@ type Props = {
   currentUserId: string | null;
   /** 부모가 batch로 미리 조회해 넘기면 카드별 쿼리 스킵. */
   initialLiked?: boolean;
+  /** 관리자일 때만 true. 노트 숨김 버튼 노출. */
+  isAdmin?: boolean;
+  /** 관리자 숨김 성공 시 호출 (부모가 리스트 새로고침). */
+  onAdminHide?: () => void;
 };
 
-export function TastingCard({ tasting: t, currentUserId, initialLiked }: Props) {
+export function TastingCard({
+  tasting: t, currentUserId, initialLiked, isAdmin, onAdminHide,
+}: Props) {
   const router = useRouter();
   const [liked, setLiked] = useState(initialLiked ?? false);
   const [likeCount, setLikeCount] = useState(t.like_count);
   const [commentCount, setCommentCount] = useState(t.comment_count);
   const [likePending, setLikePending] = useState(false);
+  const [adminPending, setAdminPending] = useState(false);
   const [showComments, setShowComments] = useState(false);
 
   useEffect(() => {
@@ -56,6 +63,44 @@ export function TastingCard({ tasting: t, currentUserId, initialLiked }: Props) 
       setLiked(!!data);
     })();
   }, [t.id, currentUserId, initialLiked]);
+
+  async function adminHide() {
+    if (!currentUserId || adminPending) return;
+    setAdminPending(true);
+    const { error } = await supabase
+      .from("tastings")
+      .update({
+        hidden_at: new Date().toISOString(),
+        hidden_by: currentUserId,
+        hidden_reason: "관리자 숨김",
+      })
+      .eq("id", t.id);
+    if (error) {
+      Alert.alert("실패", error.message);
+      setAdminPending(false);
+      return;
+    }
+    await supabase.from("admin_actions").insert({
+      admin_id: currentUserId,
+      action: "hide_tasting",
+      target_table: "tasting",
+      target_id: t.id,
+      reason: "관리자 숨김 (보틀링 상세)",
+    });
+    setAdminPending(false);
+    onAdminHide?.();
+  }
+
+  function confirmAdminHide() {
+    Alert.alert(
+      "관리자 숨김",
+      "이 평점을 숨길까요?\n(/admin/tastings?hidden=1 에서 복구 가능)",
+      [
+        { text: "취소", style: "cancel" },
+        { text: "숨김", style: "destructive", onPress: () => void adminHide() },
+      ],
+    );
+  }
 
   async function toggleLike() {
     if (!currentUserId) {
@@ -149,6 +194,17 @@ export function TastingCard({ tasting: t, currentUserId, initialLiked }: Props) 
           <Text style={styles.actionCount}>{commentCount}</Text>
         </Pressable>
 
+        {isAdmin && currentUserId && (
+          <Pressable
+            onPress={confirmAdminHide}
+            disabled={adminPending}
+            hitSlop={8}
+            style={({ pressed }) => [styles.adminHideBtn, pressed && { opacity: 0.6 }]}
+          >
+            <Text style={styles.adminHideText}>{adminPending ? "처리 중" : "관리자 숨김"}</Text>
+          </Pressable>
+        )}
+
         <Pressable
           onPress={() => router.push(`/tastings/${t.id}` as never)}
           hitSlop={8}
@@ -199,6 +255,13 @@ const styles = StyleSheet.create({
   actionIconActive: { color: "#f43f5e" },
   actionCount: { fontSize: 12, color: "#a3a3a3" },
   detailLink: { fontSize: 11, color: "#fbbf24", marginLeft: "auto" },
+  adminHideBtn: {
+    paddingHorizontal: 8, paddingVertical: 3,
+    borderRadius: 6, borderWidth: 1,
+    borderColor: "rgba(244,63,94,0.4)",
+    backgroundColor: "rgba(244,63,94,0.08)",
+  },
+  adminHideText: { color: "#fca5a5", fontSize: 11, fontWeight: "600" },
   commentsInline: {
     marginTop: 10, paddingTop: 10,
     borderTopWidth: 1, borderTopColor: "#262626",

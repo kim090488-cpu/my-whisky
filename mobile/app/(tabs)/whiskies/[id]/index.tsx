@@ -74,6 +74,7 @@ export default function BottlingDetail() {
   const [verdict, setVerdict] = useState<(FlavorProfileData & { total_reviews: number }) | null>(null);
   const [fans, setFans] = useState<BottlingFan[]>([]);
   const [likedTastingIds, setLikedTastingIds] = useState<Set<string>>(new Set());
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const lastLoadRef = useRef<number>(0);
 
@@ -154,6 +155,18 @@ export default function BottlingDetail() {
         setLikedTastingIds(new Set(likes.map((l) => l.tasting_id)));
       } else {
         setLikedTastingIds(new Set());
+      }
+
+      // 관리자 여부 — 보틀링 상세의 각 노트 카드에 "관리자 숨김" 버튼 노출용
+      if (session) {
+        const { data: adminRow } = await supabase
+          .from("profiles")
+          .select("is_admin")
+          .eq("id", session.user.id)
+          .maybeSingle();
+        setIsAdmin((adminRow as { is_admin?: boolean } | null)?.is_admin ?? false);
+      } else {
+        setIsAdmin(false);
       }
 
       const fansData = await loadBottlingFans(supabase, id, {
@@ -322,6 +335,8 @@ export default function BottlingDetail() {
               tasting={t}
               currentUserId={session?.user.id ?? null}
               initialLiked={likedTastingIds.has(t.id)}
+              isAdmin={isAdmin}
+              onAdminHide={() => void fetchData()}
             />
           ))}
         </View>
