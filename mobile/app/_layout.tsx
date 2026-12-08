@@ -4,6 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Constants from "expo-constants";
 import { SessionProvider } from "@/lib/auth-context";
+import { AppVersionGate } from "@/components/app-version-gate";
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const version = Constants.expoConfig?.version ?? "";
@@ -66,6 +67,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SessionProvider>
         <StatusBar style="light" />
+        <AppVersionGate>
         <Stack
           screenOptions={{
             headerStyle: { backgroundColor: "#0a0a0a" },
@@ -96,6 +98,7 @@ export default function RootLayout() {
           <Stack.Screen name="settings/delete-account" options={{ title: "계정 삭제" }} />
           <Stack.Screen name="admin" options={{ headerShown: false }} />
         </Stack>
+        </AppVersionGate>
       </SessionProvider>
     </SafeAreaProvider>
   );
