@@ -8,6 +8,7 @@ export type FlavorProfileData = {
   avg_smoothness: number | null;
   avg_complexity: number | null;
   avg_finish_length: number | null;
+  total_reviews?: number;
 };
 
 const SUMMARY_AXES = [
@@ -30,14 +31,23 @@ export function FlavorProfile({ data }: { data: FlavorProfileData }) {
     finish_length: data.avg_finish_length,
   };
   const hasAny = Object.values(values).some((v) => v !== null);
+  const reviews = data.total_reviews ?? 0;
+  const lowSample = hasAny && reviews > 0 && reviews < 3;
 
   return (
     <section className="mt-10 rounded-2xl border border-border bg-card/40 p-6 sm:p-8">
       <header className="mb-4">
         <h2 className="font-serif text-2xl tracking-tight">Flavor profile</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          {hasAny ? "후기 평균 · 1~10" : "후기에서 맛 프로필이 입력되면 채워져요 · 1~10"}
+          {hasAny
+            ? `공개 후기 ${reviews.toLocaleString()}명 기준 평균 · 1~10`
+            : "후기에서 맛 프로필이 입력되면 채워져요 · 1~10"}
         </p>
+        {lowSample && (
+          <p className="mt-1 text-xs text-amber-300/80">
+            참고용 · 더 많은 후기가 모이면 정확도 ↑
+          </p>
+        )}
       </header>
 
       <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start sm:gap-10">

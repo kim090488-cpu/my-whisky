@@ -9,6 +9,7 @@ export type FlavorProfileData = {
   avg_smoothness: number | null;
   avg_complexity: number | null;
   avg_finish_length: number | null;
+  total_reviews?: number;
 };
 
 const AXES = [
@@ -37,6 +38,8 @@ function polar(angle: number, distance: number): [number, number] {
 export function FlavorProfile({ data }: { data: FlavorProfileData }) {
   const values = AXES.map((axis) => data[axis.key]);
   const hasAny = values.some((v) => v !== null);
+  const reviews = data.total_reviews ?? 0;
+  const lowSample = hasAny && reviews > 0 && reviews < 3;
 
   const angleFor = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / AXES.length;
 
@@ -52,8 +55,13 @@ export function FlavorProfile({ data }: { data: FlavorProfileData }) {
     <View style={styles.container}>
       <Text style={styles.title}>Flavor profile</Text>
       <Text style={styles.subtitle}>
-        {hasAny ? "후기 평균 · 1~10" : "후기에서 맛 프로필이 입력되면 채워져요 · 1~10"}
+        {hasAny
+          ? `공개 후기 ${reviews.toLocaleString()}명 기준 평균 · 1~10`
+          : "후기에서 맛 프로필이 입력되면 채워져요 · 1~10"}
       </Text>
+      {lowSample && (
+        <Text style={styles.lowSample}>참고용 · 더 많은 후기가 모이면 정확도 ↑</Text>
+      )}
 
       <View style={styles.chartWrap}>
         <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
@@ -181,6 +189,7 @@ const styles = StyleSheet.create({
   },
   title: { color: "#fafafa", fontSize: 20, fontWeight: "600", letterSpacing: -0.3 },
   subtitle: { color: "#737373", fontSize: 11, marginTop: 4 },
+  lowSample: { color: "rgba(251,191,36,0.75)", fontSize: 11, marginTop: 3 },
   chartWrap: { alignItems: "center", marginTop: 12 },
   grid: {
     marginTop: 16,
