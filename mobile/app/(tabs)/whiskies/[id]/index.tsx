@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, Image,
 } from "react-native";
@@ -73,7 +73,9 @@ export default function BottlingDetail() {
   const [tastings, setTastings] = useState<Tasting[]>([]);
   const [verdict, setVerdict] = useState<(FlavorProfileData & { total_reviews: number }) | null>(null);
   const [fans, setFans] = useState<BottlingFan[]>([]);
+  const [likedTastingIds, setLikedTastingIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
+  const lastLoadRef = useRef<number>(0);
 
   const fetchData = useCallback(async () => {
     if (!id) return;
@@ -141,17 +143,32 @@ export default function BottlingDetail() {
       }));
       setTastings(ts);
 
+      // 노트 like 상태 batch 조회 — 카드별 쿼리 N+1 제거
+      if (session && ts.length > 0) {
+        const { data: likesRaw } = await supabase
+          .from("tasting_likes")
+          .select("tasting_id")
+          .eq("user_id", session.user.id)
+          .in("tasting_id", ts.map((t) => t.id));
+        const likes = (likesRaw ?? []) as Array<{ tasting_id: string }>;
+        setLikedTastingIds(new Set(likes.map((l) => l.tasting_id)));
+      } else {
+        setLikedTastingIds(new Set());
+      }
+
       const fansData = await loadBottlingFans(supabase, id, {
         excludeUserId: session?.user.id ?? null,
       });
       setFans(fansData);
 
       setLoading(false);
+      lastLoadRef.current = Date.now();
   }, [id, session]);
 
-  // 화면 focus 될 때마다 갱신 — 노트 작성 후 router.back() 으로 돌아오면 자동 refresh
+  // 화면 focus 될 때마다 갱신 — 노트 작성 후 router.back() 으로 돌아오면 자동 refresh (30초 쿨다운)
   useFocusEffect(
     useCallback(() => {
+      if (Date.now() - lastLoadRef.current < 30_000) return;
       fetchData();
     }, [fetchData]),
   );
@@ -304,6 +321,7 @@ export default function BottlingDetail() {
               key={t.id}
               tasting={t}
               currentUserId={session?.user.id ?? null}
+              initialLiked={likedTastingIds.has(t.id)}
             />
           ))}
         </View>

@@ -6,6 +6,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { useSession } from "@/lib/auth-context";
 
 type FeedbackCategory = "bug" | "suggestion" | "question" | "other";
 type FeedbackStatus = "open" | "in_progress" | "resolved";
@@ -47,6 +48,7 @@ type Author = { username: string; display_name: string | null };
 
 export default function AdminFeedbackScreen() {
   const router = useRouter();
+  const { session } = useSession();
   const [status, setStatus] = useState<FeedbackStatus | "all">("open");
   const [rows, setRows] = useState<FeedbackRow[]>([]);
   const [authors, setAuthors] = useState<Record<string, Author>>({});
@@ -104,6 +106,15 @@ export default function AdminFeedbackScreen() {
     if (error) {
       Alert.alert("실패", error.message);
       return;
+    }
+    if (session) {
+      await supabase.from("admin_actions").insert({
+        admin_id: session.user.id,
+        action: "update_feedback",
+        target_table: "feedback",
+        target_id: id,
+        reason: `status: ${newStatus}`,
+      });
     }
     await load();
   }

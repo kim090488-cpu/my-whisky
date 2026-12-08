@@ -20,7 +20,8 @@ export type ReportStatus = "open" | "in_progress" | "resolved" | "dismissed";
 export type AdminActionType =
   | "hide_tasting" | "unhide_tasting"
   | "hide_comment" | "unhide_comment"
-  | "suspend_user" | "unsuspend_user";
+  | "suspend_user" | "unsuspend_user"
+  | "update_feedback";
 
 export interface Database {
   public: {

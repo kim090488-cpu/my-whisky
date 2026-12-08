@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   View, Text, TextInput, Pressable, StyleSheet, Image,
   ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform,
@@ -225,6 +225,7 @@ function LoggedIn() {
   const [pushEnabled, setPushEnabledState] = useState<boolean>(false);
   const [pushBusy, setPushBusy] = useState(false);
 
+  const lastLoadRef = useRef<number>(0);
   const loadMe = useCallback(async () => {
     if (!session) return;
     const [pRes, tRes, cRes] = await Promise.all([
@@ -238,6 +239,7 @@ function LoggedIn() {
     ]);
     setProfile(pRes.data);
     setCounts({ tastings: tRes.count ?? 0, collection: cRes.count ?? 0 });
+    lastLoadRef.current = Date.now();
   }, [session]);
 
   useEffect(() => {
@@ -263,6 +265,8 @@ function LoggedIn() {
   // 다른 탭에서 노트·컬렉션 추가 후 돌아왔을 때 stale 방지)
   useFocusEffect(
     useCallback(() => {
+      // 30초 내 재진입은 스킵 — 탭 전환마다 전체 리로드 방지
+      if (Date.now() - lastLoadRef.current < 30_000) return;
       void loadMe();
     }, [loadMe]),
   );

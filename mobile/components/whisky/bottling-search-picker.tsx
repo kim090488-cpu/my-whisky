@@ -104,7 +104,7 @@ export function BottlingSearchPicker({ onSelect, onCancel, title = "위스키 �
           </Pressable>
         </View>
         <Text style={styles.hint}>
-          {q.trim().length === 0 ? `전체 위스키 (인기순 · ${results.length}개)` : searching ? "검색 중…" : `결과 ${results.length}개`}
+          {q.trim().length === 0 ? `전체 위스키 (인기순 · ${results.length}개)` : searching ? "검색 중…" : `결과 ${results.length}개${results.length >= 100 ? " — 검색어로 좁혀주세요" : ""}`}
         </Text>
         <KeyboardAwareScrollView
           style={{ flex: 1 }}

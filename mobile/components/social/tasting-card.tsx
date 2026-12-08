@@ -27,17 +27,21 @@ export type TastingCardData = {
 type Props = {
   tasting: TastingCardData;
   currentUserId: string | null;
+  /** 부모가 batch로 미리 조회해 넘기면 카드별 쿼리 스킵. */
+  initialLiked?: boolean;
 };
 
-export function TastingCard({ tasting: t, currentUserId }: Props) {
+export function TastingCard({ tasting: t, currentUserId, initialLiked }: Props) {
   const router = useRouter();
-  const [liked, setLiked] = useState(false);
+  const [liked, setLiked] = useState(initialLiked ?? false);
   const [likeCount, setLikeCount] = useState(t.like_count);
   const [commentCount, setCommentCount] = useState(t.comment_count);
   const [likePending, setLikePending] = useState(false);
   const [showComments, setShowComments] = useState(false);
 
   useEffect(() => {
+    // 부모가 batch로 넘겼으면 여기선 아무 쿼리도 안 날림
+    if (initialLiked !== undefined) return;
     if (!currentUserId) {
       setLiked(false);
       return;
@@ -51,7 +55,7 @@ export function TastingCard({ tasting: t, currentUserId }: Props) {
         .maybeSingle();
       setLiked(!!data);
     })();
-  }, [t.id, currentUserId]);
+  }, [t.id, currentUserId, initialLiked]);
 
   async function toggleLike() {
     if (!currentUserId) {

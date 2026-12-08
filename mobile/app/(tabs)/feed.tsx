@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   View, Text, FlatList, Pressable, StyleSheet, ActivityIndicator, Image,
   Dimensions, RefreshControl,
@@ -55,6 +55,7 @@ export default function FeedScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [empty, setEmpty] = useState<"no_session" | "no_follows" | "no_items" | null>(null);
+  const lastLoadRef = useRef<number>(0);
 
   const load = useCallback(async () => {
     if (!session) return;
@@ -179,6 +180,7 @@ export default function FeedScreen() {
     } else {
       setPostPhotoSigned({});
     }
+    lastLoadRef.current = Date.now();
   }, [session]);
 
   useEffect(() => {
@@ -191,7 +193,10 @@ export default function FeedScreen() {
   }, [session, sessionLoading, load]);
 
   useFocusEffect(useCallback(() => {
-    if (session && !loading) void load();
+    if (!session || loading) return;
+    // 30초 내 재진입은 스킵 — 탭 전환마다 전체 리로드 방지
+    if (Date.now() - lastLoadRef.current < 30_000) return;
+    void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]));
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   View, Text, FlatList, Pressable, StyleSheet, ActivityIndicator, Alert,
   BackHandler, RefreshControl,
@@ -45,6 +45,7 @@ export default function CollectionScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pendingBottling, setPendingBottling] = useState<PickedBottling | null>(null);
   const [saving, setSaving] = useState<CollectionStatus | null>(null);
+  const lastLoadRef = useRef<number>(0);
 
   const load = useCallback(async () => {
     if (!session) return;
@@ -69,6 +70,7 @@ export default function CollectionScreen() {
     });
     setItems(mapped as Item[]);
     setLoading(false);
+    lastLoadRef.current = Date.now();
   }, [session, status]);
 
   useEffect(() => {
@@ -76,10 +78,11 @@ export default function CollectionScreen() {
     void load();
   }, [session, sessionLoading, load]);
 
-  // 다른 탭에서 위스키 추가/변경 후 돌아왔을 때 자동 새로고침
+  // 다른 탭에서 위스키 추가/변경 후 돌아왔을 때 자동 새로고침 (30초 쿨다운)
   useFocusEffect(
     useCallback(() => {
       if (sessionLoading || !session) return;
+      if (Date.now() - lastLoadRef.current < 30_000) return;
       void load();
     }, [session, sessionLoading, load]),
   );
@@ -309,7 +312,7 @@ const styles = StyleSheet.create({
   stateGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   stateBtn: {
     flexBasis: "48%", flexGrow: 1,
-    paddingVertical: 22, borderRadius: 12,
+    paddingVertical: 16, borderRadius: 12,
     backgroundColor: "#111", borderWidth: 1, borderColor: "rgba(251,191,36,0.35)",
     alignItems: "center", justifyContent: "center", gap: 6,
   },

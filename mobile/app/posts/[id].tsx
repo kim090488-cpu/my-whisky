@@ -272,7 +272,23 @@ export default function PostDetail() {
       style={{ flex: 1, backgroundColor: "#0a0a0a" }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Stack.Screen options={{ title: "모먼트" }} />
+      <Stack.Screen
+        options={{
+          title: "모먼트",
+          headerLeft: () => (
+            <Pressable
+              onPress={() => {
+                if (router.canGoBack()) router.back();
+                else router.replace("/posts" as never);
+              }}
+              hitSlop={10}
+              style={({ pressed }) => ({ paddingHorizontal: 4, opacity: pressed ? 0.6 : 1 })}
+            >
+              <Ionicons name="arrow-back" size={24} color="#f5f5f5" />
+            </Pressable>
+          ),
+        }}
+      />
       <KeyboardAwareScrollView
         contentContainerStyle={{ paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"

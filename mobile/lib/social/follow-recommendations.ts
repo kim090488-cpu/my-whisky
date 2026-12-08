@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
-import { loadTasteProfile, type TasteTag } from "@/lib/tastings/taste-profile";
+import { loadTasteProfile, loadTasteProfilesBatch, type TasteTag } from "@/lib/tastings/taste-profile";
 
 export type FollowRecommendationTopNote = {
   tastingId: string;
@@ -111,14 +111,16 @@ export async function loadFollowRecommendations(
   const nonFollowed = candidates.filter((c) => !followedIds.has(c.id));
   if (nonFollowed.length === 0) return [];
 
-  const profiles = await Promise.all(
-    nonFollowed.map((c) => loadTasteProfile(supabase, c.id, { publicOnly: true })),
+  const profilesById = await loadTasteProfilesBatch(
+    supabase,
+    nonFollowed.map((c) => c.id),
+    { publicOnly: true },
   );
 
   const basisTagKeys = new Set(basisProfile.tags.map((t) => t.key));
   const scored = nonFollowed
-    .map((c, i) => {
-      const candidateTags = profiles[i].tags;
+    .map((c) => {
+      const candidateTags = profilesById.get(c.id)?.tags ?? [];
       const shared = candidateTags.filter((t) => basisTagKeys.has(t.key));
       const matchScore = weightedJaccard(basisProfile.tags, candidateTags);
       return { c, shared, matchScore };

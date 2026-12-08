@@ -661,6 +661,106 @@ export async function loadTasteProfile(
   return buildTasteProfile(samples);
 }
 
+/** 여러 유저의 TasteProfile을 2개 쿼리로 묶어서 조회 (N+1 방지). 추천 리스트용. */
+export async function loadTasteProfilesBatch(
+  supabase: SupabaseClient<Database>,
+  userIds: string[],
+  opts: { publicOnly: boolean },
+): Promise<Map<string, TasteProfile>> {
+  const result = new Map<string, TasteProfile>();
+  if (userIds.length === 0) return result;
+
+  let q = supabase
+    .from("tastings")
+    .select(
+      "user_id, score, value_for_money, would_buy_again, sweetness, smokiness, fruitiness, spiciness, smoothness, complexity, finish_length, bottling_id",
+    )
+    .in("user_id", userIds);
+  if (opts.publicOnly) q = q.eq("visibility", "public");
+  const { data: rowsRaw } = await q;
+  const rows = (rowsRaw ?? []) as Array<{
+    user_id: string;
+    score: number | null;
+    value_for_money: number | null;
+    would_buy_again: boolean | null;
+    sweetness: number | null;
+    smokiness: number | null;
+    fruitiness: number | null;
+    spiciness: number | null;
+    smoothness: number | null;
+    complexity: number | null;
+    finish_length: number | null;
+    bottling_id: string;
+  }>;
+
+  const uniqueBottlingIds = Array.from(new Set(rows.map((r) => r.bottling_id)));
+  const bottlingMeta = new Map<
+    string,
+    {
+      country: WhiskyCountry | null;
+      region: string | null;
+      cask_type: CaskType | null;
+      age_years: number | null;
+      abv: number | null;
+    }
+  >();
+  if (uniqueBottlingIds.length > 0) {
+    const { data: bs } = await supabase
+      .from("bottling_card_stats")
+      .select("id, country, region, cask_type, age_years, abv")
+      .in("id", uniqueBottlingIds);
+    for (const b of ((bs ?? []) as Array<{
+      id: string | null;
+      country: WhiskyCountry | null;
+      region: string | null;
+      cask_type: CaskType | null;
+      age_years: number | null;
+      abv: number | null;
+    }>)) {
+      if (b.id) {
+        bottlingMeta.set(b.id, {
+          country: b.country,
+          region: b.region,
+          cask_type: b.cask_type,
+          age_years: b.age_years,
+          abv: b.abv,
+        });
+      }
+    }
+  }
+
+  const samplesByUser = new Map<string, TasteSample[]>();
+  for (const r of rows) {
+    const meta = bottlingMeta.get(r.bottling_id);
+    const sample: TasteSample = {
+      score: r.score,
+      value_for_money: r.value_for_money,
+      would_buy_again: r.would_buy_again,
+      sweetness: r.sweetness,
+      smokiness: r.smokiness,
+      fruitiness: r.fruitiness,
+      spiciness: r.spiciness,
+      smoothness: r.smoothness,
+      complexity: r.complexity,
+      finish_length: r.finish_length,
+      country: meta?.country ?? null,
+      region: meta?.region ?? null,
+      cask_type: meta?.cask_type ?? null,
+      age_years: meta?.age_years ?? null,
+      abv: meta?.abv ?? null,
+      bottling_id: r.bottling_id,
+    };
+    const list = samplesByUser.get(r.user_id) ?? [];
+    list.push(sample);
+    samplesByUser.set(r.user_id, list);
+  }
+
+  for (const userId of userIds) {
+    result.set(userId, buildTasteProfile(samplesByUser.get(userId) ?? []));
+  }
+  return result;
+}
+
 export async function loadTasteDashboard(
   supabase: SupabaseClient<Database>,
   userId: string,

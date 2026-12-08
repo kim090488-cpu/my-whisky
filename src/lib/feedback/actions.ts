@@ -78,6 +78,14 @@ export async function updateFeedbackStatus(formData: FormData) {
 
   if (error) return { error: error.message };
 
+  await supabase.from("admin_actions").insert({
+    admin_id: user.id,
+    action: "update_feedback",
+    target_table: "feedback",
+    target_id: feedbackId,
+    reason: `status: ${status}`,
+  });
+
   revalidatePath("/admin/feedback");
   revalidatePath("/admin");
   return { ok: true };

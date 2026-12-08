@@ -27,3 +27,8 @@ web-build/
 expo-env.d.ts
 # @end expo-cli
 .vercel
+
+# supabase CLI 캐시
+supabase/.temp
+supabase/.branches
+
