@@ -19,9 +19,10 @@ type PrefillBottling = {
 type Props = {
   userId: string;
   prefillBottling: PrefillBottling | null;
+  tagSuggestions?: string[];
 };
 
-export function PostForm({ userId, prefillBottling }: Props) {
+export function PostForm({ userId, prefillBottling, tagSuggestions }: Props) {
   const router = useRouter();
   const [photos, setPhotos] = useState<string[]>([]);
   const [body, setBody] = useState("");
@@ -112,7 +113,7 @@ export function PostForm({ userId, prefillBottling }: Props) {
       <div>
         <Label>태그 (선택)</Label>
         <div className="mt-2">
-          <TagInput value={tags} onChange={setTags} />
+          <TagInput value={tags} onChange={setTags} suggestions={tagSuggestions} />
         </div>
       </div>
 

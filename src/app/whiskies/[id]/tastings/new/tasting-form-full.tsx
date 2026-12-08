@@ -86,10 +86,12 @@ export function TastingFormFull({
   bottlingId,
   userId,
   edit,
+  tagSuggestions,
 }: {
   bottlingId: string;
   userId: string;
   edit?: EditMode;
+  tagSuggestions?: string[];
 }) {
   const router = useRouter();
   const isEdit = !!edit;
@@ -478,7 +480,11 @@ export function TastingFormFull({
 
       {/* 자유 태그 */}
       <Field label="태그" hint="자유롭게 · 예: #피트, #입문, #선물용 · 최대 10개">
-        <TagInput value={state.tags} onChange={(next) => set("tags", next)} />
+        <TagInput
+          value={state.tags}
+          onChange={(next) => set("tags", next)}
+          suggestions={tagSuggestions}
+        />
       </Field>
 
       {/* 보유 인증 */}

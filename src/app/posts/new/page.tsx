@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { PostForm } from "./post-form";
+import { loadTopTags } from "@/lib/tags/load-top-tags";
 
 export const metadata = {
   title: "새 모먼트 · my-whisky",
@@ -19,8 +20,9 @@ export default async function NewPostPage({ searchParams }: { searchParams: Sear
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/posts/new");
 
-  // 보틀 태그 prefill (whiskies/[id]에서 진입한 경우)
+  // 보틀 태그 prefill (whiskies/[id]에서 진입한 경우) + 태그 자동완성 병렬 로드
   let prefillBottling: { id: string; name: string; name_kr: string | null; distillery_name: string; distillery_name_kr: string | null } | null = null;
+  const tagSuggestionsPromise = loadTopTags(supabase, 15);
   if (bottling) {
     const { data: b } = await supabase
       .from("bottling_card_stats")
@@ -35,6 +37,7 @@ export default async function NewPostPage({ searchParams }: { searchParams: Sear
       distillery_name_kr: b.distillery_name_kr,
     };
   }
+  const tagSuggestions = await tagSuggestionsPromise;
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
@@ -52,7 +55,7 @@ export default async function NewPostPage({ searchParams }: { searchParams: Sear
       </p>
 
       <div className="mt-8 rounded-xl border border-border bg-card/40 p-6">
-        <PostForm userId={user.id} prefillBottling={prefillBottling} />
+        <PostForm userId={user.id} prefillBottling={prefillBottling} tagSuggestions={tagSuggestions} />
       </div>
     </main>
   );

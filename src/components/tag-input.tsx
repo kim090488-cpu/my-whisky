@@ -8,6 +8,8 @@ type Props = {
   onChange: (next: string[]) => void;
   max?: number;
   placeholder?: string;
+  /** 자주 쓰는 태그 추천 (parent에서 loadTopTags로 서버 조회). */
+  suggestions?: string[];
 };
 
 export function TagInput({
@@ -15,8 +17,14 @@ export function TagInput({
   onChange,
   max = 10,
   placeholder = "태그 추가 (예: 피트, 입문)",
+  suggestions,
 }: Props) {
   const [draft, setDraft] = useState("");
+
+  const filteredSuggestions = (suggestions ?? [])
+    .filter((s) => !value.includes(s))
+    .filter((s) => !draft || s.toLowerCase().includes(draft.toLowerCase()))
+    .slice(0, 10);
 
   function add() {
     const t = draft.trim();
@@ -88,6 +96,32 @@ export function TagInput({
           </button>
         </div>
       )}
+
+      {value.length < max && filteredSuggestions.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-[10px] uppercase tracking-wide text-muted-foreground/70">
+            {draft ? "검색 결과" : "자주 쓰는 태그"}
+          </p>
+          <div className="flex flex-wrap gap-1">
+            {filteredSuggestions.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => {
+                  if (value.length < max && !value.includes(s)) {
+                    onChange([...value, s]);
+                    setDraft("");
+                  }
+                }}
+                className="inline-flex items-center rounded-full border border-border/60 bg-neutral-900/40 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+              >
+                #{s}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <p className="text-[10px] text-muted-foreground">
         {value.length}/{max} · 각 30자 이내 · Enter나 쉼표로 추가
       </p>

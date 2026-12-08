@@ -40,6 +40,13 @@ export default async function AdminDashboardPage() {
     supabase.from("tastings").select("*", { count: "exact", head: true }).gt("created_at", since7d),
   ]);
 
+  // DAU: 지난 24h 내 last_seen_at (middleware가 10분 TTL로 UPDATE)
+  const { count: dau24hCount } = await supabase
+    .from("profiles")
+    .select("*", { count: "exact", head: true })
+    .gt("last_seen_at", since24h);
+  const dau24h = dau24hCount ?? 0;
+
   const openReports = openReportsC.count ?? 0;
   const openFeedback = openFeedbackC.count ?? 0;
   const urgentTotal = openReports + openFeedback;
@@ -139,7 +146,8 @@ export default async function AdminDashboardPage() {
       {/* ─── 24h 활동 ─── */}
       <section className="mt-8">
         <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">오늘 24시간</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <Stat label="접속자" value={dau24h} accent />
           <Stat label="신규 유저" value={today24ProfilesC.count ?? 0} accent />
           <Stat label="신규 노트" value={today24TastingsC.count ?? 0} accent />
           <Stat label="신규 댓글" value={today24CommentsC.count ?? 0} />

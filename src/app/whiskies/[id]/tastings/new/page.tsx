@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { COUNTRY_FLAG } from "@/lib/format";
 import { TastingFormFull } from "./tasting-form-full";
+import { loadTopTags } from "@/lib/tags/load-top-tags";
 import type { WhiskyCountry } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -18,11 +19,14 @@ export default async function NewTastingPage({ params }: { params: Params }) {
   } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=/whiskies/${id}/tastings/new`);
 
-  const { data: b } = await supabase
-    .from("bottlings")
-    .select("id, name, name_kr, age_years, abv, distillery:distilleries(id, name, name_kr, country, region)")
-    .eq("id", id)
-    .maybeSingle();
+  const [{ data: b }, tagSuggestions] = await Promise.all([
+    supabase
+      .from("bottlings")
+      .select("id, name, name_kr, age_years, abv, distillery:distilleries(id, name, name_kr, country, region)")
+      .eq("id", id)
+      .maybeSingle(),
+    loadTopTags(supabase, 15),
+  ]);
   if (!b) notFound();
 
   const d = Array.isArray(b.distillery) ? b.distillery[0] : b.distillery;
@@ -47,7 +51,7 @@ export default async function NewTastingPage({ params }: { params: Params }) {
         <p className="mt-1 text-xs text-neutral-500">테이스팅 노트 작성</p>
       </div>
 
-      <TastingFormFull bottlingId={b.id} userId={user.id} />
+      <TastingFormFull bottlingId={b.id} userId={user.id} tagSuggestions={tagSuggestions} />
     </main>
   );
 }

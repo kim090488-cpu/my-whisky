@@ -79,5 +79,17 @@ export async function updateSession(request: NextRequest) {
     return redirect;
   }
 
+  // last_seen_at 10분 TTL 업데이트 (DAU 집계용).
+  // 모든 요청마다 UPDATE 안 함: null이거나 10분 이상 지난 경우만.
+  // 정적 자산·API는 스킵해 부하 최소화.
+  if (user && !pathname.startsWith("/_next") && !pathname.startsWith("/api")) {
+    const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    void supabase
+      .from("profiles")
+      .update({ last_seen_at: new Date().toISOString() })
+      .eq("id", user.id)
+      .or(`last_seen_at.is.null,last_seen_at.lt.${tenMinAgo}`);
+  }
+
   return response;
 }
