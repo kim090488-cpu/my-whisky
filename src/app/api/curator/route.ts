@@ -170,6 +170,38 @@ export async function POST(request: Request) {
     );
   }
 
+  // ─── 서킷브레이커: DB 기반 일일 한도 (전역 + 유저별) ───
+  // 비용 통제. 메모리 기반 rateLimit은 edge serverless에서 인스턴스별이라 정확성↓
+  // → DB count로 정확 집계. curator_usage 테이블(append-only).
+  const DAILY_GLOBAL = Number(process.env.CURATOR_DAILY_GLOBAL ?? 500);
+  const DAILY_USER = Number(process.env.CURATOR_DAILY_USER ?? 30);
+  const dayAgoIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+  const [{ count: globalCount }, { count: userCount }] = await Promise.all([
+    supabase
+      .from("curator_usage")
+      .select("*", { count: "exact", head: true })
+      .gt("created_at", dayAgoIso),
+    supabase
+      .from("curator_usage")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .gt("created_at", dayAgoIso),
+  ]);
+
+  if ((globalCount ?? 0) >= DAILY_GLOBAL) {
+    return NextResponse.json(
+      { error: "오늘 커뮤니티 전체 AI 큐레이터 사용량 한도에 도달했어요. 내일 다시 이용해주세요." },
+      { status: 429 },
+    );
+  }
+  if ((userCount ?? 0) >= DAILY_USER) {
+    return NextResponse.json(
+      { error: `하루 ${DAILY_USER}건까지 이용 가능해요. 내일 다시 이용해주세요.` },
+      { status: 429 },
+    );
+  }
+
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ error: "server misconfigured" }, { status: 500 });
@@ -298,6 +330,9 @@ export async function POST(request: Request) {
         controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
       };
       try {
+        // 사용량 로깅 (Claude 호출 직전) — 실패해도 호출은 진행 (fire-and-forget)
+        void supabase.from("curator_usage").insert({ user_id: user.id });
+
         // Anthropic SDK 대신 fetch 직접 호출 — SDK v0.106의 tools/memory가 node:fs 참조해서 edge runtime 불가
         const anthropicRes = await fetch("https://api.anthropic.com/v1/messages", {
           method: "POST",

@@ -805,6 +805,19 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["curator_messages"]["Insert"]>;
         Relationships: [];
       };
+      curator_usage: {
+        Row: {
+          id: number;
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["curator_usage"]["Insert"]>;
+        Relationships: [];
+      };
     };
     Views: {
       bottling_card_stats: {

@@ -44,6 +44,16 @@ export default async function AdminDashboardPage() {
   const openFeedback = openFeedbackC.count ?? 0;
   const urgentTotal = openReports + openFeedback;
 
+  // ─── AI 큐레이터 서킷브레이커 상태 ───
+  const dayAgoIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { count: curatorCount24h } = await supabase
+    .from("curator_usage")
+    .select("*", { count: "exact", head: true })
+    .gt("created_at", dayAgoIso);
+  const curatorDailyLimit = Number(process.env.CURATOR_DAILY_GLOBAL ?? 500);
+  const curatorUsed = curatorCount24h ?? 0;
+  const curatorUsagePct = Math.round((curatorUsed / curatorDailyLimit) * 100);
+
   // 최근 admin 액션 10개
   const { data: actions } = await supabase
     .from("admin_actions")
@@ -135,6 +145,48 @@ export default async function AdminDashboardPage() {
           <Stat label="신규 댓글" value={today24CommentsC.count ?? 0} />
           <Stat label="신규 신고" value={today24ReportsC.count ?? 0} danger={(today24ReportsC.count ?? 0) > 0} />
           <Stat label="신규 문의" value={today24FeedbackC.count ?? 0} warn={(today24FeedbackC.count ?? 0) > 0} />
+        </div>
+      </section>
+
+      {/* ─── AI 큐레이터 사용량 ─── */}
+      <section className="mt-6">
+        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">
+          AI 큐레이터 (24시간)
+        </h2>
+        <div className="rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <div>
+              <div className="text-xs uppercase tracking-wide text-neutral-500">전역 호출</div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className={
+                  "text-2xl font-semibold tabular-nums " +
+                  (curatorUsagePct >= 90 ? "text-red-300" : curatorUsagePct >= 70 ? "text-amber-300" : "text-neutral-100")
+                }>
+                  {curatorUsed.toLocaleString()}
+                </span>
+                <span className="text-sm text-neutral-500">/ {curatorDailyLimit.toLocaleString()}</span>
+                <span className="text-xs text-neutral-500">({curatorUsagePct}%)</span>
+              </div>
+            </div>
+            <div className="text-right text-[10px] text-neutral-600">
+              env: CURATOR_DAILY_GLOBAL<br />
+              유저당: CURATOR_DAILY_USER
+            </div>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-neutral-900">
+            <div
+              className={
+                "h-full transition-all " +
+                (curatorUsagePct >= 90 ? "bg-red-500/80" : curatorUsagePct >= 70 ? "bg-amber-400/80" : "bg-emerald-500/70")
+              }
+              style={{ width: `${Math.min(100, curatorUsagePct)}%` }}
+            />
+          </div>
+          {curatorUsagePct >= 90 && (
+            <p className="mt-2 text-[11px] text-red-300/80">
+              전역 한도 임박 — 유저에게 "내일 다시 이용" 응답 가능성
+            </p>
+          )}
         </div>
       </section>
 
