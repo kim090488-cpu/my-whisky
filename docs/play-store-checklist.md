@@ -41,7 +41,7 @@ Play Console (https://play.google.com/console) 로그인 후:
 2. ⬜ **그래픽** — 아이콘·피처 그래픽·스크린샷 최소 2장 (§11)
 3. ⬜ **카테고리** — 라이프스타일
 4. ⬜ **연락처 정보** — 이메일·웹사이트·개인정보처리방침 URL
-5. ⬜ **개인정보처리방침 URL** — https://mywhisky-kr.vercel.app/privacy
+5. ⬜ **개인정보처리방침 URL** — https://dswhiskey.com/privacy
 
 6. ⬜ **앱 콘텐츠 > 앱 액세스** — "일부 기능 제한" + 심사팀 로그인 정보
 7. ⬜ **앱 콘텐츠 > 광고** — 광고 없음

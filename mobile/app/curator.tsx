@@ -22,7 +22,7 @@ const SUGGESTED_PROMPTS = [
   "위스키 초보인데 뭘로 시작할까요?",
 ];
 
-const API_BASE = process.env.EXPO_PUBLIC_API_BASE ?? "https://mywhisky-kr.vercel.app";
+const API_BASE = process.env.EXPO_PUBLIC_API_BASE ?? "https://dswhiskey.com";
 
 export default function CuratorScreen() {
   const router = useRouter();

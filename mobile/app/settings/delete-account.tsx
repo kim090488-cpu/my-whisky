@@ -6,7 +6,7 @@ import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/auth-context";
 
-const API_BASE = process.env.EXPO_PUBLIC_API_BASE ?? "https://mywhisky-kr.vercel.app";
+const API_BASE = process.env.EXPO_PUBLIC_API_BASE ?? "https://dswhiskey.com";
 const CONFIRM_WORD = "삭제";
 
 export default function DeleteAccountScreen() {

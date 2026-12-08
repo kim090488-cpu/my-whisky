@@ -66,8 +66,8 @@ Claude AI 기반 대화형 위스키 상담. 내 취향(선호 풍미·평균 �
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 문의: kim090488@gmail.com
-개인정보 처리방침: https://mywhisky-kr.vercel.app/privacy
-이용약관: https://mywhisky-kr.vercel.app/terms
+개인정보 처리방침: https://dswhiskey.com/privacy
+이용약관: https://dswhiskey.com/terms
 ```
 
 ### 앱 카테고리
@@ -76,8 +76,8 @@ Claude AI 기반 대화형 위스키 상담. 내 취향(선호 풍미·평균 �
 
 ### 연락처 정보
 - **이메일**: kim090488@gmail.com
-- **웹사이트**: https://mywhisky-kr.vercel.app
-- **개인정보 처리방침 URL**: https://mywhisky-kr.vercel.app/privacy
+- **웹사이트**: https://dswhiskey.com
+- **개인정보 처리방침 URL**: https://dswhiskey.com/privacy
 
 ---
 

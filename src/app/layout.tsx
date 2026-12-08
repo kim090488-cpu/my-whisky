@@ -19,7 +19,7 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://mywhisky-kr.vercel.app"),
+  metadataBase: new URL("https://dswhiskey.com"),
   title: {
     default: "my-whisky · 위스키 커뮤니티",
     template: "%s · my-whisky",
