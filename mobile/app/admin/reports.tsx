@@ -6,6 +6,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { adminRpc } from "@/lib/admin-rpc";
 import { useSession } from "@/lib/auth-context";
 import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 
@@ -187,16 +188,7 @@ export default function AdminReportsScreen() {
 
   async function changeStatus(reportId: string, newStatus: ReportStatus, note?: string) {
     if (!session) return;
-    const isFinal = newStatus === "resolved" || newStatus === "dismissed";
-    const { error } = await supabase
-      .from("reports")
-      .update({
-        status: newStatus,
-        resolution_note: note?.trim() || null,
-        resolved_by: isFinal ? session.user.id : null,
-        resolved_at: isFinal ? new Date().toISOString() : null,
-      })
-      .eq("id", reportId);
+    const { error } = await adminRpc.updateReportStatus(reportId, newStatus, note?.trim() || null);
     if (error) {
       Alert.alert("실패", error.message);
       return;
@@ -206,52 +198,22 @@ export default function AdminReportsScreen() {
 
   async function hideTasting(tastingId: string, reportId: string) {
     if (!session) return;
-    const { error } = await supabase
-      .from("tastings")
-      .update({
-        hidden_at: new Date().toISOString(),
-        hidden_by: session.user.id,
-        hidden_reason: "신고 처리",
-      })
-      .eq("id", tastingId);
+    const { error } = await adminRpc.hideTasting(tastingId, "신고 처리", reportId);
     if (error) {
       Alert.alert("실패", error.message);
       return;
     }
-    await supabase.from("admin_actions").insert({
-      admin_id: session.user.id,
-      action: "hide_tasting",
-      target_table: "tasting",
-      target_id: tastingId,
-      related_report_id: reportId,
-      reason: "신고 처리",
-    });
     Alert.alert("완료", "노트를 숨겼어요.");
     await load(1, false);
   }
 
   async function hideComment(commentId: string, reportId: string) {
     if (!session) return;
-    const { error } = await supabase
-      .from("tasting_comments")
-      .update({
-        hidden_at: new Date().toISOString(),
-        hidden_by: session.user.id,
-        hidden_reason: "신고 처리",
-      })
-      .eq("id", commentId);
+    const { error } = await adminRpc.hideComment(commentId, "신고 처리", reportId);
     if (error) {
       Alert.alert("실패", error.message);
       return;
     }
-    await supabase.from("admin_actions").insert({
-      admin_id: session.user.id,
-      action: "hide_comment",
-      target_table: "comment",
-      target_id: commentId,
-      related_report_id: reportId,
-      reason: "신고 처리",
-    });
     Alert.alert("완료", "댓글을 숨겼어요.");
     await load(1, false);
   }

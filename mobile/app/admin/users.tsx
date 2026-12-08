@@ -6,6 +6,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { adminRpc } from "@/lib/admin-rpc";
 import { useSession } from "@/lib/auth-context";
 import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 
@@ -108,24 +109,11 @@ export default function AdminUsersScreen() {
 
   async function unsuspend(userId: string) {
     if (!session) return;
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        suspended_at: null,
-        suspended_until: null,
-        suspension_reason: null,
-      })
-      .eq("id", userId);
+    const { error } = await adminRpc.unsuspendUser(userId);
     if (error) {
       Alert.alert("실패", error.message);
       return;
     }
-    await supabase.from("admin_actions").insert({
-      admin_id: session.user.id,
-      action: "unsuspend_user",
-      target_table: "user",
-      target_id: userId,
-    });
     await load(1, false);
   }
 
@@ -150,27 +138,12 @@ export default function AdminUsersScreen() {
       Alert.alert("실패", "정지 기간은 1~365일.");
       return;
     }
-    const now = new Date();
-    const until = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        suspended_at: now.toISOString(),
-        suspended_until: until.toISOString(),
-        suspension_reason: reason.trim() || null,
-      })
-      .eq("id", user.id);
+    // RPC는 서버에서 동일 밸리데이션 + is_admin 체크 + 원자적 update+log
+    const { error } = await adminRpc.suspendUser(user.id, days, reason.trim() || null);
     if (error) {
       Alert.alert("실패", error.message);
       return;
     }
-    await supabase.from("admin_actions").insert({
-      admin_id: session.user.id,
-      action: "suspend_user",
-      target_table: "user",
-      target_id: user.id,
-      reason: reason.trim() || null,
-    });
     setSuspendModal(null);
     await load(1, false);
   }

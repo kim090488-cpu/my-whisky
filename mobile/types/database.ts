@@ -455,7 +455,41 @@ export interface Database {
         Update: never;
       };
     };
-    Functions: Record<string, never>;
+    Functions: {
+      // 2026-12-08 admin RPC 중앙화 (20261208200000_admin_rpc_centralized.sql)
+      admin_hide_tasting: {
+        Args: { p_tasting_id: string; p_reason?: string | null; p_report_id?: string | null };
+        Returns: void;
+      };
+      admin_unhide_tasting: {
+        Args: { p_tasting_id: string };
+        Returns: void;
+      };
+      admin_hide_comment: {
+        Args: { p_comment_id: string; p_reason?: string | null; p_report_id?: string | null };
+        Returns: void;
+      };
+      admin_unhide_comment: {
+        Args: { p_comment_id: string };
+        Returns: void;
+      };
+      admin_suspend_user: {
+        Args: { p_user_id: string; p_days: number; p_reason?: string | null; p_report_id?: string | null };
+        Returns: void;
+      };
+      admin_unsuspend_user: {
+        Args: { p_user_id: string };
+        Returns: void;
+      };
+      admin_update_report_status: {
+        Args: { p_report_id: string; p_status: ReportStatus; p_note?: string | null };
+        Returns: void;
+      };
+      admin_update_feedback_status: {
+        Args: { p_feedback_id: string; p_status: FeedbackStatus; p_admin_note?: string | null };
+        Returns: void;
+      };
+    };
     Enums: {
       distillery_status: DistilleryStatus;
       whisky_country: WhiskyCountry;

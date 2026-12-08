@@ -6,6 +6,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { adminRpc } from "@/lib/admin-rpc";
 import { useSession } from "@/lib/auth-context";
 import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 
@@ -130,45 +131,22 @@ export default function AdminTastingsScreen() {
 
   async function hideTasting(row: Row, reason: string) {
     if (!session) return;
-    const { error } = await supabase
-      .from("tastings")
-      .update({
-        hidden_at: new Date().toISOString(),
-        hidden_by: session.user.id,
-        hidden_reason: reason.trim() || null,
-      })
-      .eq("id", row.id);
+    const { error } = await adminRpc.hideTasting(row.id, reason.trim() || null);
     if (error) {
       Alert.alert("실패", error.message);
       return;
     }
-    await supabase.from("admin_actions").insert({
-      admin_id: session.user.id,
-      action: "hide_tasting",
-      target_table: "tasting",
-      target_id: row.id,
-      reason: reason.trim() || null,
-    });
     setHideModal(null);
     await load(1, false);
   }
 
   async function unhideTasting(row: Row) {
     if (!session) return;
-    const { error } = await supabase
-      .from("tastings")
-      .update({ hidden_at: null, hidden_by: null, hidden_reason: null })
-      .eq("id", row.id);
+    const { error } = await adminRpc.unhideTasting(row.id);
     if (error) {
       Alert.alert("실패", error.message);
       return;
     }
-    await supabase.from("admin_actions").insert({
-      admin_id: session.user.id,
-      action: "unhide_tasting",
-      target_table: "tasting",
-      target_id: row.id,
-    });
     await load(1, false);
   }
 

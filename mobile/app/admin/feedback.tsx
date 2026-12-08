@@ -6,6 +6,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { adminRpc } from "@/lib/admin-rpc";
 import { useSession } from "@/lib/auth-context";
 import { SortChips, type SortOption } from "@/components/admin/sort-chips";
 
@@ -132,26 +133,10 @@ export default function AdminFeedbackScreen() {
   }
 
   async function updateFeedback(id: string, newStatus: FeedbackStatus, note: string | null) {
-    const { error } = await supabase
-      .from("feedback")
-      .update({
-        status: newStatus,
-        admin_note: note?.trim() || null,
-        resolved_at: newStatus === "resolved" ? new Date().toISOString() : null,
-      })
-      .eq("id", id);
+    const { error } = await adminRpc.updateFeedbackStatus(id, newStatus, note?.trim() || null);
     if (error) {
       Alert.alert("실패", error.message);
       return;
-    }
-    if (session) {
-      await supabase.from("admin_actions").insert({
-        admin_id: session.user.id,
-        action: "update_feedback",
-        target_table: "feedback",
-        target_id: id,
-        reason: `status: ${newStatus}`,
-      });
     }
     await load(1, false);
   }

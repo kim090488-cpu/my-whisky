@@ -4,6 +4,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { adminRpc } from "@/lib/admin-rpc";
 import { tastingPhotoUrl } from "@/lib/uploads";
 import { isEdited } from "@/lib/format";
 import { CommentsThread } from "@/app/tastings/[id]/_comments-thread";
@@ -67,26 +68,13 @@ export function TastingCard({
   async function adminHide() {
     if (!currentUserId || adminPending) return;
     setAdminPending(true);
-    const { error } = await supabase
-      .from("tastings")
-      .update({
-        hidden_at: new Date().toISOString(),
-        hidden_by: currentUserId,
-        hidden_reason: "관리자 숨김",
-      })
-      .eq("id", t.id);
+    // RPC 중앙화: security definer + is_admin 체크 + 원자적 update+log
+    const { error } = await adminRpc.hideTasting(t.id, "관리자 숨김 (보틀링 상세)");
     if (error) {
       Alert.alert("실패", error.message);
       setAdminPending(false);
       return;
     }
-    await supabase.from("admin_actions").insert({
-      admin_id: currentUserId,
-      action: "hide_tasting",
-      target_table: "tasting",
-      target_id: t.id,
-      reason: "관리자 숨김 (보틀링 상세)",
-    });
     setAdminPending(false);
     onAdminHide?.();
   }
