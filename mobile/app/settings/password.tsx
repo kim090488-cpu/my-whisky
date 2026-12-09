@@ -28,7 +28,16 @@ export default function ChangePasswordScreen() {
     setPending(false);
 
     if (updErr) {
-      setError(updErr.message);
+      const m = updErr.message.toLowerCase();
+      if (m.includes("new password should be different") || m.includes("same_password")) {
+        setError("이전 비밀번호와 같아요. 다른 걸로 입력해주세요.");
+      } else if (m.includes("password should be at least")) {
+        setError("비밀번호는 8자 이상이어야 합니다.");
+      } else if (m.includes("password is known to be weak") || m.includes("pwned")) {
+        setError("유출된 적이 있는 비밀번호예요. 다른 걸로 바꿔주세요.");
+      } else {
+        setError(updErr.message);
+      }
       return;
     }
     Alert.alert(

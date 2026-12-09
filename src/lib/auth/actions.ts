@@ -26,6 +26,8 @@ function translateAuthError(msg: string): string {
   if (m.includes("user already registered") || m.includes("already been registered")) return "이미 가입된 이메일이에요. 로그인 해주세요.";
   if (m.includes("password should be at least")) return `비밀번호는 ${MIN_PASSWORD_LEN}자 이상이어야 해요.`;
   if (m.includes("password is known to be weak") || m.includes("pwned")) return "유출된 적이 있는 비밀번호예요. 다른 걸로 바꿔주세요.";
+  if (m.includes("new password should be different") || m.includes("same_password")) return "이전 비밀번호와 같아요. 다른 걸로 입력해주세요.";
+  if (m.includes("password") && m.includes("requirements")) return "비밀번호가 요구 조건을 충족하지 않아요. 다른 걸로 입력해주세요.";
   if (m.includes("invalid format") && m.includes("email")) return "이메일 형식이 올바르지 않아요.";
   if (m.includes("unable to validate email")) return "이메일 형식이 올바르지 않아요.";
   if (m.includes("email rate limit")) return "이메일 발송 한도를 초과했어요. 잠시 후 다시 시도해주세요.";
@@ -37,7 +39,7 @@ function translateAuthError(msg: string): string {
   if (m.includes("user not found")) return "등록된 계정이 없어요.";
   if (m.includes("token has expired") || m.includes("invalid token")) return "인증 링크가 만료됐어요. 다시 시도해주세요.";
   if (m.includes("network")) return "네트워크 오류가 발생했어요. 잠시 후 다시 시도해주세요.";
-  return "로그인 처리 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.";
+  return "요청 처리 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.";
 }
 
 function passwordTooWeak(pw: string): string | null {
