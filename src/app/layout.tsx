@@ -47,6 +47,11 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  verification: {
+    other: {
+      "naver-site-verification": "64e830846c65943d52ba80db049a3d754c40a874",
+    },
+  },
   formatDetection: {
     email: false,
     telephone: false,
