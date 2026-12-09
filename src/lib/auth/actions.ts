@@ -92,9 +92,25 @@ export async function signUp(formData: FormData) {
     return { error: "가입 시도가 너무 많아요. 잠시 후 다시 시도해 주세요." };
   }
 
+  const h = await headers();
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const origin = `${proto}://${host}`;
+
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: `${origin}/auth/callback` },
+  });
   if (error) return { error: translateAuthError(error.message) };
+
+  // 이메일 확인이 켜져 있으면 session이 null로 반환됨 → 메일 확인 안내
+  // identities가 빈 배열이면 "이미 가입된 이메일" 케이스(Supabase는 열거 방지로 error를 안 줌)
+  // 두 케이스 모두 같은 pending 응답으로 처리해 이메일 존재 여부 누출을 막음
+  if (!data.session) {
+    return { pending: true as const, email };
+  }
 
   redirect("/me");
 }

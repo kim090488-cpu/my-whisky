@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, MailCheck } from "lucide-react";
 import { signUp } from "@/lib/auth/actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,7 +9,25 @@ import { Button } from "@/components/ui/button";
 
 export function SignupForm() {
   const [error, setError] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  if (sentTo) {
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-md border border-border bg-card/40 p-6 text-center">
+        <MailCheck className="size-8 text-primary" />
+        <h2 className="font-serif text-lg">확인 메일을 보냈어요</h2>
+        <p className="text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">{sentTo}</span>로 보낸 메일의
+          <br />
+          인증 링크를 눌러주세요.
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          메일이 안 보이면 스팸함도 확인해주세요.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <form
@@ -18,6 +36,7 @@ export function SignupForm() {
         startTransition(async () => {
           const res = await signUp(fd);
           if (res?.error) setError(res.error);
+          else if (res?.pending) setSentTo(res.email);
         });
       }}
       className="space-y-5"

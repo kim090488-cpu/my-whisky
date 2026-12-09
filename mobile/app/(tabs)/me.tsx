@@ -35,6 +35,7 @@ function LoggedOut() {
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const [oauthPending, setOauthPending] = useState<OAuthProvider | "apple" | null>(null);
   const [appleAvailable, setAppleAvailable] = useState(false);
 
@@ -46,6 +47,7 @@ function LoggedOut() {
 
   async function submit() {
     setError(null);
+    setInfo(null);
     if (!email || !password) {
       setError("이메일과 비밀번호를 입력해주세요.");
       return;
@@ -60,8 +62,15 @@ function LoggedOut() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       } else {
-        const { error } = await supabase.auth.signUp({ email, password });
+        const { data, error } = await supabase.auth.signUp({ email, password });
         if (error) throw error;
+        // 이메일 확인이 켜져 있으면 session이 null로 반환됨 → 메일 확인 안내 후 로그인 모드로 전환
+        // identities가 빈 배열이면 "이미 가입된 이메일" 케이스 — 유저 열거 방지로 같은 메시지
+        if (!data.session) {
+          setInfo(`${email}로 확인 메일을 보냈어요. 메일함에서 링크를 눌러 인증한 뒤 로그인해주세요.`);
+          setMode("login");
+          setPassword("");
+        }
       }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "오류가 발생했어요.");
@@ -180,6 +189,7 @@ function LoggedOut() {
         />
 
         {error && <Text style={styles.error}>{error}</Text>}
+        {info && <Text style={styles.info}>{info}</Text>}
 
         <Pressable
           onPress={submit}
@@ -195,7 +205,7 @@ function LoggedOut() {
           </Text>
         </Pressable>
 
-        <Pressable onPress={() => { setMode(mode === "login" ? "signup" : "login"); setError(null); }}>
+        <Pressable onPress={() => { setMode(mode === "login" ? "signup" : "login"); setError(null); setInfo(null); }}>
           <Text style={styles.toggleText}>
             {mode === "login" ? "계정이 없으신가요? 가입" : "이미 계정이 있나요? 로그인"}
           </Text>
@@ -564,6 +574,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   error: { color: "#fca5a5", fontSize: 13 },
+  info: { color: "#fbbf24", fontSize: 13, lineHeight: 18 },
   primaryButton: {
     backgroundColor: "#fbbf24",
     paddingVertical: 13,
