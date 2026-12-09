@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Fraunces } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { TopNav } from "@/components/top-nav";
 import { SiteFooter } from "@/components/site-footer";
+import { AgeNotice } from "@/components/age-notice";
 import { cn } from "@/lib/utils";
 
 const geist = Geist({
@@ -21,23 +23,25 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   metadataBase: new URL("https://dswhiskey.com"),
   title: {
-    default: "my-whisky · 위스키 커뮤니티",
-    template: "%s · my-whisky",
+    default: "ds.whiskey · 위스키 커뮤니티",
+    template: "%s · ds.whiskey",
   },
   description: "위스키 커뮤니티 — 보틀링 카탈로그, 테이스팅 노트, 컬렉션, 랭킹, AI 큐레이터",
-  applicationName: "my-whisky",
+  applicationName: "ds.whiskey",
   keywords: ["위스키", "whisky", "테이스팅 노트", "위스키 컬렉션", "싱글 몰트", "증류소"],
   openGraph: {
     type: "website",
     locale: "ko_KR",
-    siteName: "my-whisky",
-    title: "my-whisky · 위스키 커뮤니티",
+    siteName: "ds.whiskey",
+    title: "ds.whiskey · 위스키 커뮤니티",
     description: "보틀링 카탈로그와 테이스팅 노트, 취향 기반 AI 큐레이터",
+    images: ["/opengraph-image"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "my-whisky · 위스키 커뮤니티",
+    title: "ds.whiskey · 위스키 커뮤니티",
     description: "보틀링 카탈로그와 테이스팅 노트, 취향 기반 AI 큐레이터",
+    images: ["/opengraph-image"],
   },
   robots: {
     index: true,
@@ -54,9 +58,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko" className={cn("font-sans", geist.variable, fraunces.variable)}>
       <body className="flex min-h-screen flex-col">
+        <AgeNotice />
         <TopNav />
         <div className="flex-1">{children}</div>
         <SiteFooter />
+        <Analytics />
       </body>
     </html>
   );

@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "개인정보 처리방침",
-  description: "my-whisky 서비스의 개인정보 수집·이용·보관·파기 방침",
+  description: "ds.whiskey 서비스의 개인정보 수집·이용·보관·파기 방침",
 };
 
-const LAST_UPDATED = "2026-08-07";
+const LAST_UPDATED = "2026-12-09";
 const CONTACT_EMAIL = "kim090488@gmail.com";
 
 export default function PrivacyPolicy() {
@@ -18,7 +18,7 @@ export default function PrivacyPolicy() {
 
       <div className="space-y-8 text-sm leading-7 text-foreground/90 sm:text-[15px]">
         <p>
-          my-whisky(이하 &ldquo;서비스&rdquo;)는 이용자의 개인정보를 소중히 다루며, 대한민국 개인정보 보호법을 준수합니다.
+          ds.whiskey(이하 &ldquo;서비스&rdquo;)는 이용자의 개인정보를 소중히 다루며, 대한민국 개인정보 보호법을 준수합니다.
           본 방침은 서비스가 수집하는 정보의 종류·이용 목적·보관·제3자 제공·이용자 권리를 안내합니다.
         </p>
 
@@ -62,10 +62,11 @@ export default function PrivacyPolicy() {
               <tbody className="divide-y divide-border/60">
                 <Row who="Supabase Inc." what="계정 인증·DB·파일 저장·백엔드 API" data="위 1항 전체" />
                 <Row who="Anthropic PBC" what="AI 큐레이터 응답 생성 (Claude API)" data="사용자 질의문, 취향 프로필 요약 (익명 처리된 통계값)" />
+                <Row who="Resend Inc." what="트랜잭션 이메일 발송 (가입 인증·비밀번호 재설정 등)" data="수신 이메일 주소, 메일 본문" />
                 <Row who="Google Firebase" what="Android 푸시 알림 전송" data="푸시 토큰, 알림 페이로드" />
                 <Row who="Expo (Expo Push Service)" what="푸시 알림 라우팅" data="Expo 푸시 토큰" />
-                <Row who="Vercel Inc." what="웹 서비스 호스팅·CDN" data="접속 IP·User-Agent(웹 서버 로그 표준)" />
-                <Row who="Google LLC · Kakao Corp." what="OAuth 로그인 공급자" data="이메일, 공개 프로필" />
+                <Row who="Vercel Inc." what="웹 서비스 호스팅·CDN·사용 통계" data="접속 IP·User-Agent(웹 서버 로그 표준), 익명 페이지뷰 통계" />
+                <Row who="Google LLC · Kakao Corp. · Apple Inc." what="OAuth 로그인 공급자" data="이메일, 공개 프로필" />
               </tbody>
             </table>
           </div>

@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "이용약관",
-  description: "my-whisky 서비스 이용약관",
+  description: "ds.whiskey 서비스 이용약관",
 };
 
-const EFFECTIVE_DATE = "2026-08-07";
+const EFFECTIVE_DATE = "2026-12-09";
 const CONTACT_EMAIL = "kim090488@gmail.com";
 
 export default function Terms() {
@@ -19,7 +19,7 @@ export default function Terms() {
       <div className="space-y-8 text-sm leading-7 text-foreground/90 sm:text-[15px]">
         <Section title="제1조 (목적)">
           <p>
-            본 약관은 my-whisky(이하 &ldquo;서비스&rdquo;)가 제공하는 위스키 커뮤니티 및 관련 부가 서비스의 이용과 관련하여
+            본 약관은 ds.whiskey(이하 &ldquo;서비스&rdquo;)가 제공하는 위스키 커뮤니티 및 관련 부가 서비스의 이용과 관련하여
             서비스와 이용자 간의 권리·의무·책임사항을 규정함을 목적으로 합니다.
           </p>
         </Section>
@@ -27,7 +27,7 @@ export default function Terms() {
         <Section title="제2조 (정의)">
           <List
             items={[
-              <><b>&ldquo;서비스&rdquo;</b>란 my-whisky 웹사이트 및 모바일 애플리케이션을 통해 제공되는 모든 기능(테이스팅 노트 기록, 컬렉션 관리, 커뮤니티, AI 큐레이터, 위스키 카탈로그 기여 등)을 말합니다.</>,
+              <><b>&ldquo;서비스&rdquo;</b>란 ds.whiskey 웹사이트 및 모바일 애플리케이션을 통해 제공되는 모든 기능(테이스팅 노트 기록, 컬렉션 관리, 커뮤니티, AI 큐레이터, 위스키 카탈로그 기여 등)을 말합니다.</>,
               <><b>&ldquo;이용자&rdquo;</b>란 본 약관에 동의하고 서비스를 이용하는 회원을 말합니다.</>,
               <><b>&ldquo;콘텐츠&rdquo;</b>란 이용자가 서비스에 게시·업로드하는 테이스팅 노트, 사진, 댓글, 커뮤니티 게시글, 카탈로그 편집 등을 말합니다.</>,
             ]}

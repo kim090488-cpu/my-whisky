@@ -41,6 +41,9 @@ export function SiteFooter() {
             <InstagramIcon className="size-3.5 transition-colors group-hover:text-amber-300" />
             <span>@ds.whiskey</span>
           </a>
+          <Link href="/about" className="hover:text-foreground">소개</Link>
+          <Link href="/help" className="hover:text-foreground">도움말</Link>
+          <Link href="/changelog" className="hover:text-foreground">업데이트</Link>
           <Link href="/privacy" className="hover:text-foreground">개인정보 처리방침</Link>
           <Link href="/terms" className="hover:text-foreground">이용약관</Link>
           <a href="mailto:kim090488@gmail.com" className="hover:text-foreground">문의</a>

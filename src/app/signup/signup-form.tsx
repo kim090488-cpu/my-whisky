@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { AlertCircle, MailCheck } from "lucide-react";
 import { signUp } from "@/lib/auth/actions";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 export function SignupForm() {
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
   const [pending, startTransition] = useTransition();
 
   if (sentTo) {
@@ -70,6 +72,21 @@ export function SignupForm() {
         </p>
       </div>
 
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-border bg-card/30 p-3 text-xs leading-5 text-muted-foreground transition-colors hover:border-foreground/30">
+        <input
+          type="checkbox"
+          required
+          checked={consent}
+          onChange={(e) => setConsent(e.target.checked)}
+          className="mt-0.5 size-4 accent-amber-400"
+        />
+        <span>
+          저는 <strong className="text-foreground">만 19세 이상</strong>이며,{" "}
+          <Link href="/terms" target="_blank" className="text-primary underline underline-offset-2">이용약관</Link>과{" "}
+          <Link href="/privacy" target="_blank" className="text-primary underline underline-offset-2">개인정보 처리방침</Link>에 동의합니다.
+        </span>
+      </label>
+
       {error && (
         <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
@@ -79,7 +96,7 @@ export function SignupForm() {
 
       <Button
         type="submit"
-        disabled={pending}
+        disabled={pending || !consent}
         size="lg"
         className="w-full h-11"
       >
