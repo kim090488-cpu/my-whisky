@@ -121,6 +121,61 @@ export async function signOut() {
   redirect("/");
 }
 
+export async function requestPasswordReset(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!email) return { error: "이메일을 입력해주세요." };
+
+  const ip = await clientFingerprint();
+  // 비번 재설정: 분당 3회, 시간당 10회
+  const ipMin = rateLimit(`reset:ip:${ip}:1m`, { max: 3, windowMs: 60_000 });
+  const ipHour = rateLimit(`reset:ip:${ip}:1h`, { max: 10, windowMs: 60 * 60_000 });
+  const emailHour = rateLimit(`reset:email:${email}:1h`, { max: 5, windowMs: 60 * 60_000 });
+  if (!ipMin.ok || !ipHour.ok || !emailHour.ok) {
+    return { error: "요청이 너무 많아요. 잠시 후 다시 시도해 주세요." };
+  }
+
+  const supabase = await createClient();
+  // 템플릿이 TokenHash 방식이라 redirectTo는 사용되지 않지만 fallback으로 전달
+  const h = await headers();
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const origin = `${proto}://${host}`;
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/confirm?next=/me/settings/password`,
+  });
+  // 가입 여부 enumeration 방지: 항상 pending 성공 반환
+  if (error && !/user not found|not found/i.test(error.message)) {
+    return { error: translateAuthError(error.message) };
+  }
+  return { pending: true as const, email };
+}
+
+export async function changePassword(formData: FormData) {
+  const password = String(formData.get("password") ?? "");
+  const password2 = String(formData.get("password_confirm") ?? "");
+  if (!password || !password2) return { error: "새 비밀번호를 두 번 입력해주세요." };
+  if (password !== password2) return { error: "두 비밀번호가 일치하지 않아요." };
+
+  const weakness = passwordTooWeak(password);
+  if (weakness) return { error: weakness };
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "세션이 만료됐어요. 다시 로그인해주세요." };
+
+  const ip = await clientFingerprint();
+  // 변경: 분당 3회, 시간당 10회
+  const ipMin = rateLimit(`pwchange:ip:${ip}:1m`, { max: 3, windowMs: 60_000 });
+  const userHour = rateLimit(`pwchange:user:${user.id}:1h`, { max: 10, windowMs: 60 * 60_000 });
+  if (!ipMin.ok || !userHour.ok) {
+    return { error: "요청이 너무 많아요. 잠시 후 다시 시도해 주세요." };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: translateAuthError(error.message) };
+  return { ok: true as const };
+}
+
 export async function signInWithProvider(provider: "google" | "kakao") {
   const h = await headers();
   const proto = h.get("x-forwarded-proto") ?? "https";

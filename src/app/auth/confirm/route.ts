@@ -32,5 +32,10 @@ export async function GET(request: Request) {
     );
   }
 
+  // recovery는 비밀번호 재설정 화면으로
+  if (typeParam === "recovery") {
+    return NextResponse.redirect(new URL("/me/settings/password?from=recovery", url.origin));
+  }
+
   return NextResponse.redirect(new URL(safeNext, url.origin));
 }

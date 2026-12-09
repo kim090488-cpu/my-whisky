@@ -205,6 +205,12 @@ function LoggedOut() {
           </Text>
         </Pressable>
 
+        {mode === "login" && (
+          <Pressable onPress={() => router.push("/auth/forgot-password" as never)}>
+            <Text style={styles.forgotText}>비밀번호를 잊으셨나요?</Text>
+          </Pressable>
+        )}
+
         <Pressable onPress={() => { setMode(mode === "login" ? "signup" : "login"); setError(null); setInfo(null); }}>
           <Text style={styles.toggleText}>
             {mode === "login" ? "계정이 없으신가요? 가입" : "이미 계정이 있나요? 로그인"}
@@ -429,6 +435,12 @@ function LoggedIn() {
           label="문의·건의"
           onPress={() => router.push("/settings/feedback" as never)}
         />
+        <MenuDivider />
+        <MenuItem
+          icon="key-outline"
+          label="비밀번호 변경"
+          onPress={() => router.push("/settings/password" as never)}
+        />
         {profile?.is_admin && (
           <>
             <MenuDivider />
@@ -585,6 +597,7 @@ const styles = StyleSheet.create({
   primaryButtonDisabled: { opacity: 0.5 },
   primaryButtonText: { color: "#0a0a0a", fontWeight: "600", fontSize: 15 },
   toggleText: { color: "#a3a3a3", textAlign: "center", marginTop: 16, fontSize: 13 },
+  forgotText: { color: "#a3a3a3", textAlign: "center", marginTop: 12, fontSize: 12, textDecorationLine: "underline" },
   oauthButton: {
     paddingVertical: 13,
     borderRadius: 8,

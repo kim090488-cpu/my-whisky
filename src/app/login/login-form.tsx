@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { AlertCircle } from "lucide-react";
 import { signInWithPassword } from "@/lib/auth/actions";
 import { Input } from "@/components/ui/input";
@@ -35,7 +36,15 @@ export function LoginForm() {
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="password">비밀번호</Label>
+        <div className="flex items-center justify-between">
+          <Label htmlFor="password">비밀번호</Label>
+          <Link
+            href="/auth/forgot-password"
+            className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+          >
+            비밀번호를 잊으셨나요?
+          </Link>
+        </div>
         <Input
           id="password"
           name="password"
