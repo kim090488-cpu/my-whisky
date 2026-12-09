@@ -48,6 +48,7 @@ export const metadata: Metadata = {
     follow: true,
   },
   verification: {
+    google: "UNkle7a4Yed_DDkUWPEZbsFLvyZhgJMBUN9JmpfGkrM",
     other: {
       "naver-site-verification": "64e830846c65943d52ba80db049a3d754c40a874",
     },
