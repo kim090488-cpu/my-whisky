@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight, Lock, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -45,6 +46,100 @@ export const dynamic = "force-dynamic";
 // React 19 form action은 void 반환 요구 — 서버 액션 캐스팅
 type FormAction = (fd: FormData) => Promise<void>;
 const hideTasting = _hideTasting as unknown as FormAction;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Params;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+
+  const [bottlingRes, statsRes] = await Promise.all([
+    supabase
+      .from("bottlings")
+      .select(`
+        name, name_kr, age_years, abv, cask_type, bottler, bottler_name,
+        distillery:distilleries(name, name_kr)
+      `)
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("tastings")
+      .select("score", { count: "exact", head: false })
+      .eq("bottling_id", id)
+      .eq("visibility", "public"),
+  ]);
+
+  const b = bottlingRes.data;
+  if (!b) return { title: "보틀링을 찾을 수 없어요" };
+
+  const d = Array.isArray(b.distillery) ? b.distillery[0] : b.distillery;
+  const displayName = b.name_kr ?? b.name;
+  const distilleryName = d?.name_kr ?? d?.name ?? "";
+
+  const reviewCount = statsRes.count ?? 0;
+  const scores = (statsRes.data ?? [])
+    .map((r) => Number(r.score))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const avgScore = scores.length > 0
+    ? Math.round(scores.reduce((sum, s) => sum + s, 0) / scores.length)
+    : null;
+
+  // Title: "맥캘란 12년 셰리오크 · 테이스팅 노트 N개, 평점 N/100"
+  const titleParts: string[] = [displayName];
+  if (reviewCount > 0) {
+    titleParts.push(
+      avgScore !== null
+        ? `테이스팅 노트 ${reviewCount}개 · 평점 ${avgScore}/100`
+        : `테이스팅 노트 ${reviewCount}개`,
+    );
+  }
+  const title = titleParts.join(" · ");
+
+  // Description: 증류소 · 숙성 · ABV · 캐스크 · 리뷰 수 조합
+  const descParts: string[] = [];
+  if (distilleryName) descParts.push(`${distilleryName} ${displayName}`);
+  else descParts.push(displayName);
+
+  const specs: string[] = [];
+  if (b.age_years) specs.push(`${b.age_years}년`);
+  if (b.abv) specs.push(`ABV ${b.abv}%`);
+  if (b.cask_type) specs.push(CASK_LABEL[b.cask_type as keyof typeof CASK_LABEL] ?? b.cask_type);
+  if (specs.length > 0) descParts.push(specs.join(" · "));
+
+  if (reviewCount > 0) {
+    descParts.push(
+      avgScore !== null
+        ? `${reviewCount}명의 테이스팅 노트, 평균 ${avgScore}점`
+        : `${reviewCount}명의 테이스팅 노트`,
+    );
+  } else {
+    descParts.push("ds.whiskey에서 당신의 테이스팅 노트를 기록해보세요");
+  }
+
+  const description = descParts.join(" · ");
+  const canonicalUrl = `https://dswhiskey.com/whiskies/${id}`;
+
+  return {
+    title,
+    description,
+    alternates: { canonical: canonicalUrl },
+    openGraph: {
+      type: "article",
+      locale: "ko_KR",
+      siteName: "ds.whiskey",
+      title: `${displayName} | ds.whiskey`,
+      description,
+      url: canonicalUrl,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${displayName} | ds.whiskey`,
+      description,
+    },
+  };
+}
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<{

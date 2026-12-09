@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { COUNTRY_FLAG, COUNTRY_LABEL, CASK_LABEL, formatAge, formatAbv } from "@/lib/format";
@@ -7,6 +8,71 @@ import { AuctionStatsCard } from "./_auction-stats-card";
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ id: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+
+  const [distilleryRes, bottlingCountRes] = await Promise.all([
+    supabase
+      .from("distilleries")
+      .select("name, name_kr, country, region, founded_year, status")
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("bottlings")
+      .select("id", { count: "exact", head: true })
+      .eq("distillery_id", id),
+  ]);
+
+  const d = distilleryRes.data;
+  if (!d) return { title: "증류소를 찾을 수 없어요" };
+
+  const displayName = d.name_kr ?? d.name;
+  const countryLabel = COUNTRY_LABEL[d.country as keyof typeof COUNTRY_LABEL] ?? d.country;
+  const bottlingCount = bottlingCountRes.count ?? 0;
+
+  // Title: "맥캘란 Macallan · 스코틀랜드 스페이사이드 · 보틀링 N개"
+  const titleParts: string[] = [displayName];
+  if (d.name_kr && d.name_kr !== d.name) titleParts.push(d.name);
+  if (bottlingCount > 0) titleParts.push(`보틀링 ${bottlingCount}개`);
+  const title = titleParts.join(" · ");
+
+  // Description
+  const descParts: string[] = [];
+  const locationParts = [countryLabel, d.region].filter(Boolean);
+  if (locationParts.length > 0) descParts.push(`${displayName} 증류소 (${locationParts.join(" ")})`);
+  else descParts.push(`${displayName} 증류소`);
+
+  if (d.founded_year) descParts.push(`${d.founded_year}년 설립`);
+  if (d.status && d.status !== "active") {
+    descParts.push(d.status === "closed" ? "폐쇄" : d.status === "silent" ? "침묵" : d.status);
+  }
+  if (bottlingCount > 0) descParts.push(`${bottlingCount}개의 보틀링과 사용자 테이스팅 노트`);
+  else descParts.push("ds.whiskey에서 테이스팅 노트를 기록해보세요");
+
+  const description = descParts.join(" · ");
+  const canonicalUrl = `https://dswhiskey.com/distilleries/${id}`;
+
+  return {
+    title,
+    description,
+    alternates: { canonical: canonicalUrl },
+    openGraph: {
+      type: "article",
+      locale: "ko_KR",
+      siteName: "ds.whiskey",
+      title: `${displayName} | ds.whiskey`,
+      description,
+      url: canonicalUrl,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${displayName} | ds.whiskey`,
+      description,
+    },
+  };
+}
 
 export default async function DistilleryDetailPage({ params }: { params: Params }) {
   const { id } = await params;
