@@ -3,8 +3,20 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Constants from "expo-constants";
+import * as Sentry from "@sentry/react-native";
 import { SessionProvider } from "@/lib/auth-context";
 import { AppVersionGate } from "@/components/app-version-gate";
+
+const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN;
+
+if (SENTRY_DSN && !__DEV__) {
+  Sentry.init({
+    dsn: SENTRY_DSN,
+    tracesSampleRate: 0.1,
+    debug: false,
+    // native crash + JS error 자동 수집. session replay는 RN에선 기본 off.
+  });
+}
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const version = Constants.expoConfig?.version ?? "";
@@ -62,7 +74,7 @@ const errorStyles = StyleSheet.create({
   version: { marginTop: 24, fontSize: 11, color: "#525252", textAlign: "center" },
 });
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <SafeAreaProvider>
       <SessionProvider>
@@ -96,6 +108,8 @@ export default function RootLayout() {
           <Stack.Screen name="settings/profile-edit" options={{ title: "프로필 편집" }} />
           <Stack.Screen name="settings/feedback" options={{ title: "문의·건의" }} />
           <Stack.Screen name="settings/delete-account" options={{ title: "계정 삭제" }} />
+          <Stack.Screen name="settings/password" options={{ title: "비밀번호 변경" }} />
+          <Stack.Screen name="auth/forgot-password" options={{ title: "비밀번호 찾기" }} />
           <Stack.Screen name="admin" options={{ headerShown: false }} />
         </Stack>
         </AppVersionGate>
@@ -103,3 +117,5 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+export default SENTRY_DSN ? Sentry.wrap(RootLayout) : RootLayout;
