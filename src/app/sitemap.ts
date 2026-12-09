@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@/lib/supabase/server";
+import { listBlogPosts } from "@/lib/blog/posts";
 
 const BASE = "https://dswhiskey.com";
 
@@ -21,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/about`,           lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: `${BASE}/help`,            lastModified: now, changeFrequency: "monthly", priority: 0.4 },
     { url: `${BASE}/changelog`,       lastModified: now, changeFrequency: "weekly",  priority: 0.3 },
+    { url: `${BASE}/blog`,            lastModified: now, changeFrequency: "weekly",  priority: 0.6 },
     { url: `${BASE}/privacy`,         lastModified: now, changeFrequency: "yearly",  priority: 0.2 },
     { url: `${BASE}/terms`,           lastModified: now, changeFrequency: "yearly",  priority: 0.2 },
   ];
@@ -53,8 +55,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
     }));
 
-    return [...staticRoutes, ...bottlingRoutes, ...distilleryRoutes];
+    const blogRoutes: MetadataRoute.Sitemap = listBlogPosts().map((post) => ({
+      url: `${BASE}/blog/${post.slug}`,
+      lastModified: new Date(post.date),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    }));
+
+    return [...staticRoutes, ...bottlingRoutes, ...distilleryRoutes, ...blogRoutes];
   } catch {
-    return staticRoutes;
+    const blogRoutes: MetadataRoute.Sitemap = listBlogPosts().map((post) => ({
+      url: `${BASE}/blog/${post.slug}`,
+      lastModified: new Date(post.date),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    }));
+    return [...staticRoutes, ...blogRoutes];
   }
 }

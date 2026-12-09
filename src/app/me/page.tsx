@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { COLLECTION_LABEL } from "@/lib/format";
 import { Avatar } from "@/components/avatar";
+import { ReferralCard } from "@/components/me/referral-card";
 import { NotebookPen, Library, Pencil, Rss, Bell, Sparkles, Trash2, Mail, KeyRound } from "lucide-react";
 import type { CollectionStatus } from "@/types/database";
 import { loadTasteProfile } from "@/lib/tastings/taste-profile";
@@ -19,9 +20,14 @@ export default async function MePage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("username, display_name, bio, avatar_url, follower_count, following_count")
+    .select("username, display_name, bio, avatar_url, follower_count, following_count, referral_code")
     .eq("id", user.id)
     .maybeSingle();
+
+  const { count: referredCount } = await supabase
+    .from("profiles")
+    .select("id", { count: "exact", head: true })
+    .eq("referred_by", user.id);
 
   const { data: collection } = await supabase
     .from("collection_items")
@@ -137,6 +143,10 @@ export default async function MePage() {
           이번 달 회고
         </Link>
       </div>
+
+      {profile?.referral_code && (
+        <ReferralCard code={profile.referral_code} referredCount={referredCount ?? 0} />
+      )}
 
       <div className="mt-14 border-t border-border/60 pt-6">
         <Link

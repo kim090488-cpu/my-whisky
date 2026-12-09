@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
 
-const PUBLIC_PATHS = ["/", "/login", "/signup", "/api", "/auth", "/whiskies", "/distilleries", "/tastings", "/ranking", "/picks", "/posts", "/profile", "/community", "/privacy", "/terms", "/about", "/help", "/changelog", "/account/delete", "/.well-known", "/sitemap.xml", "/robots.txt", "/opengraph-image", "/monitoring", "/naver5d0e115dc9cd7375c509d1c4290f2e7a.html"];
+const PUBLIC_PATHS = ["/", "/login", "/signup", "/api", "/auth", "/whiskies", "/distilleries", "/tastings", "/ranking", "/picks", "/posts", "/profile", "/community", "/privacy", "/terms", "/about", "/help", "/changelog", "/blog", "/account/delete", "/.well-known", "/sitemap.xml", "/robots.txt", "/opengraph-image", "/monitoring", "/naver5d0e115dc9cd7375c509d1c4290f2e7a.html"];
 
 const isDev = process.env.NODE_ENV !== "production";
 

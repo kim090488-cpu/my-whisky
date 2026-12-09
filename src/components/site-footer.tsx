@@ -42,6 +42,7 @@ export function SiteFooter() {
             <span>@ds.whiskey</span>
           </a>
           <Link href="/about" className="hover:text-foreground">소개</Link>
+          <Link href="/blog" className="hover:text-foreground">블로그</Link>
           <Link href="/help" className="hover:text-foreground">도움말</Link>
           <Link href="/changelog" className="hover:text-foreground">업데이트</Link>
           <Link href="/privacy" className="hover:text-foreground">개인정보 처리방침</Link>

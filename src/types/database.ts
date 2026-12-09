@@ -47,6 +47,8 @@ export interface Database {
           suspended_until: string | null;
           suspension_reason: string | null;
           last_seen_at: string | null;
+          referral_code: string | null;
+          referred_by: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -59,6 +61,8 @@ export interface Database {
           notify_like?: boolean;
           notify_comment?: boolean;
           notify_follow?: boolean;
+          referral_code?: string | null;
+          referred_by?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["profiles"]["Insert"]> & {
           suspended_at?: string | null;

@@ -81,6 +81,7 @@ export async function signInWithPassword(formData: FormData) {
 export async function signUp(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
+  const refCode = String(formData.get("ref") ?? "").trim().toUpperCase().slice(0, 6);
   if (!email || !password) return { error: "이메일/비밀번호를 입력해주세요." };
 
   const weakness = passwordTooWeak(password);
@@ -99,11 +100,17 @@ export async function signUp(formData: FormData) {
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const origin = `${proto}://${host}`;
 
+  // 유효 ref 코드는 알파벳+숫자 6자리 (DB alphabet과 매칭)
+  const validRef = /^[A-HJ-NP-Z2-9]{6}$/.test(refCode) ? refCode : null;
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${origin}/auth/callback` },
+    options: {
+      emailRedirectTo: `${origin}/auth/callback`,
+      ...(validRef && { data: { referral_code: validRef } }),
+    },
   });
   if (error) return { error: translateAuthError(error.message) };
 

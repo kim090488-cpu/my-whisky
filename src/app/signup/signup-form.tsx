@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
-export function SignupForm() {
+export function SignupForm({ referralCode }: { referralCode?: string | null }) {
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
@@ -43,6 +43,7 @@ export function SignupForm() {
       }}
       className="space-y-5"
     >
+      {referralCode && <input type="hidden" name="ref" value={referralCode} />}
       <div className="space-y-2">
         <Label htmlFor="email">이메일</Label>
         <Input
