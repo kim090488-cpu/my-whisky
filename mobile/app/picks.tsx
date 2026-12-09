@@ -28,7 +28,7 @@ const MIN_VALUE = 3;
 const LIMIT = 8;
 
 const SELECT =
-  "id, name, name_kr, age_years, abv, distillery_name, distillery_name_kr, country, region, avg_score, tasting_count, avg_value_for_money, buy_again_pct";
+  "id, name, name_kr, age_years, abv, distillery_name, distillery_name_kr, country, region, avg_score, tasting_count, avg_value_for_money, buy_again_pct, beginner_count, intermediate_count, expert_count, gift_count";
 
 export default function PicksScreen() {
   const [rebuy, setRebuy] = useState<Bottle[]>([]);
@@ -50,14 +50,14 @@ export default function PicksScreen() {
           .limit(LIMIT),
         supabase
           .from("bottling_card_stats")
-          .select(SELECT + ", beginner_count")
+          .select(SELECT)
           .gte("beginner_count", 1)
           .order("beginner_count", { ascending: false })
           .order("avg_score", { ascending: false, nullsFirst: false })
           .limit(LIMIT),
         supabase
           .from("bottling_card_stats")
-          .select(SELECT + ", gift_count")
+          .select(SELECT)
           .gte("gift_count", 1)
           .order("gift_count", { ascending: false })
           .order("avg_score", { ascending: false, nullsFirst: false })

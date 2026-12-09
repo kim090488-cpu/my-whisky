@@ -278,12 +278,17 @@ function FeedCard({ item, postPhotoSigned, onUpdate }: {
       like_count: prev.liked ? Math.max(0, prev.count - 1) : prev.count + 1,
     }));
     setLikePending(true);
-    const table = item.kind === "post" ? "post_likes" : "tasting_likes";
-    const idCol = item.kind === "post" ? "post_id" : "tasting_id";
-    const op = prev.liked
-      ? supabase.from(table).delete().eq("user_id", session.user.id).eq(idCol, item.id)
-      : supabase.from(table).insert({ user_id: session.user.id, [idCol]: item.id });
-    const { error } = await op;
+    // 분기 — 폴리모픽 insert는 TS가 union 판단 어려움. 명시적으로 두 갈래.
+    const { error } = await (async () => {
+      if (item.kind === "post") {
+        return prev.liked
+          ? await supabase.from("post_likes").delete().eq("user_id", session.user.id).eq("post_id", item.id)
+          : await supabase.from("post_likes").insert({ user_id: session.user.id, post_id: item.id });
+      }
+      return prev.liked
+        ? await supabase.from("tasting_likes").delete().eq("user_id", session.user.id).eq("tasting_id", item.id)
+        : await supabase.from("tasting_likes").insert({ user_id: session.user.id, tasting_id: item.id });
+    })();
     if (error) {
       onUpdate((it) => ({ ...it, liked: prev.liked, like_count: prev.count }));
     }

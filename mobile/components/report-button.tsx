@@ -62,6 +62,11 @@ export function ReportButton({
       setPending(false);
       return;
     }
+    if (!currentUserId) {
+      setMsg({ kind: "err", text: "로그인이 필요해요." });
+      setPending(false);
+      return;
+    }
 
     const { error } = await supabase.from("reports").insert({
       reporter_id: currentUserId,

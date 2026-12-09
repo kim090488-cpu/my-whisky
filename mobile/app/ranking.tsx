@@ -96,7 +96,7 @@ export default function RankingScreen() {
 
   useEffect(() => {
     (async () => {
-      const segmentCols = "id, name, name_kr, age_years, abv, distillery_name, distillery_name_kr, country, region, avg_score, tasting_count";
+      const segmentCols = "id, name, name_kr, age_years, abv, distillery_name, distillery_name_kr, country, region, avg_score, tasting_count, avg_value_for_money";
       const [
         trRes, rvRes, popRes, dRes,
         sherryRes, bourbonRes, highAgeRes, valueRes,
@@ -158,7 +158,7 @@ export default function RankingScreen() {
           .limit(SEGMENT_LIMIT),
         supabase
           .from("bottling_card_stats")
-          .select(segmentCols + ", avg_value_for_money")
+          .select(segmentCols)
           .gte("avg_value_for_money", VALUE_MIN)
           .gte("tasting_count", SEGMENT_MIN_NOTES)
           .order("avg_value_for_money", { ascending: false, nullsFirst: false })

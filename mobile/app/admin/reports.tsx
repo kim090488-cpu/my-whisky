@@ -60,7 +60,7 @@ type Reporter = { username: string; display_name: string | null };
 type TastingPreview = { id: string; notes: string | null; score: number | null; user_id: string };
 type CommentPreview = { id: string; body: string; tasting_id: string; user_id: string };
 type UserPreview = { id: string; username: string; display_name: string | null };
-type BottlingPreview = { id: string; name_kr: string | null; name_en: string | null };
+type BottlingPreview = { id: string; name_kr: string | null; name: string | null };
 
 const PER_PAGE = 50;
 
@@ -129,7 +129,7 @@ export default function AdminReportsScreen() {
         ? supabase.from("profiles").select("id, username, display_name").in("id", userIds)
         : Promise.resolve({ data: [] as UserPreview[] }),
       bottlingIds.length
-        ? supabase.from("bottlings").select("id, name_kr, name_en").in("id", bottlingIds)
+        ? supabase.from("bottlings").select("id, name_kr, name").in("id", bottlingIds)
         : Promise.resolve({ data: [] as BottlingPreview[] }),
     ]);
 
@@ -438,7 +438,7 @@ function ReportCard({
             <Text style={styles.targetLabel}>
               보틀링 ·{" "}
               <Text style={styles.link} onPress={() => onNavigateBottling(bottling.id)}>
-                {bottling.name_kr ?? bottling.name_en ?? "(이름 없음)"} ↗
+                {bottling.name_kr ?? bottling.name ?? "(이름 없음)"} ↗
               </Text>
             </Text>
           ) : (
