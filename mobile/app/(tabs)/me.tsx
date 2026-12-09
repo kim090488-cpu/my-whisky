@@ -30,6 +30,7 @@ export default function MeScreen() {
 
 // ───────────────────────── 비로그인: 로그인/가입 폼 ─────────────────────────
 function LoggedOut() {
+  const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

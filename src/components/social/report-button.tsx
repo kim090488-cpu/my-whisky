@@ -128,7 +128,7 @@ export function ReportButton({
               <button
                 type="submit"
                 disabled={pending}
-                className="rounded-md bg-red-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-400 disabled:opacity-50"
+                className="rounded-md bg-rose-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-400 disabled:opacity-50"
               >
                 {pending ? "전송 중…" : "신고"}
               </button>

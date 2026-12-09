@@ -45,7 +45,7 @@ export function FollowButton({ followeeId, initialFollowing, currentUserId, logi
       className={
         "rounded-md px-4 py-1.5 text-xs font-medium transition " +
         (following
-          ? "border border-neutral-700 text-neutral-300 hover:border-red-500 hover:text-red-300"
+          ? "border border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"
           : "bg-amber-400 text-neutral-950 hover:bg-amber-300")
       }
     >

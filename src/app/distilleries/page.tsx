@@ -38,8 +38,22 @@ export default async function DistilleriesPage() {
       </div>
 
       {error && (
-        <div className="rounded-md border border-red-900 bg-red-950/40 p-4 text-sm text-red-200">
-          {error.message}
+        <div className="rounded-md border border-rose-500/30 bg-rose-500/5 p-4 text-sm text-rose-300">
+          증류소 목록을 불러오지 못했어요. 잠시 후 다시 시도해주세요.
+        </div>
+      )}
+
+      {!error && grouped.size === 0 && (
+        <div className="rounded-xl border border-border bg-card/40 p-10 text-center">
+          <p className="text-sm text-muted-foreground">
+            아직 등록된 증류소가 없어요.
+          </p>
+          <Link
+            href="/contribute/distillery/new"
+            className="mt-3 inline-block text-sm text-amber-300 hover:underline"
+          >
+            첫 증류소 등록하기 →
+          </Link>
         </div>
       )}
 

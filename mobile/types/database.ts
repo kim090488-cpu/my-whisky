@@ -17,6 +17,7 @@ export type PriceSource = "retail" | "auction" | "secondhand" | "duty_free";
 export type ReportTarget = "tasting" | "comment" | "user" | "bottling";
 export type ReportReason = "spam" | "abuse" | "false_info" | "copyright" | "other";
 export type ReportStatus = "open" | "in_progress" | "resolved" | "dismissed";
+export type FeedbackStatus = "open" | "in_progress" | "resolved";
 export type AdminActionType =
   | "hide_tasting" | "unhide_tasting"
   | "hide_comment" | "unhide_comment"
