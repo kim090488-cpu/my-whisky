@@ -58,6 +58,40 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko" className={cn("font-sans", geist.variable, fraunces.variable)}>
       <body className="flex min-h-screen flex-col">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "ds.whiskey",
+              alternateName: "ds.whiskey · 위스키 커뮤니티",
+              url: "https://dswhiskey.com",
+              inLanguage: "ko-KR",
+              potentialAction: {
+                "@type": "SearchAction",
+                target: {
+                  "@type": "EntryPoint",
+                  urlTemplate: "https://dswhiskey.com/whiskies?q={search_term_string}",
+                },
+                "query-input": "required name=search_term_string",
+              },
+            }),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              name: "ds.whiskey",
+              url: "https://dswhiskey.com",
+              logo: "https://dswhiskey.com/opengraph-image",
+              sameAs: ["https://instagram.com/ds.whiskey"],
+            }),
+          }}
+        />
         <AgeNotice />
         <TopNav />
         <div className="flex-1">{children}</div>

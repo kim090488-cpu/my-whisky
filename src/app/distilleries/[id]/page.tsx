@@ -104,8 +104,46 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
   const bottlings = bottlingsRes.data;
   const auctionStats = auctionRes.data ?? [];
 
+  // ─── schema.org JSON-LD ───
+  const distilleryDisplayName = d.name_kr ?? d.name;
+  const countryLabelForLd = COUNTRY_LABEL[d.country as keyof typeof COUNTRY_LABEL] ?? d.country;
+
+  const organizationLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: d.name,
+    ...(d.name_kr && d.name_kr !== d.name && { alternateName: d.name_kr }),
+    url: `https://dswhiskey.com/distilleries/${id}`,
+    ...(d.founded_year && { foundingDate: String(d.founded_year) }),
+    ...(d.country && {
+      address: {
+        "@type": "PostalAddress",
+        addressCountry: countryLabelForLd,
+        ...(d.region && { addressRegion: d.region }),
+      },
+    }),
+  };
+
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "홈", item: "https://dswhiskey.com/" },
+      { "@type": "ListItem", position: 2, name: "증류소", item: "https://dswhiskey.com/distilleries" },
+      { "@type": "ListItem", position: 3, name: distilleryDisplayName },
+    ],
+  };
+
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+      />
       <Link href="/distilleries" className="text-sm text-neutral-500 hover:text-neutral-300">
         ← 증류소 목록
       </Link>

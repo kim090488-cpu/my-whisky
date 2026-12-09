@@ -11,7 +11,7 @@ import {
 import { AddCollectionForm } from "./_add-collection";
 import { BottlingGallery } from "@/components/bottle/bottling-gallery";
 import { BottlingImageUploader } from "@/components/upload/image-uploader";
-import { tastingPhotoUrl } from "@/lib/uploads/storage";
+import { tastingPhotoUrl, bottlingImageUrl } from "@/lib/uploads/storage";
 import { LikeButton } from "@/components/social/like-button";
 import { CommentsThread } from "@/components/social/comments-thread";
 import { ReportButton } from "@/components/social/report-button";
@@ -410,8 +410,60 @@ export default async function BottlingDetailPage({
     bottlingFansPromise,
   ]);
 
+  // ─── schema.org JSON-LD (Rich Result for Google) ───
+  const displayNameForLd = b.name_kr ?? b.name;
+  const distilleryNameForLd = d?.name_kr ?? d?.name ?? "";
+  const firstImageUrl = images && images.length > 0
+    ? bottlingImageUrl(images[0].storage_path)
+    : null;
+
+  const productLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: displayNameForLd,
+    description: [
+      distilleryNameForLd && `${distilleryNameForLd} ${displayNameForLd}`,
+      b.age_years && `${b.age_years}년`,
+      b.abv && `ABV ${b.abv}%`,
+      b.cask_type && (CASK_LABEL[b.cask_type as keyof typeof CASK_LABEL] ?? b.cask_type),
+    ].filter(Boolean).join(" · "),
+    category: "Whiskey",
+    url: `https://dswhiskey.com/whiskies/${id}`,
+    ...(firstImageUrl && { image: firstImageUrl }),
+    ...(distilleryNameForLd && {
+      brand: { "@type": "Brand", name: distilleryNameForLd },
+    }),
+    ...(totalReviews > 0 && avgScore != null && {
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: avgScore,
+        bestRating: 100,
+        worstRating: 0,
+        reviewCount: totalReviews,
+      },
+    }),
+  };
+
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "홈", item: "https://dswhiskey.com/" },
+      { "@type": "ListItem", position: 2, name: "위스키 카탈로그", item: "https://dswhiskey.com/whiskies" },
+      { "@type": "ListItem", position: 3, name: displayNameForLd },
+    ],
+  };
+
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:py-14">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+      />
       <Link
         href="/whiskies"
         className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
