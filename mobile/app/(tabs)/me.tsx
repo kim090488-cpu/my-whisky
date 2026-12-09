@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   View, Text, TextInput, Pressable, StyleSheet, Image,
-  ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform,
+  ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Linking,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { Ionicons } from "@expo/vector-icons";
@@ -442,6 +442,13 @@ function LoggedIn() {
           label="비밀번호 변경"
           onPress={() => router.push("/settings/password" as never)}
         />
+        <MenuDivider />
+        <MenuItem
+          icon="logo-instagram"
+          label="공식 인스타그램"
+          onPress={() => Linking.openURL("https://instagram.com/ds.whiskey")}
+          accent
+        />
         {profile?.is_admin && (
           <>
             <MenuDivider />
@@ -521,20 +528,21 @@ function LoggedIn() {
 }
 
 function MenuItem({
-  icon, label, onPress,
+  icon, label, onPress, accent,
 }: {
   icon: React.ComponentProps<typeof Ionicons>["name"];
   label: string;
   onPress: () => void;
+  accent?: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [styles.menuItem, pressed && { backgroundColor: "#1f1f1f" }]}
     >
-      <Ionicons name={icon} size={18} color="#a3a3a3" />
-      <Text style={styles.menuLabel}>{label}</Text>
-      <Ionicons name="chevron-forward" size={16} color="#525252" />
+      <Ionicons name={icon} size={18} color={accent ? "#fbbf24" : "#a3a3a3"} />
+      <Text style={[styles.menuLabel, accent && { color: "#fafafa" }]}>{label}</Text>
+      <Ionicons name={accent ? "open-outline" : "chevron-forward"} size={16} color="#525252" />
     </Pressable>
   );
 }
