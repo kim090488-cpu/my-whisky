@@ -34,6 +34,8 @@ export default async function Image() {
         </div>
         <div
           style={{
+            display: "flex",
+            flexDirection: "column",
             fontSize: 72,
             fontWeight: 700,
             lineHeight: 1.1,
@@ -42,9 +44,8 @@ export default async function Image() {
             maxWidth: 900,
           }}
         >
-          위스키 기록,
-          <br />
-          취향으로 이어지다.
+          <span>위스키 기록,</span>
+          <span>취향으로 이어지다.</span>
         </div>
         <div
           style={{
