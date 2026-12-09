@@ -10,6 +10,7 @@ import {
 import { LikeButton } from "@/components/social/like-button";
 import { CommentsThread } from "@/components/social/comments-thread";
 import { ReportButton } from "@/components/social/report-button";
+import { ShareButton } from "@/components/share-button";
 import { FlavorRadar } from "@/components/social/flavor-radar";
 import { bottlingImageUrl, tastingPhotoUrl } from "@/lib/uploads/storage";
 import { PhotoGallery } from "@/components/tastings/photo-gallery";
@@ -236,6 +237,16 @@ export default async function TastingDetailPage({ params }: { params: Params }) 
               수정
             </Link>
           )}
+          <ShareButton
+            title={b ? `${b.name_kr ?? b.name} 테이스팅 노트 | ds.whiskey` : "테이스팅 노트 | ds.whiskey"}
+            text={
+              b
+                ? `${authorName}의 ${b.name_kr ?? b.name} 테이스팅 노트${t.score ? ` (${t.score}점)` : ""}`
+                : `${authorName}의 테이스팅 노트`
+            }
+            url={`/tastings/${t.id}`}
+            className="text-xs text-muted-foreground transition-colors hover:text-foreground inline-flex items-center gap-1"
+          />
           <ReportButton
             targetTable="tasting"
             targetId={t.id}

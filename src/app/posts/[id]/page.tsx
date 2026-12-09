@@ -9,6 +9,7 @@ import { PhotoGallery } from "@/components/tastings/photo-gallery";
 import { TagChips } from "@/components/tag-input";
 import { COUNTRY_FLAG } from "@/lib/format";
 import { PostLikeButton, PostCommentForm, DeleteCommentButton } from "./_post-interactions";
+import { ShareButton } from "@/components/share-button";
 import type { WhiskyCountry } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -210,6 +211,13 @@ export default async function PostDetailPage({ params }: { params: Params }) {
         <span className="ml-2 text-sm text-muted-foreground">
           💬 <span className="tabular-nums">{post.comment_count}</span>
         </span>
+        <div className="ml-auto">
+          <ShareButton
+            title={`${authorName}의 모먼트 | ds.whiskey`}
+            text={post.body ? post.body.slice(0, 120) : `${authorName}의 위스키 모먼트`}
+            url={`/posts/${post.id}`}
+          />
+        </div>
       </div>
 
       {/* comments */}

@@ -16,6 +16,7 @@ import { LikeButton } from "@/components/social/like-button";
 import { CommentsThread } from "@/components/social/comments-thread";
 import { ReportButton } from "@/components/social/report-button";
 import { Flag } from "lucide-react";
+import { ShareButton } from "@/components/share-button";
 import { PriceSection } from "./_price-section";
 import { WhiskyEditionCard } from "./_whisky-edition-card";
 import { VerdictBox, VerdictEmpty, type VerdictData } from "./_verdict-box";
@@ -518,6 +519,11 @@ export default async function BottlingDetailPage({
               >
                 이력
               </Link>
+              <ShareButton
+                title={`${displayNameForLd} | ds.whiskey`}
+                text={`${distilleryNameForLd ? `${distilleryNameForLd} ` : ""}${displayNameForLd} 테이스팅 노트`}
+                url={`/whiskies/${b.id}`}
+              />
               {user && (
                 <Link
                   href={`/whiskies/${b.id}/edit`}
