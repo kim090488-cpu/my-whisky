@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/lib/auth/actions";
 import { SearchBar } from "@/components/search/search-bar";
+import { MobileSearchButton } from "@/components/search/mobile-search-button";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -50,6 +51,7 @@ export async function TopNav() {
           <div className="hidden md:block">
             <SearchBar />
           </div>
+          <MobileSearchButton />
 
           {user ? (
             <>

@@ -46,7 +46,15 @@ type Results = {
 
 const EMPTY: Results = { distilleries: [], bottlings: [], users: [] };
 
-export function SearchBar() {
+export function SearchBar({
+  autoFocus,
+  onNavigate,
+  className,
+}: {
+  autoFocus?: boolean;
+  onNavigate?: () => void;
+  className?: string;
+} = {}) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Results>(EMPTY);
@@ -112,6 +120,7 @@ export function SearchBar() {
     setQ("");
     setResults(EMPTY);
     router.push(href);
+    onNavigate?.();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -144,7 +153,7 @@ export function SearchBar() {
   const showDropdown = open && (q.trim().length > 0 || loading);
 
   return (
-    <div ref={wrapRef} className="relative w-full max-w-sm">
+    <div ref={wrapRef} className={`relative w-full ${className ?? "max-w-sm"}`}>
       <input
         ref={inputRef}
         type="search"
@@ -154,6 +163,7 @@ export function SearchBar() {
         onKeyDown={handleKeyDown}
         placeholder="위스키·증류소·유저 검색"
         autoComplete="off"
+        autoFocus={autoFocus}
         className="w-full rounded-md border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-sm placeholder:text-neutral-600 focus:border-amber-400 focus:outline-none"
       />
 
