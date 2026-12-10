@@ -33,8 +33,18 @@ export default async function MyCollectionPage() {
       <Link href="/me" className="text-sm text-neutral-500 hover:text-neutral-300">
         ← 내 페이지
       </Link>
-      <h1 className="mt-3 text-2xl font-semibold">내 컬렉션</h1>
-      <p className="mt-1 text-sm text-neutral-500">{items?.length ?? 0}개</p>
+      <div className="mt-3 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">내 컬렉션</h1>
+          <p className="mt-1 text-sm text-neutral-500">{items?.length ?? 0}개</p>
+        </div>
+        <Link
+          href="/me/collection/shelf"
+          className="shrink-0 rounded-md border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
+        >
+          선반 보기
+        </Link>
+      </div>
 
       <ul className="mt-6 space-y-2">
         {items?.map((it) => {
