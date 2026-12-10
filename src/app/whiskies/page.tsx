@@ -38,11 +38,19 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
   let q = supabase.from("bottling_card_stats").select("*", { count: "exact" });
 
   if (filters.q) {
-    // escape LIKE wildcards 그리고 보틀링 이름 + 증류소명(한/영) 통합 매칭
-    const safe = filters.q.replace(/[%_\\]/g, (m) => `\\${m}`);
-    q = q.or(
-      `name.ilike.%${safe}%,name_kr.ilike.%${safe}%,distillery_name.ilike.%${safe}%,distillery_name_kr.ilike.%${safe}%`,
-    );
+    // fuzzy RPC로 매칭 id 선정 → 기존 필터/정렬/페이징은 그대로 유지
+    // 오타/음역 변형(맥켈란↔맥캘란) 커버
+    const { data: fuzzyRows } = await supabase.rpc("search_bottlings_fuzzy", {
+      q: filters.q,
+      lim: 500,
+    });
+    const fuzzyIds = (fuzzyRows ?? []).map((r) => r.id);
+    if (fuzzyIds.length === 0) {
+      // 매칭 0개 — 결과 비도록 가짜 id
+      q = q.eq("id", "00000000-0000-0000-0000-000000000000");
+    } else {
+      q = q.in("id", fuzzyIds);
+    }
   }
   if (filters.country) q = q.eq("country", filters.country as WhiskyCountry);
   if (filters.region)  q = q.eq("region", filters.region);
@@ -380,8 +388,19 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
             !error && (
               <div className="rounded-xl border border-border bg-card/40 p-16 text-center">
                 <p className="text-sm text-muted-foreground">
-                  해당 조건의 보틀링이 없어요.
+                  {filters.q
+                    ? `"${filters.q}"에 대한 보틀링이 없어요.`
+                    : "해당 조건의 보틀링이 없어요."}
                 </p>
+                {filters.q && (
+                  <Link
+                    href={`/contribute/bottling/new?name_kr=${encodeURIComponent(filters.q)}`}
+                    className="mt-5 inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-4 py-2 text-sm text-primary transition-colors hover:border-primary/60"
+                  >
+                    <Plus className="size-3.5" />
+                    &ldquo;{filters.q}&rdquo; 새 보틀링으로 등록
+                  </Link>
+                )}
               </div>
             )
           )}

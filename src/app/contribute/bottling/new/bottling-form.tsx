@@ -51,10 +51,11 @@ const CASKS: CaskType[] = [
 const BOTTLERS: BottlerKind[] = ["official", "independent", "private"];
 
 export function BottlingForm({
-  distilleries, preselectId, edit,
+  distilleries, preselectId, prefillNameKr, edit,
 }: {
   distilleries: Distillery[];
   preselectId: string;
+  prefillNameKr?: string;
   edit?: { bottlingId: string; initial: BottlingInitial };
 }) {
   const isEdit = !!edit;
@@ -63,7 +64,7 @@ export function BottlingForm({
   const [pending, startTransition] = useTransition();
   const [bottler, setBottler] = useState<BottlerKind>(init?.bottler ?? "official");
 
-  const [nameKr, setNameKr] = useState(init?.name_kr ?? "");
+  const [nameKr, setNameKr] = useState(init?.name_kr ?? prefillNameKr ?? "");
   const [dupes, setDupes] = useState<DuplicateHit[]>([]);
   const [dupeDismissed, setDupeDismissed] = useState(false);
 

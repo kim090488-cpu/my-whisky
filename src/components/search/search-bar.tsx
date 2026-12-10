@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Plus } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { COUNTRY_FLAG, formatAge, formatAbv } from "@/lib/format";
 import type { WhiskyCountry } from "@/types/database";
@@ -163,8 +164,22 @@ export function SearchBar() {
           )}
 
           {!loading && items.length === 0 && q.trim() && (
-            <div className="px-4 py-3 text-xs text-neutral-500">
-              &ldquo;{q}&rdquo;에 대한 결과가 없어요.
+            <div className="px-4 py-3">
+              <div className="mb-2 text-xs text-neutral-500">
+                &ldquo;{q}&rdquo;에 대한 결과가 없어요.
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/contribute/bottling/new?name_kr=${encodeURIComponent(q.trim())}`,
+                  )
+                }
+                className="inline-flex items-center gap-1 text-xs text-amber-300 hover:underline"
+              >
+                <Plus className="size-3" />
+                &ldquo;{q.trim()}&rdquo; 새 보틀링으로 등록
+              </button>
             </div>
           )}
 
