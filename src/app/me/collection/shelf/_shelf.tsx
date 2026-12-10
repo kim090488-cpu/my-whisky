@@ -3,19 +3,36 @@ import { bottlingImageUrl } from "@/lib/uploads/storage";
 import type { ShelfBottle } from "./page";
 
 const PER_SHELF = 7;
+const MIN_SHELVES = 3; // 비어도 최소 3단은 보여줌
 
 export function Shelf({ bottles }: { bottles: ShelfBottle[] }) {
   const rows: ShelfBottle[][] = [];
   for (let i = 0; i < bottles.length; i += PER_SHELF) {
     rows.push(bottles.slice(i, i + PER_SHELF));
   }
+  // 최소 단수 채우기 (빈 선반)
+  while (rows.length < MIN_SHELVES) rows.push([]);
+  const isEmpty = bottles.length === 0;
   return (
     <section>
       <h2 className="mb-4 font-serif text-lg">홈바</h2>
-      <div className="overflow-hidden rounded-xl border border-amber-950/40 bg-gradient-to-b from-stone-900 via-amber-950/15 to-stone-950 p-6 shadow-inner shadow-black/40">
+      <div className="relative overflow-hidden rounded-xl border border-amber-950/40 bg-gradient-to-b from-stone-900 via-amber-950/15 to-stone-950 p-6 shadow-inner shadow-black/40">
         {rows.map((row, i) => (
           <ShelfRow key={i} bottles={row} />
         ))}
+        {isEmpty && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="pointer-events-auto rounded-lg border border-border/60 bg-background/80 px-5 py-4 text-center backdrop-blur">
+              <p className="text-sm text-muted-foreground">선반이 비어있어요.</p>
+              <Link
+                href="/whiskies"
+                className="mt-2 inline-block text-sm text-primary hover:underline"
+              >
+                카탈로그에서 첫 보틀 올리기 →
+              </Link>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -24,7 +41,7 @@ export function Shelf({ bottles }: { bottles: ShelfBottle[] }) {
 function ShelfRow({ bottles }: { bottles: ShelfBottle[] }) {
   return (
     <div className="mb-6 last:mb-0">
-      <div className="flex items-end justify-center gap-1 overflow-x-auto pb-1 sm:gap-2">
+      <div className="flex min-h-[8rem] items-end justify-center gap-1 overflow-x-auto pb-1 sm:min-h-[10rem] sm:gap-2">
         {bottles.map((b) => (
           <Bottle key={b.itemId} bottle={b} size="lg" />
         ))}

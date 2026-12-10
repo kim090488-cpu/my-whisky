@@ -95,23 +95,11 @@ export default async function CollectionShelfPage() {
         </Link>
       </div>
 
-      {total === 0 ? (
-        <div className="rounded-xl border border-border bg-card/40 p-16 text-center">
-          <p className="text-sm text-muted-foreground">선반장이 비어있어요.</p>
-          <Link
-            href="/whiskies"
-            className="mt-5 inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-4 py-2 text-sm text-primary hover:border-primary/60"
-          >
-            카탈로그에서 보틀 추가
-          </Link>
-        </div>
-      ) : (
-        <div className="space-y-8">
-          {shelfBottles.length > 0 && <Shelf bottles={shelfBottles} />}
-          {finished.length > 0 && <FinishedSection bottles={finished} />}
-          {wishlist.length > 0 && <WishlistSection bottles={wishlist} />}
-        </div>
-      )}
+      <div className="space-y-8">
+        <Shelf bottles={shelfBottles} />
+        {finished.length > 0 && <FinishedSection bottles={finished} />}
+        {wishlist.length > 0 && <WishlistSection bottles={wishlist} />}
+      </div>
     </main>
   );
 }
