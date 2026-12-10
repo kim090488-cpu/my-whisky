@@ -641,6 +641,7 @@ export interface Database {
           purchase_date: string | null;
           purchase_place: string | null;
           notes: string | null;
+          cutout_url: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -654,6 +655,7 @@ export interface Database {
           purchase_date?: string | null;
           purchase_place?: string | null;
           notes?: string | null;
+          cutout_url?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["collection_items"]["Insert"]>;
         Relationships: [

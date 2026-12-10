@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { bottlingImageUrl } from "@/lib/uploads/storage";
+import { bottlingImageUrl, collectionCutoutUrl } from "@/lib/uploads/storage";
 import type { ShelfBottle } from "./page";
 
 const PER_SHELF = 7;
@@ -25,11 +25,17 @@ export function Shelf({ bottles }: { bottles: ShelfBottle[] }) {
             <div className="pointer-events-auto rounded-lg border border-border/60 bg-background/80 px-5 py-4 text-center backdrop-blur">
               <p className="text-sm text-muted-foreground">선반이 비어있어요.</p>
               <Link
-                href="/whiskies"
+                href="/me/collection/add-photo"
                 className="mt-2 inline-block text-sm text-primary hover:underline"
               >
-                카탈로그에서 첫 보틀 올리기 →
+                📷 내 보틀 사진 찍어 올리기 →
               </Link>
+              <div className="mt-1 text-[11px] text-muted-foreground/70">
+                또는{" "}
+                <Link href="/whiskies" className="hover:underline">
+                  카탈로그에서 추가
+                </Link>
+              </div>
             </div>
           </div>
         )}
@@ -98,7 +104,10 @@ function Bottle({
   size: "sm" | "md" | "lg";
   dim?: boolean;
 }) {
-  const imgUrl = bottlingImageUrl(bottle.label_image_url);
+  // 우선순위: 유저가 찍은 cutout > 공식 라벨 > SVG 폴백
+  const cutoutUrl = collectionCutoutUrl(bottle.cutout_url);
+  const labelUrl = bottlingImageUrl(bottle.label_image_url);
+  const imgUrl = cutoutUrl ?? labelUrl;
   const heightCls = size === "lg" ? "h-28 sm:h-36" : size === "md" ? "h-24 sm:h-28" : "h-16 sm:h-20";
   const displayName = bottle.name_kr ?? bottle.name;
   return (

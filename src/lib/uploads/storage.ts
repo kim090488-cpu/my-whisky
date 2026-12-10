@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export const BOTTLING_IMAGES_BUCKET = "bottling-images";
 export const TASTING_PHOTOS_BUCKET  = "tasting-photos";
 export const POST_PHOTOS_BUCKET     = "post-photos";
+export const COLLECTION_CUTOUTS_BUCKET = "collection-cutouts";
 
 const POST_SIGNED_URL_TTL_SEC = 3600; // 1시간
 
@@ -24,6 +25,10 @@ export function bottlingImageUrl(pathOrUrl: string | null | undefined): string |
 
 export function tastingPhotoUrl(pathOrUrl: string | null | undefined): string | null {
   return publicUrl(TASTING_PHOTOS_BUCKET, pathOrUrl);
+}
+
+export function collectionCutoutUrl(pathOrUrl: string | null | undefined): string | null {
+  return publicUrl(COLLECTION_CUTOUTS_BUCKET, pathOrUrl);
 }
 
 // ── post-photos signed URL (private bucket) ──

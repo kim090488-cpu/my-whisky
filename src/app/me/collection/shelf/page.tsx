@@ -17,6 +17,7 @@ export type ShelfBottle = {
   distillery_name_kr: string | null;
   country: WhiskyCountry | null;
   label_image_url: string | null;
+  cutout_url: string | null;
 };
 
 export default async function CollectionShelfPage() {
@@ -28,12 +29,12 @@ export default async function CollectionShelfPage() {
 
   const { data: items } = await supabase
     .from("collection_items")
-    .select("id, bottling_id, status, created_at")
+    .select("id, bottling_id, status, cutout_url, created_at")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
   const ids = (items ?? []).map((it) => it.bottling_id).filter((x): x is string => typeof x === "string");
-  const bottlingMap = new Map<string, Omit<ShelfBottle, "itemId" | "status" | "bottlingId">>();
+  const bottlingMap = new Map<string, Omit<ShelfBottle, "itemId" | "status" | "bottlingId" | "cutout_url">>();
   if (ids.length > 0) {
     const { data: rows } = await supabase
       .from("bottling_card_stats")
@@ -64,6 +65,7 @@ export default async function CollectionShelfPage() {
       itemId: it.id,
       bottlingId: it.bottling_id,
       status: it.status,
+      cutout_url: it.cutout_url,
       ...b,
     };
     if (it.status === "owned") owned.push(bottle);
