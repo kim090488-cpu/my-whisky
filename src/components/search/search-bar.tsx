@@ -2,10 +2,25 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { GlassWater } from "lucide-react";
 import { Avatar } from "@/components/avatar";
-import { COUNTRY_FLAG, formatAge, formatAbv } from "@/lib/format";
+import { COUNTRY_FLAG, formatAge, formatAbv, formatKrwShort } from "@/lib/format";
+import { bottlingImageUrl } from "@/lib/uploads/storage";
 import type { WhiskyCountry } from "@/types/database";
+
+type LineupBottling = {
+  id: string;
+  name: string | null;
+  name_kr: string | null;
+  age_years: number | null;
+  abv: number | null;
+  cask_type: string | null;
+  label_image_url: string | null;
+  avg_score: number | null;
+  tasting_count: number | null;
+  median_price_krw: number | null;
+};
 
 type DistilleryHit = {
   id: string;
@@ -13,6 +28,8 @@ type DistilleryHit = {
   name_kr: string | null;
   country: WhiskyCountry;
   region: string | null;
+  bottling_count: number;
+  lineup: LineupBottling[];
 };
 
 type BottlingHit = {
@@ -171,20 +188,48 @@ export function SearchBar() {
           {results.distilleries.length > 0 && (
             <Section title="증류소">
               {results.distilleries.map((d, i) => (
-                <Row
-                  key={d.id}
-                  active={activeIdx === i}
-                  href={`/distilleries/${d.id}`}
-                  onClick={() => navigate(`/distilleries/${d.id}`)}
-                  onMouseEnter={() => setActiveIdx(i)}
-                  title={d.name_kr ?? d.name}
-                  meta={
-                    <>
-                      {COUNTRY_FLAG[d.country]} {d.region ?? ""}
-                      {d.name_kr && d.name_kr !== d.name && ` · ${d.name}`}
-                    </>
-                  }
-                />
+                <Fragment key={d.id}>
+                  <Row
+                    active={activeIdx === i}
+                    href={`/distilleries/${d.id}`}
+                    onClick={() => navigate(`/distilleries/${d.id}`)}
+                    onMouseEnter={() => setActiveIdx(i)}
+                    title={d.name_kr ?? d.name}
+                    meta={
+                      <>
+                        {COUNTRY_FLAG[d.country]} {d.region ?? ""}
+                        {d.name_kr && d.name_kr !== d.name && ` · ${d.name}`}
+                      </>
+                    }
+                    right={
+                      d.bottling_count > 0 ? (
+                        <span className="text-[10px] text-neutral-500">
+                          보틀링 {d.bottling_count}
+                        </span>
+                      ) : null
+                    }
+                  />
+                  {d.lineup.length > 0 && (
+                    <div className="mb-1 ml-4 border-l border-neutral-800 pl-2">
+                      {d.lineup.map((b) => (
+                        <LineupMini
+                          key={b.id}
+                          bottling={b}
+                          onClick={() => navigate(`/whiskies/${b.id}`)}
+                        />
+                      ))}
+                      {d.bottling_count > d.lineup.length && (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/distilleries/${d.id}`)}
+                          className="block w-full px-3 py-1.5 text-left text-[11px] text-amber-300/80 hover:text-amber-200"
+                        >
+                          +{d.bottling_count - d.lineup.length}개 더 · 전체 라인업 →
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </Fragment>
               ))}
             </Section>
           )}
@@ -311,5 +356,50 @@ function Row({
       </div>
       {right}
     </Link>
+  );
+}
+
+function LineupMini({
+  bottling,
+  onClick,
+}: {
+  bottling: LineupBottling;
+  onClick: () => void;
+}) {
+  const imgUrl = bottlingImageUrl(bottling.label_image_url);
+  const meta = [
+    bottling.age_years != null ? formatAge(bottling.age_years) : null,
+    bottling.abv != null ? formatAbv(bottling.abv) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-neutral-800/60"
+    >
+      <div className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded bg-neutral-800/50">
+        {imgUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={imgUrl} alt="" className="h-full w-full object-contain" />
+        ) : (
+          <GlassWater className="size-4 text-amber-200/40" strokeWidth={1.2} />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-xs text-neutral-200">
+          {bottling.name_kr ?? bottling.name}
+        </div>
+        {meta && (
+          <div className="truncate text-[10px] text-neutral-500">{meta}</div>
+        )}
+      </div>
+      {bottling.median_price_krw != null && (
+        <div className="shrink-0 text-[11px] tabular-nums text-neutral-400">
+          {formatKrwShort(bottling.median_price_krw)}
+        </div>
+      )}
+    </button>
   );
 }

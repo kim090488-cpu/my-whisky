@@ -3,8 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/search?q=<term>&limit=8
+// GET /api/search?q=<term>&limit=6
 //   증류소·보틀링 통합 빠른 검색. 자동완성용.
+//   증류소 매칭 시 각 증류소에 top N 보틀링 라인업(썸네일·중간가 포함) 동봉.
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   // 길이 상한 60자 — 긴 wildcard 페이로드 반복 호출로 DB fan-out DoS 차단.
@@ -52,9 +53,86 @@ export async function GET(request: Request) {
       : Promise.resolve({ data: [] as never[] }),
   ]);
 
+  const distilleries = distilleriesRes.data ?? [];
+
+  // ── 증류소별 라인업: top 5 보틀링 + 중간가 ──
+  let distilleriesWithLineup: Array<
+    (typeof distilleries)[number] & {
+      bottling_count: number;
+      lineup: Array<{
+        id: string;
+        name: string | null;
+        name_kr: string | null;
+        age_years: number | null;
+        abv: number | null;
+        cask_type: string | null;
+        label_image_url: string | null;
+        avg_score: number | null;
+        tasting_count: number | null;
+        median_price_krw: number | null;
+      }>;
+    }
+  > = distilleries.map((d) => ({ ...d, bottling_count: 0, lineup: [] }));
+
+  if (distilleries.length > 0) {
+    const distIds = distilleries.map((d) => d.id).filter((x): x is string => typeof x === "string");
+
+    // 증류소 N개 × top 5 보틀링 fetch. limit=6이면 최대 30행.
+    const perDist = 5;
+    const lineupPromises = distIds.map((did) =>
+      supabase
+        .from("bottling_card_stats")
+        .select(
+          "id, distillery_id, name, name_kr, age_years, abv, cask_type, label_image_url, avg_score, tasting_count",
+          { count: "exact" },
+        )
+        .eq("distillery_id", did)
+        .order("tasting_count", { ascending: false, nullsFirst: false })
+        .order("age_years", { ascending: true, nullsFirst: false })
+        .limit(perDist),
+    );
+    const lineupResults = await Promise.all(lineupPromises);
+
+    // 모든 bottling_id 수집 → 중간가 bulk fetch
+    const allBottlingIds: string[] = [];
+    lineupResults.forEach((r) => {
+      (r.data ?? []).forEach((b) => {
+        if (b.id) allBottlingIds.push(b.id);
+      });
+    });
+
+    const priceMap = new Map<string, number | null>();
+    if (allBottlingIds.length > 0) {
+      const { data: priceRows } = await supabase
+        .from("bottling_verdict_stats")
+        .select("bottling_id, median_price_krw")
+        .in("bottling_id", allBottlingIds);
+      (priceRows ?? []).forEach((row) => {
+        if (row.bottling_id) priceMap.set(row.bottling_id, row.median_price_krw);
+      });
+    }
+
+    distilleriesWithLineup = distilleries.map((d, idx) => {
+      const r = lineupResults[idx];
+      const lineup = (r?.data ?? []).map((b) => ({
+        id: b.id as string,
+        name: b.name,
+        name_kr: b.name_kr,
+        age_years: b.age_years,
+        abv: b.abv,
+        cask_type: b.cask_type,
+        label_image_url: b.label_image_url,
+        avg_score: b.avg_score,
+        tasting_count: b.tasting_count,
+        median_price_krw: b.id ? (priceMap.get(b.id) ?? null) : null,
+      }));
+      return { ...d, bottling_count: r?.count ?? lineup.length, lineup };
+    });
+  }
+
   return NextResponse.json(
     {
-      distilleries: distilleriesRes.data ?? [],
+      distilleries: distilleriesWithLineup,
       bottlings: bottlingsRes.data ?? [],
       users: usersRes.data ?? [],
     },

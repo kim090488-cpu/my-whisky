@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { GlassWater } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { COUNTRY_FLAG, COUNTRY_LABEL, CASK_LABEL, formatAge, formatAbv } from "@/lib/format";
+import { COUNTRY_FLAG, COUNTRY_LABEL, CASK_LABEL, formatAge, formatAbv, formatKrwShort } from "@/lib/format";
+import { bottlingImageUrl, tastingPhotoUrl } from "@/lib/uploads/storage";
 import { AuctionStatsCard } from "./_auction-stats-card";
 
 export const dynamic = "force-dynamic";
@@ -88,8 +90,10 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
 
   const [bottlingsRes, auctionRes] = await Promise.all([
     supabase
-      .from("bottlings")
-      .select("id, name, name_kr, age_years, abv, cask_type")
+      .from("bottling_card_stats")
+      .select(
+        "id, name, name_kr, age_years, abv, cask_type, label_image_url, avg_score, tasting_count, buy_again_pct, avg_value_for_money",
+      )
       .eq("distillery_id", id)
       .order("age_years", { ascending: true, nullsFirst: false })
       .order("name"),
@@ -103,6 +107,47 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
   ]);
   const bottlings = bottlingsRes.data;
   const auctionStats = auctionRes.data ?? [];
+
+  // 각 보틀링의 중간가 (KRW) · 최근 공개 노트 발췌·사진 — bulk fetch
+  const bottlingIds = (bottlings ?? []).map((b) => b.id).filter((x): x is string => typeof x === "string");
+  const priceMap = new Map<string, number | null>();
+  const noteMap = new Map<string, { excerpt: string | null; photos: string[] }>();
+  if (bottlingIds.length > 0) {
+    const [priceRes, noteRes] = await Promise.all([
+      supabase
+        .from("bottling_verdict_stats")
+        .select("bottling_id, median_price_krw")
+        .in("bottling_id", bottlingIds),
+      // 최근 공개 노트 — 보틀링당 평균 4개까지 (JS에서 bottling별 필터)
+      supabase
+        .from("tastings")
+        .select("bottling_id, notes, photos, tasted_at")
+        .in("bottling_id", bottlingIds)
+        .eq("visibility", "public")
+        .order("tasted_at", { ascending: false })
+        .limit(Math.min(80, bottlingIds.length * 4)),
+    ]);
+    (priceRes.data ?? []).forEach((row) => {
+      if (row.bottling_id) priceMap.set(row.bottling_id, row.median_price_krw);
+    });
+    for (const n of noteRes.data ?? []) {
+      if (!n.bottling_id) continue;
+      const prev = noteMap.get(n.bottling_id) ?? { excerpt: null, photos: [] };
+      if (!prev.excerpt && n.notes) {
+        const firstLine = n.notes.trim().split("\n")[0] ?? "";
+        if (firstLine.length > 0) {
+          prev.excerpt = firstLine.length > 70 ? firstLine.slice(0, 68) + "…" : firstLine;
+        }
+      }
+      if (n.photos && n.photos.length > 0 && prev.photos.length < 3) {
+        for (const p of n.photos) {
+          if (prev.photos.length >= 3) break;
+          prev.photos.push(p);
+        }
+      }
+      noteMap.set(n.bottling_id, prev);
+    }
+  }
 
   // ─── schema.org JSON-LD ───
   const distilleryDisplayName = d.name_kr ?? d.name;
@@ -220,20 +265,95 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
         </div>
         {bottlings && bottlings.length > 0 ? (
           <ul className="space-y-2">
-            {bottlings.map((b) => (
-              <li key={b.id}>
-                <Link
-                  href={`/whiskies/${b.id}`}
-                  className="flex items-baseline justify-between rounded-md border border-neutral-900 bg-neutral-950 px-4 py-3 hover:border-amber-700/60"
-                >
-                  <span className="font-medium">{b.name_kr ?? b.name}</span>
-                  <span className="text-xs text-neutral-500">
-                    {formatAge(b.age_years)} · {formatAbv(b.abv)}
-                    {b.cask_type && ` · ${CASK_LABEL[b.cask_type]}`}
-                  </span>
-                </Link>
-              </li>
-            ))}
+            {bottlings.map((b) => {
+              const imgUrl = bottlingImageUrl(b.label_image_url);
+              const medianKrw = b.id ? priceMap.get(b.id) : null;
+              const note = b.id ? noteMap.get(b.id) : undefined;
+              const metaParts = [
+                b.cask_type && b.cask_type !== "unknown" ? CASK_LABEL[b.cask_type] : null,
+                b.abv != null ? formatAbv(b.abv) : null,
+                b.age_years != null ? formatAge(b.age_years) : null,
+              ].filter(Boolean);
+              const signalParts: string[] = [];
+              if (b.buy_again_pct != null) signalParts.push(`다시살래요 ${b.buy_again_pct}%`);
+              if (b.avg_value_for_money != null) signalParts.push(`가성비 ${b.avg_value_for_money.toFixed(1)}`);
+              return (
+                <li key={b.id}>
+                  <Link
+                    href={`/whiskies/${b.id}`}
+                    className="flex items-start gap-3 rounded-lg border border-border bg-card/40 p-3 transition-colors hover:border-border hover:bg-card"
+                  >
+                    <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gradient-to-br from-amber-900/15 via-accent/30 to-background">
+                      {imgUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={imgUrl}
+                          alt={b.name ?? ""}
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
+                        <GlassWater className="size-6 text-amber-200/40" strokeWidth={1.2} />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      {metaParts.length > 0 && (
+                        <div className="truncate text-[11px] text-muted-foreground">
+                          {metaParts.join(" · ")}
+                        </div>
+                      )}
+                      <div className="mt-0.5 line-clamp-2 text-sm font-medium leading-snug">
+                        {b.name_kr ?? b.name}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-muted-foreground">
+                        {b.avg_score != null ? (
+                          <span>
+                            <span className="font-serif text-primary">{b.avg_score}</span>
+                            <span className="ml-0.5">({b.tasting_count ?? 0})</span>
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground/60">노트 없음</span>
+                        )}
+                        {signalParts.map((s) => (
+                          <span key={s}>{s}</span>
+                        ))}
+                      </div>
+                      {note?.excerpt && (
+                        <div className="mt-1.5 line-clamp-1 text-[11px] italic text-muted-foreground/90">
+                          &ldquo;{note.excerpt}&rdquo;
+                        </div>
+                      )}
+                      {note && note.photos.length > 0 && (
+                        <div className="mt-1.5 flex gap-1">
+                          {note.photos.map((p, i) => {
+                            const url = tastingPhotoUrl(p);
+                            if (!url) return null;
+                            return (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                key={i}
+                                src={url}
+                                alt=""
+                                className="size-9 rounded border border-border object-cover"
+                              />
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      {medianKrw != null ? (
+                        <>
+                          <div className="font-medium tabular-nums">{formatKrwShort(medianKrw)}</div>
+                          <div className="text-[10px] text-muted-foreground">중간가</div>
+                        </>
+                      ) : (
+                        <div className="text-[10px] text-muted-foreground/60">가격 미등록</div>
+                      )}
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="text-sm text-neutral-500">등록된 보틀링이 아직 없습니다.</p>

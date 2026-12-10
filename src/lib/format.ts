@@ -13,6 +13,12 @@ export function formatPrice(amount: number, currency: string = "KRW"): string {
   return `${amount.toLocaleString()} ${currency}`;
 }
 
+export function formatKrwShort(krw: number): string {
+  if (krw >= 100_000) return `${Math.round(krw / 10_000)}만원`;
+  if (krw >= 10_000) return `${(krw / 10_000).toFixed(1).replace(/\.0$/, "")}만원`;
+  return `${krw.toLocaleString()}원`;
+}
+
 export const COUNTRY_LABEL: Record<WhiskyCountry, string> = {
   scotland: "스코틀랜드",
   ireland: "아일랜드",

@@ -1,4 +1,4 @@
-import { Plus, Search } from "lucide-react";
+import { GlassWater, Plus, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { WhiskyFilters } from "@/components/filters/whisky-filters";
 import { SortSelect } from "@/components/filters/sort-select";
@@ -8,6 +8,8 @@ import { BottleCard } from "@/components/bottle/bottle-card";
 import { parseSearchParams } from "@/lib/whiskies/filters";
 import type { WhiskyCountry } from "@/types/database";
 import { FLAVOR_COLUMN, FLAVOR_THRESHOLD, FLAVOR_TAGS } from "@/lib/tastings/flavor-filters";
+import { COUNTRY_FLAG, CASK_LABEL, formatAge, formatAbv, formatKrwShort } from "@/lib/format";
+import { bottlingImageUrl } from "@/lib/uploads/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +37,13 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
   const offset = (filters.page - 1) * filters.pageSize;
   let q = supabase.from("bottling_card_stats").select("*", { count: "exact" });
 
-  if (filters.q)       q = q.ilike("name", `%${filters.q}%`);
+  if (filters.q) {
+    // escape LIKE wildcards 그리고 보틀링 이름 + 증류소명(한/영) 통합 매칭
+    const safe = filters.q.replace(/[%_\\]/g, (m) => `\\${m}`);
+    q = q.or(
+      `name.ilike.%${safe}%,name_kr.ilike.%${safe}%,distillery_name.ilike.%${safe}%,distillery_name_kr.ilike.%${safe}%`,
+    );
+  }
   if (filters.country) q = q.eq("country", filters.country as WhiskyCountry);
   if (filters.region)  q = q.eq("region", filters.region);
   if (filters.cask)    q = q.eq("cask_type", filters.cask);
@@ -67,6 +75,102 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
   const currentSP = new URLSearchParams();
   for (const [k, v] of Object.entries(spObj)) {
     if (typeof v === "string" && v) currentSP.set(k, v);
+  }
+
+  // ── 검색어가 증류소명과 매칭되면 상단 "증류소 라인업" 섹션으로 ──
+  type MatchedLineupBottling = {
+    id: string;
+    name: string | null;
+    name_kr: string | null;
+    age_years: number | null;
+    abv: number | null;
+    cask_type: CaskType | null;
+    label_image_url: string | null;
+    avg_score: number | null;
+    tasting_count: number | null;
+    median_price_krw: number | null;
+  };
+  type MatchedDistillery = {
+    id: string;
+    name: string;
+    name_kr: string | null;
+    country: WhiskyCountry;
+    region: string | null;
+    bottling_count: number;
+    lineup: MatchedLineupBottling[];
+  };
+  let matchedDistilleries: MatchedDistillery[] = [];
+
+  if (filters.q && filters.page === 1) {
+    const safeQ = filters.q.replace(/[%_\\]/g, (m) => `\\${m}`);
+    const { data: distRows } = await supabase
+      .from("distilleries")
+      .select("id, name, name_kr, country, region")
+      .or(`name.ilike.%${safeQ}%,name_kr.ilike.%${safeQ}%`)
+      .order("name")
+      .limit(3);
+
+    const dists = distRows ?? [];
+    if (dists.length > 0) {
+      const perDist = 8;
+      const lineupResults = await Promise.all(
+        dists.map((d) =>
+          supabase
+            .from("bottling_card_stats")
+            .select(
+              "id, name, name_kr, age_years, abv, cask_type, label_image_url, avg_score, tasting_count",
+              { count: "exact" },
+            )
+            .eq("distillery_id", d.id)
+            .order("tasting_count", { ascending: false, nullsFirst: false })
+            .order("age_years", { ascending: true, nullsFirst: false })
+            .limit(perDist),
+        ),
+      );
+
+      const allBottlingIds: string[] = [];
+      lineupResults.forEach((r) => {
+        (r.data ?? []).forEach((b) => {
+          if (b.id) allBottlingIds.push(b.id);
+        });
+      });
+
+      const priceMap = new Map<string, number | null>();
+      if (allBottlingIds.length > 0) {
+        const { data: priceRows } = await supabase
+          .from("bottling_verdict_stats")
+          .select("bottling_id, median_price_krw")
+          .in("bottling_id", allBottlingIds);
+        (priceRows ?? []).forEach((row) => {
+          if (row.bottling_id) priceMap.set(row.bottling_id, row.median_price_krw);
+        });
+      }
+
+      matchedDistilleries = dists.map((d, idx) => {
+        const r = lineupResults[idx];
+        const lineup: MatchedLineupBottling[] = (r?.data ?? []).map((b) => ({
+          id: b.id as string,
+          name: b.name,
+          name_kr: b.name_kr,
+          age_years: b.age_years,
+          abv: b.abv,
+          cask_type: b.cask_type as CaskType | null,
+          label_image_url: b.label_image_url,
+          avg_score: b.avg_score,
+          tasting_count: b.tasting_count,
+          median_price_krw: b.id ? (priceMap.get(b.id) ?? null) : null,
+        }));
+        return {
+          id: d.id,
+          name: d.name,
+          name_kr: d.name_kr,
+          country: d.country,
+          region: d.region,
+          bottling_count: r?.count ?? lineup.length,
+          lineup,
+        };
+      });
+    }
   }
 
   return (
@@ -121,6 +225,106 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
           </button>
         </form>
       </div>
+
+      {matchedDistilleries.length > 0 && (
+        <section className="mb-10 space-y-5">
+          {matchedDistilleries.map((d) => (
+            <div
+              key={d.id}
+              className="overflow-hidden rounded-xl border border-border bg-card/40"
+            >
+              <div className="flex items-end justify-between gap-3 border-b border-border/70 px-5 pb-3 pt-4">
+                <div className="min-w-0">
+                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                    증류소
+                  </div>
+                  <Link
+                    href={`/distilleries/${d.id}`}
+                    className="group flex items-baseline gap-2"
+                  >
+                    <h2 className="font-serif text-xl leading-tight group-hover:text-primary">
+                      {d.name_kr ?? d.name}
+                    </h2>
+                    {d.name_kr && d.name_kr !== d.name && (
+                      <span className="text-sm text-muted-foreground/70">{d.name}</span>
+                    )}
+                  </Link>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {COUNTRY_FLAG[d.country]} {d.region ?? ""}
+                    {" · "}
+                    보틀링 {d.bottling_count}개
+                  </div>
+                </div>
+                <Link
+                  href={`/distilleries/${d.id}`}
+                  className="shrink-0 text-xs text-primary hover:underline"
+                >
+                  전체 라인업 →
+                </Link>
+              </div>
+              {d.lineup.length > 0 ? (
+                <div className="flex gap-3 overflow-x-auto p-4">
+                  {d.lineup.map((b) => {
+                    const imgUrl = bottlingImageUrl(b.label_image_url);
+                    const metaParts = [
+                      b.cask_type && b.cask_type !== "unknown" ? CASK_LABEL[b.cask_type] : null,
+                      b.abv != null ? formatAbv(b.abv) : null,
+                      b.age_years != null ? formatAge(b.age_years) : null,
+                    ].filter(Boolean);
+                    return (
+                      <Link
+                        key={b.id}
+                        href={`/whiskies/${b.id}`}
+                        className="group flex w-36 shrink-0 flex-col rounded-lg border border-border bg-background/50 p-3 transition-colors hover:border-primary/50"
+                      >
+                        <div className="relative mb-2 flex aspect-square items-center justify-center overflow-hidden rounded-md bg-gradient-to-br from-amber-900/15 via-accent/30 to-background">
+                          {imgUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={imgUrl}
+                              alt={b.name ?? ""}
+                              className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                            />
+                          ) : (
+                            <GlassWater className="size-8 text-amber-200/40" strokeWidth={1.2} />
+                          )}
+                        </div>
+                        {metaParts.length > 0 && (
+                          <div className="truncate text-[10px] text-muted-foreground">
+                            {metaParts.join(" · ")}
+                          </div>
+                        )}
+                        <div className="mt-0.5 line-clamp-2 min-h-[2.5em] text-xs font-medium leading-snug">
+                          {b.name_kr ?? b.name}
+                        </div>
+                        <div className="mt-1.5 flex items-baseline justify-between gap-1 text-[11px]">
+                          {b.avg_score != null ? (
+                            <span className="text-muted-foreground">
+                              <span className="font-serif text-sm text-primary">{b.avg_score}</span>
+                              <span className="ml-0.5">({b.tasting_count ?? 0})</span>
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground/60">—</span>
+                          )}
+                          {b.median_price_krw != null && (
+                            <span className="tabular-nums text-foreground/90">
+                              {formatKrwShort(b.median_price_krw)}
+                            </span>
+                          )}
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="px-5 py-4 text-sm text-muted-foreground">
+                  등록된 보틀링이 아직 없습니다.
+                </div>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[220px_1fr]">
         {/* Filters */}
@@ -190,7 +394,7 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
   );
 }
 
-import { COUNTRY_LABEL, CASK_LABEL } from "@/lib/format";
+import { COUNTRY_LABEL } from "@/lib/format";
 import type { CaskType } from "@/types/database";
 import Link from "next/link";
 import type { Filters } from "@/lib/whiskies/filters";

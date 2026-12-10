@@ -1,11 +1,6 @@
 import Link from "next/link";
 import type { PersonalizedBottling } from "@/lib/social/personalized-bottlings";
-
-function formatKrwShort(krw: number): string {
-  if (krw >= 100_000) return `${Math.round(krw / 10_000)}만원`;
-  if (krw >= 10_000) return `${(krw / 10_000).toFixed(1).replace(/\.0$/, "")}만원`;
-  return `${krw.toLocaleString()}원`;
-}
+import { formatKrwShort } from "@/lib/format";
 
 export function PersonalizedBottlingCard({ bottling }: { bottling: PersonalizedBottling }) {
   const dist = bottling.distilleryNameKr || bottling.distilleryName;
