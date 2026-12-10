@@ -21,10 +21,11 @@ export async function createShelf(fd: FormData) {
   const name = String(fd.get("name") ?? "").trim().slice(0, 40);
   if (name.length === 0) return;
   const theme = parseTheme(fd.get("theme"));
+  const isPublic = fd.get("is_public") !== null;
 
   const { data, error } = await supabase
     .from("collection_shelves")
-    .insert({ user_id: user.id, name, theme })
+    .insert({ user_id: user.id, name, theme, is_public: isPublic })
     .select("id")
     .single();
   if (error || !data) return;
@@ -43,11 +44,12 @@ export async function updateShelf(fd: FormData) {
   const id = String(fd.get("id") ?? "");
   const name = String(fd.get("name") ?? "").trim().slice(0, 40);
   const theme = parseTheme(fd.get("theme"));
+  const isPublic = fd.get("is_public") !== null;
   if (!id || name.length === 0) return;
 
   await supabase
     .from("collection_shelves")
-    .update({ name, theme })
+    .update({ name, theme, is_public: isPublic })
     .eq("id", id)
     .eq("user_id", user.id);
 

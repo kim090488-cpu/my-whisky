@@ -26,6 +26,7 @@ import { loadFollowRecommendations } from "@/lib/social/follow-recommendations";
 import { FollowRecommendationCard } from "@/components/social/follow-recommendation-card";
 import { loadTasteTwins } from "@/lib/social/taste-twins";
 import { TasteTwinsSection } from "@/components/social/taste-twins-section";
+import { ShelfPreview } from "./_shelf-preview";
 
 export const dynamic = "force-dynamic";
 
@@ -438,6 +439,10 @@ export default async function PublicProfilePage({
           </div>
         </section>
       )}
+
+      <div className="mt-10">
+        <ShelfPreview profileId={profile.id} username={profile.username} isSelf={isSelf} />
+      </div>
 
       <section id="notes" className="mt-12 scroll-mt-4">
         <h2 className="mb-4 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">

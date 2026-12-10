@@ -68,6 +68,17 @@ export default async function NewShelfPage() {
           </div>
         </div>
 
+        <label className="flex items-center gap-2 rounded-md border border-border bg-card/40 p-3 text-sm">
+          <input
+            type="checkbox"
+            name="is_public"
+            value="1"
+            defaultChecked
+            className="size-4 accent-primary"
+          />
+          <span>공개 (다른 유저가 내 프로필에서 볼 수 있어요)</span>
+        </label>
+
         <button
           type="submit"
           className="w-full rounded-md bg-primary py-3 text-sm font-medium text-primary-foreground"

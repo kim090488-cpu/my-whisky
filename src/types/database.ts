@@ -637,6 +637,7 @@ export interface Database {
           name: string;
           theme: ShelfTheme;
           sort_order: number;
+          is_public: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -645,6 +646,7 @@ export interface Database {
           name: string;
           theme?: ShelfTheme;
           sort_order?: number;
+          is_public?: boolean;
         };
         Update: Partial<Database["public"]["Tables"]["collection_shelves"]["Insert"]>;
         Relationships: [];

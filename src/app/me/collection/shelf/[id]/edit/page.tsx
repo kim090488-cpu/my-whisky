@@ -25,7 +25,7 @@ export default async function EditShelfPage({ params }: { params: Params }) {
 
   const { data: shelf } = await supabase
     .from("collection_shelves")
-    .select("id, name, theme, user_id")
+    .select("id, name, theme, is_public, user_id")
     .eq("id", id)
     .maybeSingle();
   if (!shelf || shelf.user_id !== user.id) notFound();
@@ -82,6 +82,17 @@ export default async function EditShelfPage({ params }: { params: Params }) {
             })}
           </div>
         </div>
+
+        <label className="flex items-center gap-2 rounded-md border border-border bg-card/40 p-3 text-sm">
+          <input
+            type="checkbox"
+            name="is_public"
+            value="1"
+            defaultChecked={shelf.is_public}
+            className="size-4 accent-primary"
+          />
+          <span>공개 (다른 유저가 내 프로필에서 볼 수 있어요)</span>
+        </label>
 
         <button
           type="submit"
