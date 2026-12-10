@@ -24,24 +24,11 @@ export async function GET(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // 증류소·보틀링은 pg_trgm fuzzy RPC — 오타/음역 변형(맥캘란/맥켈란/맥칼란) 커버
+  // 유저 검색은 열거 방어상 ilike 유지
   const [distilleriesRes, bottlingsRes, usersRes] = await Promise.all([
-    supabase
-      .from("distilleries")
-      .select("id, name, name_kr, country, region")
-      .or(`name.ilike.%${safe}%,name_kr.ilike.%${safe}%`)
-      .order("name")
-      .limit(limit),
-    supabase
-      .from("bottling_card_stats")
-      .select("id, name, name_kr, age_years, abv, distillery_name, distillery_name_kr, country, region, avg_score, tasting_count")
-      // 보틀링 이름 + 증류소 이름 (한/영) 통합 매칭
-      // 예: "맥캘란" 쳐도 Macallan 증류소의 모든 보틀링 나옴
-      .or(
-        `name.ilike.%${safe}%,name_kr.ilike.%${safe}%,distillery_name.ilike.%${safe}%,distillery_name_kr.ilike.%${safe}%`,
-      )
-      .order("tasting_count", { ascending: false })
-      .order("name")
-      .limit(limit),
+    supabase.rpc("search_distilleries_fuzzy", { q, lim: limit }),
+    supabase.rpc("search_bottlings_fuzzy", { q, lim: limit }),
     user
       ? supabase
           .from("profiles")

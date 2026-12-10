@@ -102,15 +102,20 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
   let matchedDistilleries: MatchedDistillery[] = [];
 
   if (filters.q && filters.page === 1) {
-    const safeQ = filters.q.replace(/[%_\\]/g, (m) => `\\${m}`);
-    const { data: distRows } = await supabase
-      .from("distilleries")
-      .select("id, name, name_kr, country, region")
-      .or(`name.ilike.%${safeQ}%,name_kr.ilike.%${safeQ}%`)
-      .order("name")
-      .limit(3);
+    // fuzzy 매칭 — 오타/음역 변형(맥켈란↔맥캘란) 커버
+    const { data: distRows } = await supabase.rpc("search_distilleries_fuzzy", {
+      q: filters.q,
+      lim: 3,
+    });
 
-    const dists = distRows ?? [];
+    const dists = (distRows ?? []) as Array<{
+      id: string;
+      name: string;
+      name_kr: string | null;
+      country: WhiskyCountry;
+      region: string | null;
+      match_score: number;
+    }>;
     if (dists.length > 0) {
       const perDist = 8;
       const lineupResults = await Promise.all(

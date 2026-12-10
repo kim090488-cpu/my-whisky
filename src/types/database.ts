@@ -919,7 +919,36 @@ export interface Database {
         Relationships: [];
       };
     };
-    Functions: Record<string, never>;
+    Functions: {
+      search_distilleries_fuzzy: {
+        Args: { q: string; lim?: number };
+        Returns: Array<{
+          id: string;
+          name: string;
+          name_kr: string | null;
+          country: WhiskyCountry;
+          region: string | null;
+          match_score: number;
+        }>;
+      };
+      search_bottlings_fuzzy: {
+        Args: { q: string; lim?: number };
+        Returns: Array<{
+          id: string;
+          name: string;
+          name_kr: string | null;
+          age_years: number | null;
+          abv: number | null;
+          distillery_name: string | null;
+          distillery_name_kr: string | null;
+          country: WhiskyCountry;
+          region: string | null;
+          avg_score: number | null;
+          tasting_count: number | null;
+          match_score: number;
+        }>;
+      };
+    };
     Enums: {
       distillery_status: DistilleryStatus;
       whisky_country: WhiskyCountry;

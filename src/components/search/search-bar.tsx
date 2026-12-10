@@ -21,12 +21,12 @@ type BottlingHit = {
   name_kr: string | null;
   age_years: number | null;
   abv: number | null;
-  distillery_name: string;
+  distillery_name: string | null;
   distillery_name_kr: string | null;
   country: WhiskyCountry;
   region: string | null;
   avg_score: number | null;
-  tasting_count: number;
+  tasting_count: number | null;
 };
 
 type UserHit = {
@@ -203,7 +203,7 @@ export function SearchBar() {
                     title={b.name_kr ?? b.name}
                     meta={
                       <>
-                        {COUNTRY_FLAG[b.country]} {b.distillery_name_kr ?? b.distillery_name} ·{" "}
+                        {COUNTRY_FLAG[b.country]} {b.distillery_name_kr ?? b.distillery_name ?? "증류소 미상"} ·{" "}
                         {formatAge(b.age_years)} · {formatAbv(b.abv)}
                       </>
                     }
@@ -212,7 +212,7 @@ export function SearchBar() {
                         <span className="text-xs text-amber-300">
                           {b.avg_score}
                           <span className="ml-0.5 text-[10px] text-neutral-500">
-                            ({b.tasting_count})
+                            ({b.tasting_count ?? 0})
                           </span>
                         </span>
                       ) : null
