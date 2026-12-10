@@ -26,6 +26,7 @@ export type AdminActionType =
   | "suspend_user" | "unsuspend_user"
   | "update_feedback";
 export type CommunityCategory = "question" | "recommendation" | "tip" | "free";
+export type ShelfTheme = "wood" | "glass" | "modern" | "vintage";
 
 export interface Database {
   public: {
@@ -629,6 +630,25 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["price_records"]["Insert"]>;
         Relationships: [];
       };
+      collection_shelves: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          theme: ShelfTheme;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          name: string;
+          theme?: ShelfTheme;
+          sort_order?: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["collection_shelves"]["Insert"]>;
+        Relationships: [];
+      };
       collection_items: {
         Row: {
           id: string;
@@ -642,6 +662,7 @@ export interface Database {
           purchase_place: string | null;
           notes: string | null;
           cutout_url: string | null;
+          shelf_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -656,6 +677,7 @@ export interface Database {
           purchase_place?: string | null;
           notes?: string | null;
           cutout_url?: string | null;
+          shelf_id?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["collection_items"]["Insert"]>;
         Relationships: [
@@ -961,6 +983,7 @@ export interface Database {
       post_visibility: PostVisibility;
       recommended_for_kind: RecommendedForKind;
       community_category: CommunityCategory;
+      shelf_theme: ShelfTheme;
     };
     CompositeTypes: Record<string, never>;
   };

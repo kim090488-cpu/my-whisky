@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, ImageIcon, Loader2, RotateCcw, Check } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { SHELF_THEMES } from "@/lib/shelves/theme";
+import type { ShelfTheme } from "@/types/database";
 
 type Bottling = {
   id: string;
@@ -13,9 +15,24 @@ type Bottling = {
   distillery_name_kr: string | null;
 };
 
+type ShelfOption = {
+  id: string;
+  name: string;
+  theme: ShelfTheme;
+};
+
 type Stage = "camera" | "preview" | "removing" | "removed" | "saving";
 
-export function AddPhotoCapture({ userId }: { userId: string }) {
+export function AddPhotoCapture({
+  userId,
+  shelves,
+  preselectShelfId,
+}: {
+  userId: string;
+  shelves: ShelfOption[];
+  preselectShelfId: string;
+}) {
+  const [shelfId, setShelfId] = useState<string>(preselectShelfId);
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -174,10 +191,12 @@ export function AddPhotoCapture({ userId }: { userId: string }) {
         bottling_id: selectedBottling.id,
         status: "owned",
         cutout_url: path,
+        shelf_id: shelfId === "base" ? null : shelfId,
       });
       if (insertErr) throw insertErr;
 
-      router.push("/me/collection/shelf");
+      const dest = shelfId === "base" ? "/me/collection/shelf/base" : `/me/collection/shelf/${shelfId}`;
+      router.push(dest);
       router.refresh();
     } catch (e) {
       setSaveError((e as Error).message);
@@ -304,6 +323,50 @@ export function AddPhotoCapture({ userId }: { userId: string }) {
             >
               <RotateCcw className="mr-1 inline size-4" /> 다시 찍기
             </button>
+          </div>
+
+          <div className="rounded-lg border border-border bg-card/40 p-4">
+            <label className="text-xs font-medium text-muted-foreground">
+              어느 선반에 올릴까요?
+            </label>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setShelfId("base")}
+                className={`rounded-md border px-3 py-1.5 text-xs transition-colors ${
+                  shelfId === "base"
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                🪵 기본
+              </button>
+              {shelves.map((s) => {
+                const spec = SHELF_THEMES[s.theme];
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setShelfId(s.id)}
+                    className={`rounded-md border px-3 py-1.5 text-xs transition-colors ${
+                      shelfId === s.id
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {spec.emoji} {s.name}
+                  </button>
+                );
+              })}
+              <a
+                href="/me/collection/shelf/new"
+                target="_blank"
+                rel="noopener"
+                className="rounded-md border border-dashed border-border px-3 py-1.5 text-xs text-muted-foreground hover:border-primary/60 hover:text-primary"
+              >
+                + 새 선반
+              </a>
+            </div>
           </div>
 
           <div className="rounded-lg border border-border bg-card/40 p-4">

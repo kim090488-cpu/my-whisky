@@ -1,39 +1,50 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { Shelf, FinishedSection, WishlistSection } from "./_shelf";
-import type { CollectionStatus, WhiskyCountry } from "@/types/database";
+import { ShelfThumbnail } from "./_shelf";
+import type { ShelfBottle } from "./_types";
+import type { ShelfTheme } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "내 선반장 · ds.whiskey" };
 
-export type ShelfBottle = {
-  itemId: string;
-  bottlingId: string;
-  status: CollectionStatus;
+const BASE_SHELF_ID = "base"; // shelf_id=null 아이템 가상 묶음
+
+type ShelfRow = {
+  id: string; // 가상 "base" 또는 uuid
   name: string;
-  name_kr: string | null;
-  distillery_name: string | null;
-  distillery_name_kr: string | null;
-  country: WhiskyCountry | null;
-  label_image_url: string | null;
-  cutout_url: string | null;
+  theme: ShelfTheme;
+  bottles: ShelfBottle[];
+  count: number;
 };
 
-export default async function CollectionShelfPage() {
+export default async function CollectionShelvesPage() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/me/collection/shelf");
 
-  const { data: items } = await supabase
-    .from("collection_items")
-    .select("id, bottling_id, status, cutout_url, created_at")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false });
+  const [shelvesRes, itemsRes] = await Promise.all([
+    supabase
+      .from("collection_shelves")
+      .select("id, name, theme, sort_order, created_at")
+      .eq("user_id", user.id)
+      .order("sort_order")
+      .order("created_at"),
+    supabase
+      .from("collection_items")
+      .select("id, bottling_id, status, cutout_url, shelf_id, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false }),
+  ]);
 
-  const ids = (items ?? []).map((it) => it.bottling_id).filter((x): x is string => typeof x === "string");
+  const userShelves = shelvesRes.data ?? [];
+  const items = itemsRes.data ?? [];
+
+  // bottling_card_stats bulk fetch
+  const ids = items.map((it) => it.bottling_id).filter((x): x is string => typeof x === "string");
   const bottlingMap = new Map<string, Omit<ShelfBottle, "itemId" | "status" | "bottlingId" | "cutout_url">>();
   if (ids.length > 0) {
     const { data: rows } = await supabase
@@ -53,11 +64,9 @@ export default async function CollectionShelfPage() {
     });
   }
 
-  const owned: ShelfBottle[] = [];
-  const opened: ShelfBottle[] = [];
-  const finished: ShelfBottle[] = [];
-  const wishlist: ShelfBottle[] = [];
-  for (const it of items ?? []) {
+  // shelf_id별 그룹핑 + bottling 정보 조합
+  const byShelf = new Map<string, ShelfBottle[]>();
+  for (const it of items) {
     if (!it.bottling_id) continue;
     const b = bottlingMap.get(it.bottling_id);
     if (!b) continue;
@@ -68,25 +77,48 @@ export default async function CollectionShelfPage() {
       cutout_url: it.cutout_url,
       ...b,
     };
-    if (it.status === "owned") owned.push(bottle);
-    else if (it.status === "opened") opened.push(bottle);
-    else if (it.status === "finished") finished.push(bottle);
-    else if (it.status === "wishlist") wishlist.push(bottle);
+    const key = it.shelf_id ?? BASE_SHELF_ID;
+    const list = byShelf.get(key) ?? [];
+    list.push(bottle);
+    byShelf.set(key, list);
   }
 
-  const shelfBottles = [...opened, ...owned]; // opened 먼저 (지금 마시는 것)
-  const total = owned.length + opened.length + finished.length + wishlist.length;
+  const shelves: ShelfRow[] = [];
+
+  // "기본" 선반 — shelf_id=null 아이템이 있거나, 유저가 shelf 하나도 없으면 항상 표시
+  const baseBottles = byShelf.get(BASE_SHELF_ID) ?? [];
+  if (baseBottles.length > 0 || userShelves.length === 0) {
+    shelves.push({
+      id: BASE_SHELF_ID,
+      name: "기본",
+      theme: "wood",
+      bottles: baseBottles,
+      count: baseBottles.length,
+    });
+  }
+
+  // 유저 생성 선반
+  for (const s of userShelves) {
+    const b = byShelf.get(s.id) ?? [];
+    shelves.push({
+      id: s.id,
+      name: s.name,
+      theme: s.theme,
+      bottles: b,
+      count: b.length,
+    });
+  }
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">
-      <div className="mb-6 flex items-start justify-between gap-4">
+      <Link href="/me" className="text-sm text-muted-foreground hover:text-foreground">
+        ← 내 페이지
+      </Link>
+      <div className="mt-3 flex items-start justify-between gap-4">
         <div>
-          <Link href="/me" className="text-sm text-muted-foreground hover:text-foreground">
-            ← 내 페이지
-          </Link>
-          <h1 className="mt-2 font-serif text-3xl tracking-tight">내 선반장</h1>
+          <h1 className="font-serif text-3xl tracking-tight">내 선반장</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            총 {total}병 · 소장 {owned.length} · 개봉 {opened.length} · 비움 {finished.length} · 위시 {wishlist.length}
+            선반 {shelves.length}개 · 총 {items.length}병
           </p>
         </div>
         <Link
@@ -97,10 +129,26 @@ export default async function CollectionShelfPage() {
         </Link>
       </div>
 
-      <div className="space-y-8">
-        <Shelf bottles={shelfBottles} />
-        {finished.length > 0 && <FinishedSection bottles={finished} />}
-        {wishlist.length > 0 && <WishlistSection bottles={wishlist} />}
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {shelves.map((s) => (
+          <ShelfThumbnail
+            key={s.id}
+            bottles={s.bottles.slice(0, 8)}
+            theme={s.theme}
+            name={s.name}
+            count={s.count}
+            href={`/me/collection/shelf/${s.id}`}
+          />
+        ))}
+        <Link
+          href="/me/collection/shelf/new"
+          className="group flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-card/20 p-6 text-center text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary"
+        >
+          <div className="rounded-full border border-current p-2">
+            <Plus className="size-5" />
+          </div>
+          <div className="text-xs">새 선반 만들기</div>
+        </Link>
       </div>
     </main>
   );
