@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 // 851-labs/background-remover (BRIA 2.0 기반). 모델명은 env로 교체 가능.
 // 비용: 장당 약 $0.001~0.003 수준 (2026-12 기준, 모델 평균 처리시간 x per-sec 요금)
-// 엔드포인트 /v1/models/{owner}/{model}/predictions 는 version 생략 시 자동 최신 — version hash 관리 불필요.
+// /v1/predictions 는 2025-08부터 owner/name 형식을 받음 — 커뮤니티 모델도 version hash 없이 최신 사용 가능.
+// (/v1/models/{owner}/{name}/predictions 는 공식 모델 전용 → 커뮤니티 모델은 404)
 const MODEL = process.env.REPLICATE_BG_MODEL ?? "851-labs/background-remover";
 
 export async function POST(request: Request) {
@@ -58,9 +59,9 @@ export async function POST(request: Request) {
   }
 
   // Prefer: wait 로 동기화 — 모델 처리에 보통 2~10초. Vercel 함수 timeout(60s)에 여유 둠.
-  // /v1/models/{owner}/{model}/predictions 는 body에 version 생략 — 모델의 latest 자동 사용.
+  // body.model 에 owner/name 만 넣으면 최신 version 자동 사용.
   const predictRes = await fetch(
-    `https://api.replicate.com/v1/models/${MODEL}/predictions`,
+    "https://api.replicate.com/v1/predictions",
     {
       method: "POST",
       headers: {
@@ -69,6 +70,7 @@ export async function POST(request: Request) {
         Prefer: "wait=55",
       },
       body: JSON.stringify({
+        model: MODEL,
         input: { image: dataUri, format: "png" },
       }),
     },
