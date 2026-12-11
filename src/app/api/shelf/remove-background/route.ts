@@ -6,11 +6,10 @@ import { rateLimit } from "@/lib/auth/rate-limit";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// 851-labs/background-remover (BRIA 2.0 기반). 모델 version은 env로 교체 가능.
+// 851-labs/background-remover (BRIA 2.0 기반). 모델명은 env로 교체 가능.
 // 비용: 장당 약 $0.001~0.003 수준 (2026-12 기준, 모델 평균 처리시간 x per-sec 요금)
-const MODEL_VERSION =
-  process.env.REPLICATE_BG_MODEL_VERSION ??
-  "a029dff38972b5fda4ec5d75d7d1cd25aeff621d2cf4946a41055d7db66b80bc";
+// 엔드포인트 /v1/models/{owner}/{model}/predictions 는 version 생략 시 자동 최신 — version hash 관리 불필요.
+const MODEL = process.env.REPLICATE_BG_MODEL ?? "851-labs/background-remover";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -59,18 +58,21 @@ export async function POST(request: Request) {
   }
 
   // Prefer: wait 로 동기화 — 모델 처리에 보통 2~10초. Vercel 함수 timeout(60s)에 여유 둠.
-  const predictRes = await fetch("https://api.replicate.com/v1/predictions", {
-    method: "POST",
-    headers: {
-      Authorization: `Token ${replicateToken}`,
-      "Content-Type": "application/json",
-      Prefer: "wait=55",
+  // /v1/models/{owner}/{model}/predictions 는 body에 version 생략 — 모델의 latest 자동 사용.
+  const predictRes = await fetch(
+    `https://api.replicate.com/v1/models/${MODEL}/predictions`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Token ${replicateToken}`,
+        "Content-Type": "application/json",
+        Prefer: "wait=55",
+      },
+      body: JSON.stringify({
+        input: { image: dataUri, format: "png" },
+      }),
     },
-    body: JSON.stringify({
-      version: MODEL_VERSION,
-      input: { image: dataUri, format: "png" },
-    }),
-  });
+  );
 
   if (!predictRes.ok) {
     const err = await predictRes.text().catch(() => "");
