@@ -42,7 +42,7 @@ export default function AddPhotoScreen() {
   const [shelfId, setShelfId] = useState<string>(shelf_id ?? "base");
   const [stage, setStage] = useState<Stage>("picker");
   const [cutoutUri, setCutoutUri] = useState<string | null>(null);
-  const [cutoutBytes, setCutoutBytes] = useState<ArrayBuffer | null>(null);
+  const [cutoutBytes, setCutoutBytes] = useState<Uint8Array | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [query, setQuery] = useState("");
@@ -131,14 +131,10 @@ export default function AddPhotoScreen() {
         { compress: JPEG_QUALITY, format: ImageManipulator.SaveFormat.JPEG },
       );
 
-      // file:// → Blob → base64 data URI (FileReader가 가장 안정적)
-      const blob = await (await fetch(manipulated.uri)).blob();
-      const dataUri = await new Promise<string>((resolve, reject) => {
-        const fr = new FileReader();
-        fr.onload = () => resolve(fr.result as string);
-        fr.onerror = () => reject(new Error("read failed"));
-        fr.readAsDataURL(blob);
-      });
+      // file:// → ArrayBuffer → base64 data URI
+      // (RN/Hermes 는 Blob([ArrayBuffer]) 미지원 → FileReader 경로 대신 직접 변환)
+      const srcBuf = await (await fetch(manipulated.uri)).arrayBuffer();
+      const dataUri = `data:image/jpeg;base64,${uint8ToBase64(new Uint8Array(srcBuf))}`;
 
       // 세션 토큰 — API route가 Bearer로 유저 확인
       const { data: { session: s } } = await supabase.auth.getSession();
@@ -163,18 +159,11 @@ export default function AddPhotoScreen() {
         throw new Error(`${resp.status} ${msg.slice(0, 140)}`);
       }
 
-      const bytes = await resp.arrayBuffer();
-      setCutoutBytes(bytes);
-
-      // 미리보기용 data URI로 다시 변환
-      const pngBlob = new Blob([bytes], { type: "image/png" });
-      const previewUri = await new Promise<string>((resolve, reject) => {
-        const fr = new FileReader();
-        fr.onload = () => resolve(fr.result as string);
-        fr.onerror = () => reject(new Error("read failed"));
-        fr.readAsDataURL(pngBlob);
-      });
-      setCutoutUri(previewUri);
+      // RN/Hermes 는 new Blob([ArrayBuffer]) 를 지원 안 함 → Uint8Array + btoa 로 직접 base64 변환
+      const buf = await resp.arrayBuffer();
+      const u8 = new Uint8Array(buf);
+      setCutoutBytes(u8);
+      setCutoutUri(`data:image/png;base64,${uint8ToBase64(u8)}`);
       setStage("removed");
     } catch (e) {
       setError(e instanceof Error ? e.message : "배경 제거 실패");
@@ -438,6 +427,19 @@ function cryptoUuid(): string {
     const v = c === "x" ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
+}
+
+// RN/Hermes 안전 base64 — chunk 로 끊어 String.fromCharCode 스택 폭발 방지
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(
+      null,
+      Array.from(bytes.subarray(i, i + chunk)),
+    );
+  }
+  return btoa(binary);
 }
 
 const styles = StyleSheet.create({
