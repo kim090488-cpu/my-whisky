@@ -886,6 +886,23 @@ export interface Database {
         Args: { p_feedback_id: string; p_status: FeedbackStatus; p_admin_note?: string | null };
         Returns: void;
       };
+      search_bottlings_fuzzy: {
+        Args: { q: string; lim?: number };
+        Returns: Array<{
+          id: string;
+          name: string;
+          name_kr: string | null;
+          age_years: number | null;
+          abv: number | null;
+          distillery_name: string | null;
+          distillery_name_kr: string | null;
+          country: WhiskyCountry;
+          region: string | null;
+          avg_score: number | null;
+          tasting_count: number | null;
+          match_score: number;
+        }>;
+      };
     };
     Enums: {
       distillery_status: DistilleryStatus;
