@@ -408,6 +408,12 @@ function LoggedIn() {
         />
         <MenuDivider />
         <MenuItem
+          icon="albums-outline"
+          label="내 컬렉션"
+          onPress={() => router.push("/(tabs)/collection" as never)}
+        />
+        <MenuDivider />
+        <MenuItem
           icon="library-outline"
           label="내 선반장"
           onPress={() => router.push("/collection/shelf" as never)}
