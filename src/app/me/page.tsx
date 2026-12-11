@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { COLLECTION_LABEL } from "@/lib/format";
 import { Avatar } from "@/components/avatar";
 import { ReferralCard } from "@/components/me/referral-card";
-import { NotebookPen, Library, Pencil, Rss, Bell, Sparkles, Trash2, Mail, KeyRound } from "lucide-react";
+import { NotebookPen, Library, Pencil, Rss, Bell, Sparkles, Trash2, Mail, KeyRound, GalleryVerticalEnd } from "lucide-react";
 import type { CollectionStatus } from "@/types/database";
 import { loadTasteProfile } from "@/lib/tastings/taste-profile";
 import { TasteProfileChips } from "@/components/social/taste-profile-chips";
@@ -127,6 +127,13 @@ export default async function MePage() {
         >
           <Library className="size-4" />
           내 컬렉션
+        </Link>
+        <Link
+          href="/me/collection/shelf"
+          className="inline-flex items-center gap-2 rounded-md border border-border bg-card/40 px-4 py-2 transition-colors hover:border-foreground/30 hover:bg-card"
+        >
+          <GalleryVerticalEnd className="size-4" />
+          내 선반
         </Link>
         <Link
           href="/me/tastings"

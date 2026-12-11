@@ -96,6 +96,11 @@ function RootLayout() {
           <Stack.Screen name="picks" options={{ title: "맞춤 추천" }} />
           <Stack.Screen name="distilleries/index" options={{ title: "증류소" }} />
           <Stack.Screen name="distilleries/[id]" options={{ title: "" }} />
+          <Stack.Screen name="collection/shelf/index" options={{ title: "내 선반장" }} />
+          <Stack.Screen name="collection/shelf/[id]/index" options={{ title: "" }} />
+          <Stack.Screen name="collection/shelf/[id]/edit" options={{ title: "선반 편집" }} />
+          <Stack.Screen name="collection/shelf/new" options={{ title: "새 선반" }} />
+          <Stack.Screen name="collection/add-photo" options={{ title: "사진 올리기" }} />
           <Stack.Screen name="tastings/index" options={{ title: "테이스팅 노트" }} />
           <Stack.Screen name="tastings/[id]/index" options={{ title: "노트" }} />
           <Stack.Screen name="tastings/[id]/edit" options={{ title: "노트 수정" }} />

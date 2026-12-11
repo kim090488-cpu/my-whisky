@@ -5,6 +5,7 @@ import { supabase } from "./supabase";
 export const TASTING_PHOTOS_BUCKET = "tasting-photos";
 export const BOTTLING_IMAGES_BUCKET = "bottling-images";
 export const POST_PHOTOS_BUCKET = "post-photos";
+export const COLLECTION_CUTOUTS_BUCKET = "collection-cutouts";
 
 const MAX_EDGE = 2048;
 const JPEG_QUALITY = 0.85;
@@ -110,6 +111,10 @@ export function tastingPhotoUrl(pathOrUrl: string | null | undefined): string | 
 
 export function bottlingImageUrl(pathOrUrl: string | null | undefined): string | null {
   return publicUrl(BOTTLING_IMAGES_BUCKET, pathOrUrl);
+}
+
+export function collectionCutoutUrl(pathOrUrl: string | null | undefined): string | null {
+  return publicUrl(COLLECTION_CUTOUTS_BUCKET, pathOrUrl);
 }
 
 // ── post-photos signed URL (private bucket, 2026-07-28~) ──

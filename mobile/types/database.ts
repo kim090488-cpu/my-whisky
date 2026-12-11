@@ -20,6 +20,7 @@ export type ReportReason = "spam" | "abuse" | "false_info" | "copyright" | "othe
 export type ReportStatus = "open" | "in_progress" | "resolved" | "dismissed";
 export type FeedbackStatus = "open" | "in_progress" | "resolved";
 export type CommunityCategory = "question" | "recommendation" | "tip" | "free";
+export type ShelfTheme = "wood" | "glass" | "modern" | "vintage";
 export type AdminActionType =
   | "hide_tasting" | "unhide_tasting"
   | "hide_comment" | "unhide_comment"
@@ -408,6 +409,27 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["price_records"]["Insert"]>;
         Relationships: [];
       };
+      collection_shelves: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          theme: ShelfTheme;
+          sort_order: number;
+          is_public: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          name: string;
+          theme?: ShelfTheme;
+          sort_order?: number;
+          is_public?: boolean;
+        };
+        Update: Partial<Database["public"]["Tables"]["collection_shelves"]["Insert"]>;
+        Relationships: [];
+      };
       collection_items: {
         Row: {
           id: string;
@@ -420,6 +442,8 @@ export interface Database {
           purchase_date: string | null;
           purchase_place: string | null;
           notes: string | null;
+          cutout_url: string | null;
+          shelf_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -433,6 +457,8 @@ export interface Database {
           purchase_date?: string | null;
           purchase_place?: string | null;
           notes?: string | null;
+          cutout_url?: string | null;
+          shelf_id?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["collection_items"]["Insert"]>;
         Relationships: [];
