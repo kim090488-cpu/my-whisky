@@ -8,9 +8,26 @@ export const dynamic = "force-dynamic";
 
 // 851-labs/background-remover (BRIA 2.0 기반). 모델명은 env로 교체 가능.
 // 비용: 장당 약 $0.001~0.003 수준 (2026-12 기준, 모델 평균 처리시간 x per-sec 요금)
-// /v1/predictions 는 2025-08부터 owner/name 형식을 받음 — 커뮤니티 모델도 version hash 없이 최신 사용 가능.
-// (/v1/models/{owner}/{name}/predictions 는 공식 모델 전용 → 커뮤니티 모델은 404)
+// 커뮤니티 모델 → /v1/predictions 는 version hash 필수.
+// GET /v1/models/{owner}/{name} 로 latest_version.id 조회해 module-level 캐시 (warm 인스턴스 재사용).
 const MODEL = process.env.REPLICATE_BG_MODEL ?? "851-labs/background-remover";
+
+let cachedVersion: { model: string; id: string } | null = null;
+async function getLatestVersionId(token: string): Promise<string> {
+  if (cachedVersion?.model === MODEL) return cachedVersion.id;
+  const res = await fetch(`https://api.replicate.com/v1/models/${MODEL}`, {
+    headers: { Authorization: `Token ${token}` },
+  });
+  if (!res.ok) {
+    const err = await res.text().catch(() => "");
+    throw new Error(`model lookup ${res.status}: ${err.slice(0, 200)}`);
+  }
+  const data = (await res.json()) as { latest_version?: { id?: string } };
+  const id = data.latest_version?.id;
+  if (!id) throw new Error("no latest_version in model info");
+  cachedVersion = { model: MODEL, id };
+  return id;
+}
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -58,8 +75,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "image too large (max ~4MB)" }, { status: 413 });
   }
 
+  let versionId: string;
+  try {
+    versionId = await getLatestVersionId(replicateToken);
+  } catch (e) {
+    return NextResponse.json(
+      { error: String(e instanceof Error ? e.message : e).slice(0, 200) },
+      { status: 502 },
+    );
+  }
+
   // Prefer: wait 로 동기화 — 모델 처리에 보통 2~10초. Vercel 함수 timeout(60s)에 여유 둠.
-  // body.model 에 owner/name 만 넣으면 최신 version 자동 사용.
   const predictRes = await fetch(
     "https://api.replicate.com/v1/predictions",
     {
@@ -70,7 +96,7 @@ export async function POST(request: Request) {
         Prefer: "wait=55",
       },
       body: JSON.stringify({
-        model: MODEL,
+        version: versionId,
         input: { image: dataUri, format: "png" },
       }),
     },
