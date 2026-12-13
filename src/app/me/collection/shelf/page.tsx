@@ -17,6 +17,7 @@ type ShelfRow = {
   theme: ShelfTheme;
   bottles: ShelfBottle[];
   count: number;
+  isPublic: boolean | null; // "base" 는 null(뱃지 안 표시), 유저 shelf 는 true/false
 };
 
 export default async function CollectionShelvesPage() {
@@ -29,7 +30,7 @@ export default async function CollectionShelvesPage() {
   const [shelvesRes, itemsRes] = await Promise.all([
     supabase
       .from("collection_shelves")
-      .select("id, name, theme, sort_order, created_at")
+      .select("id, name, theme, is_public, sort_order, created_at")
       .eq("user_id", user.id)
       .order("sort_order")
       .order("created_at"),
@@ -94,6 +95,7 @@ export default async function CollectionShelvesPage() {
       theme: "wood",
       bottles: baseBottles,
       count: baseBottles.length,
+      isPublic: null,
     });
   }
 
@@ -106,6 +108,7 @@ export default async function CollectionShelvesPage() {
       theme: s.theme,
       bottles: b,
       count: b.length,
+      isPublic: s.is_public ?? false,
     });
   }
 
@@ -138,6 +141,7 @@ export default async function CollectionShelvesPage() {
             name={s.name}
             count={s.count}
             href={`/me/collection/shelf/${s.id}`}
+            isPublic={s.isPublic}
           />
         ))}
         <Link

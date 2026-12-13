@@ -160,6 +160,21 @@ export default function ShelfDetailScreen() {
     }, [session, sessionLoading, load]),
   );
 
+  async function togglePublic() {
+    if (!meta || !id || meta.isBase || !session) return;
+    const next = !meta.isPublic;
+    const { error } = await supabase
+      .from("collection_shelves")
+      .update({ is_public: next })
+      .eq("id", id)
+      .eq("user_id", session.user.id);
+    if (error) {
+      Alert.alert("변경 실패", "공개 설정을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
+    setMeta({ ...meta, isPublic: next });
+  }
+
   async function onShare() {
     if (!meta || meta.isBase || !username) return;
     if (!meta.isPublic) {
@@ -274,6 +289,58 @@ export default function ShelfDetailScreen() {
           <Ionicons name="camera-outline" size={16} color="#0a0a0a" />
           <Text style={styles.addBtnText}>사진 올리기</Text>
         </Pressable>
+
+        {!meta.isBase && (
+          <Pressable
+            onPress={togglePublic}
+            style={({ pressed }) => [
+              styles.visibilityRow,
+              meta.isPublic
+                ? styles.visibilityRowPublic
+                : styles.visibilityRowPrivate,
+              pressed && { opacity: 0.8 },
+            ]}
+          >
+            <View style={{ flex: 1 }}>
+              <View style={styles.visibilityRowHead}>
+                <View
+                  style={[
+                    styles.visibilityPill,
+                    meta.isPublic
+                      ? styles.visibilityPillPublic
+                      : styles.visibilityPillPrivate,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.visibilityPillText,
+                      meta.isPublic
+                        ? styles.visibilityPillTextPublic
+                        : styles.visibilityPillTextPrivate,
+                    ]}
+                  >
+                    {meta.isPublic ? "공개" : "비공개"}
+                  </Text>
+                </View>
+                <Text style={styles.visibilityHeadText}>
+                  {meta.isPublic
+                    ? "커뮤니티에서 볼 수 있어요"
+                    : "나만 볼 수 있어요"}
+                </Text>
+              </View>
+              <Text style={styles.visibilityDesc}>
+                {meta.isPublic
+                  ? "눌러서 비공개로 전환"
+                  : "눌러서 공개 선반장에 올리기"}
+              </Text>
+            </View>
+            <Ionicons
+              name={meta.isPublic ? "lock-open-outline" : "earth-outline"}
+              size={18}
+              color={meta.isPublic ? "#fde68a" : "#a3a3a3"}
+            />
+          </Pressable>
+        )}
 
         <View style={{ marginTop: 16 }}>
           <LinearGradient
@@ -405,6 +472,49 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   addBtnText: { color: "#0a0a0a", fontSize: 13, fontWeight: "700" },
+
+  visibilityRow: {
+    marginTop: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  visibilityRowPublic: {
+    borderColor: "rgba(251,191,36,0.4)",
+    backgroundColor: "rgba(251,191,36,0.07)",
+  },
+  visibilityRowPrivate: {
+    borderColor: "#262626",
+    backgroundColor: "rgba(23,23,23,0.5)",
+  },
+  visibilityRowHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  visibilityPill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  visibilityPillPublic: {
+    borderColor: "rgba(251,191,36,0.5)",
+    backgroundColor: "rgba(251,191,36,0.2)",
+  },
+  visibilityPillPrivate: {
+    borderColor: "#404040",
+    backgroundColor: "transparent",
+  },
+  visibilityPillText: { fontSize: 10, fontWeight: "700" },
+  visibilityPillTextPublic: { color: "#fde68a" },
+  visibilityPillTextPrivate: { color: "#a3a3a3" },
+  visibilityHeadText: { color: "#fafafa", fontSize: 12, fontWeight: "500" },
+  visibilityDesc: { color: "#737373", fontSize: 11, marginTop: 3 },
 
   shelfContainer: {
     padding: 14,

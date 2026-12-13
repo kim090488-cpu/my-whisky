@@ -136,12 +136,14 @@ export function ShelfThumbnail({
   name,
   count,
   href,
+  isPublic,
 }: {
   bottles: ShelfBottle[]; // 최대 몇 개 미리보기
   theme: ShelfTheme;
   name: string;
   count: number;
   href: string;
+  isPublic?: boolean | null;
 }) {
   const spec = SHELF_THEMES[theme];
   // 2단 썸네일 — 각 단 4개까지
@@ -151,8 +153,20 @@ export function ShelfThumbnail({
   return (
     <Link
       href={href}
-      className={`group block overflow-hidden rounded-xl border ${spec.thumbContainerCls} transition-transform hover:-translate-y-1`}
+      className={`group block overflow-hidden rounded-xl border ${spec.thumbContainerCls} relative transition-transform hover:-translate-y-1`}
     >
+      {isPublic !== undefined && isPublic !== null && (
+        <span
+          className={
+            "absolute right-2 top-2 z-10 rounded-full border px-1.5 py-0.5 text-[9px] font-medium backdrop-blur-sm " +
+            (isPublic
+              ? "border-amber-400/40 bg-amber-400/15 text-amber-200"
+              : "border-border bg-background/70 text-muted-foreground")
+          }
+        >
+          {isPublic ? "공개" : "비공개"}
+        </span>
+      )}
       <div className="p-3">
         {rows.map((row, i) => (
           <div key={i} className="mb-2 last:mb-0">

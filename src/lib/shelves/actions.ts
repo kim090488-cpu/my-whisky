@@ -57,6 +57,28 @@ export async function updateShelf(fd: FormData) {
   revalidatePath(`/me/collection/shelf/${id}`);
 }
 
+export async function toggleShelfPublic(fd: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const id = String(fd.get("id") ?? "");
+  const nextPublic = fd.get("next") === "public";
+  if (!id) return;
+
+  await supabase
+    .from("collection_shelves")
+    .update({ is_public: nextPublic })
+    .eq("id", id)
+    .eq("user_id", user.id);
+
+  revalidatePath("/me/collection/shelf");
+  revalidatePath(`/me/collection/shelf/${id}`);
+  revalidatePath("/community/shelves");
+}
+
 export async function deleteShelf(fd: FormData) {
   const supabase = await createClient();
   const {

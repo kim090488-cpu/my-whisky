@@ -33,6 +33,7 @@ type ShelfRow = {
   theme: ShelfTheme;
   bottles: ShelfBottle[];
   count: number;
+  isPublic: boolean | null; // "base" 는 null, 유저 shelf 는 true/false
 };
 
 export default function ShelfListScreen() {
@@ -51,7 +52,7 @@ export default function ShelfListScreen() {
     const [shelvesRes, itemsRes] = await Promise.all([
       supabase
         .from("collection_shelves")
-        .select("id, name, theme, sort_order, created_at")
+        .select("id, name, theme, is_public, sort_order, created_at")
         .eq("user_id", session.user.id)
         .order("sort_order")
         .order("created_at"),
@@ -114,6 +115,7 @@ export default function ShelfListScreen() {
         theme: "wood",
         bottles: baseBottles,
         count: baseBottles.length,
+        isPublic: null,
       });
     }
     for (const s of userShelves) {
@@ -124,6 +126,7 @@ export default function ShelfListScreen() {
         theme: s.theme,
         bottles: b,
         count: b.length,
+        isPublic: s.is_public ?? false,
       });
     }
 
@@ -198,6 +201,7 @@ export default function ShelfListScreen() {
                 theme={s.theme}
                 name={s.name}
                 count={s.count}
+                isPublic={s.isPublic}
                 onPress={() => router.push(`/collection/shelf/${s.id}` as never)}
               />
             ))}
@@ -222,12 +226,14 @@ function ShelfThumbnail({
   theme,
   name,
   count,
+  isPublic,
   onPress,
 }: {
   bottles: ShelfBottle[];
   theme: ShelfTheme;
   name: string;
   count: number;
+  isPublic: boolean | null;
   onPress: () => void;
 }) {
   const spec = SHELF_THEMES[theme];
@@ -240,6 +246,25 @@ function ShelfThumbnail({
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.75 }]}
     >
+      {isPublic !== null && (
+        <View
+          style={[
+            styles.visibilityBadge,
+            isPublic ? styles.visibilityBadgePublic : styles.visibilityBadgePrivate,
+          ]}
+        >
+          <Text
+            style={[
+              styles.visibilityBadgeText,
+              isPublic
+                ? styles.visibilityBadgeTextPublic
+                : styles.visibilityBadgeTextPrivate,
+            ]}
+          >
+            {isPublic ? "공개" : "비공개"}
+          </Text>
+        </View>
+      )}
       <LinearGradient
         colors={spec.containerGradient}
         style={[styles.cardGradient, { borderColor: spec.containerBorder }]}
@@ -311,7 +336,30 @@ const styles = StyleSheet.create({
     backgroundColor: "#0a0a0a",
     borderWidth: 1,
     borderColor: "#262626",
+    position: "relative",
   },
+  visibilityBadge: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    zIndex: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  visibilityBadgePublic: {
+    borderColor: "rgba(251,191,36,0.5)",
+    backgroundColor: "rgba(251,191,36,0.2)",
+  },
+  visibilityBadgePrivate: {
+    borderColor: "#404040",
+    backgroundColor: "rgba(10,10,10,0.7)",
+  },
+  visibilityBadgeText: { fontSize: 9, fontWeight: "600" },
+  visibilityBadgeTextPublic: { color: "#fde68a" },
+  visibilityBadgeTextPrivate: { color: "#a3a3a3" },
+
   cardGradient: {
     padding: 10,
     borderBottomWidth: 1,

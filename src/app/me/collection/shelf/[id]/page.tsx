@@ -3,8 +3,13 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Shelf } from "../_shelf";
 import { SHELF_THEMES } from "@/lib/shelves/theme";
+import { toggleShelfPublic } from "@/lib/shelves/actions";
 import type { ShelfBottle } from "../_types";
 import type { ShelfTheme } from "@/types/database";
+
+// React 19 form action void 반환 요구 — 캐스팅
+type FormAction = (fd: FormData) => Promise<void>;
+const togglePublicAction = toggleShelfPublic as unknown as FormAction;
 
 export const dynamic = "force-dynamic";
 
@@ -36,16 +41,18 @@ export default async function ShelfDetailPage({ params }: { params: Params }) {
   const isBase = id === BASE_SHELF_ID;
   let shelfName = "기본";
   let theme: ShelfTheme = "wood";
+  let isPublic = false;
 
   if (!isBase) {
     const { data: shelf } = await supabase
       .from("collection_shelves")
-      .select("id, name, theme, user_id")
+      .select("id, name, theme, is_public, user_id")
       .eq("id", id)
       .maybeSingle();
     if (!shelf || shelf.user_id !== user.id) notFound();
     shelfName = shelf.name;
     theme = shelf.theme;
+    isPublic = !!shelf.is_public;
   }
 
   let itemsQ = supabase
@@ -98,7 +105,7 @@ export default async function ShelfDetailPage({ params }: { params: Params }) {
         ← 선반 목록
       </Link>
       <div className="mt-3 flex items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h1 className="font-serif text-3xl tracking-tight">
             <span className="mr-2">{spec.emoji}</span>
             {shelfName}
@@ -124,6 +131,56 @@ export default async function ShelfDetailPage({ params }: { params: Params }) {
           )}
         </div>
       </div>
+
+      {!isBase && (
+        <form
+          action={togglePublicAction}
+          className={
+            "mt-4 flex items-center justify-between gap-3 rounded-lg border p-3 " +
+            (isPublic
+              ? "border-amber-400/30 bg-amber-400/5"
+              : "border-border bg-card/40")
+          }
+        >
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="next" value={isPublic ? "private" : "public"} />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span
+                className={
+                  "rounded-full border px-1.5 py-0.5 text-[10px] font-medium " +
+                  (isPublic
+                    ? "border-amber-400/50 bg-amber-400/15 text-amber-200"
+                    : "border-border text-muted-foreground")
+                }
+              >
+                {isPublic ? "공개" : "비공개"}
+              </span>
+              <span className="text-xs text-foreground">
+                {isPublic
+                  ? "이 선반은 커뮤니티에서 볼 수 있어요"
+                  : "나만 볼 수 있어요"}
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {isPublic
+                ? "비공개로 바꾸면 커뮤니티 목록·보틀링 상세에서 즉시 사라집니다"
+                : "공개하면 /community/shelves 에 노출됩니다"}
+            </p>
+          </div>
+          <button
+            type="submit"
+            className={
+              "shrink-0 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors " +
+              (isPublic
+                ? "border-border bg-card text-muted-foreground hover:text-foreground"
+                : "border-amber-400/60 bg-amber-400/20 text-amber-200 hover:bg-amber-400/30")
+            }
+          >
+            {isPublic ? "비공개로" : "공개로"}
+          </button>
+        </form>
+      )}
 
       <div className="mt-6">
         <Shelf
