@@ -5,12 +5,23 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "관리 · my-whisky" };
 
+function getKstTodayStartIso(): string {
+  // KST 오늘 자정 00:00 (= UTC 전날 15:00) 을 ISO 문자열로
+  const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const y = kst.getUTCFullYear();
+  const m = kst.getUTCMonth();
+  const d = kst.getUTCDate();
+  return new Date(Date.UTC(y, m, d) - 9 * 60 * 60 * 1000).toISOString();
+}
+
 export default async function AdminDashboardPage() {
   const supabase = await createClient();
 
   const nowIso = new Date().toISOString();
   const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const since10min = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const kstTodayStart = getKstTodayStartIso();
 
   // 전체 데이터 카운트 + 긴급·24h·7d 카운트 한 번에
   const [
@@ -40,12 +51,27 @@ export default async function AdminDashboardPage() {
     supabase.from("tastings").select("*", { count: "exact", head: true }).gt("created_at", since7d),
   ]);
 
-  // DAU: 지난 24h 내 last_seen_at (middleware가 10분 TTL로 UPDATE)
-  const { count: dau24hCount } = await supabase
-    .from("profiles")
-    .select("*", { count: "exact", head: true })
-    .gt("last_seen_at", since24h);
-  const dau24h = dau24hCount ?? 0;
+  // 접속자 집계 — profiles.last_seen_at (middleware 10분 TTL UPDATE)
+  // 지금(라이브): 10분 창. middleware TTL 과 일치.
+  // 오늘(KST): KST 자정 이후 접속한 유니크 유저 수 (DAU).
+  // 24h 롤링: 지난 24시간 (하루 전 지금 ~ 지금)
+  const [liveNowRes, dauTodayKstRes, dau24hRes] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("*", { count: "exact", head: true })
+      .gt("last_seen_at", since10min),
+    supabase
+      .from("profiles")
+      .select("*", { count: "exact", head: true })
+      .gt("last_seen_at", kstTodayStart),
+    supabase
+      .from("profiles")
+      .select("*", { count: "exact", head: true })
+      .gt("last_seen_at", since24h),
+  ]);
+  const liveNow = liveNowRes.count ?? 0;
+  const dauTodayKst = dauTodayKstRes.count ?? 0;
+  const dau24h = dau24hRes.count ?? 0;
 
   const openReports = openReportsC.count ?? 0;
   const openFeedback = openFeedbackC.count ?? 0;
@@ -130,6 +156,39 @@ export default async function AdminDashboardPage() {
         )}
       </section>
 
+      {/* ─── 접속 현황 ─── */}
+      <section className="mt-6">
+        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">
+          접속 현황
+        </h2>
+        <div className="grid grid-cols-3 gap-3">
+          <div className="rounded-lg border border-emerald-900/40 bg-emerald-950/15 p-4">
+            <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-emerald-400">
+              <span className="inline-block size-1.5 animate-pulse rounded-full bg-emerald-400" />
+              지금 접속
+            </div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums text-emerald-200">
+              {liveNow.toLocaleString()}
+            </div>
+            <div className="mt-0.5 text-[10px] text-neutral-500">최근 10분 활동</div>
+          </div>
+          <div className="rounded-lg border border-amber-900/40 bg-amber-950/15 p-4">
+            <div className="text-xs uppercase tracking-wide text-amber-400">오늘 접속</div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums text-amber-200">
+              {dauTodayKst.toLocaleString()}
+            </div>
+            <div className="mt-0.5 text-[10px] text-neutral-500">KST 00:00 ~ 지금</div>
+          </div>
+          <div className="rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
+            <div className="text-xs uppercase tracking-wide text-neutral-500">24h 접속</div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums">
+              {dau24h.toLocaleString()}
+            </div>
+            <div className="mt-0.5 text-[10px] text-neutral-500">지난 24시간 롤링</div>
+          </div>
+        </div>
+      </section>
+
       {/* ─── 빠른 액션 바 ─── */}
       <section className="mt-6">
         <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">빠른 접근</h2>
@@ -145,9 +204,8 @@ export default async function AdminDashboardPage() {
 
       {/* ─── 24h 활동 ─── */}
       <section className="mt-8">
-        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">오늘 24시간</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <Stat label="접속자" value={dau24h} accent />
+        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">오늘 24시간 활동</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <Stat label="신규 유저" value={today24ProfilesC.count ?? 0} accent />
           <Stat label="신규 노트" value={today24TastingsC.count ?? 0} accent />
           <Stat label="신규 댓글" value={today24CommentsC.count ?? 0} />

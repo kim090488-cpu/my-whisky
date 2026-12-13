@@ -19,6 +19,9 @@ type Counts = {
   suspended: number;
   hiddenTastings: number;
   hiddenComments: number;
+  liveNow: number;        // 지금(최근 10분) 접속자
+  dauTodayKst: number;    // 오늘(KST 자정~) 접속자
+  dau24h: number;         // 24h 롤링
   today24Profiles: number;
   today24Tastings: number;
   today24Comments: number;
@@ -27,6 +30,14 @@ type Counts = {
   new7dProfiles: number;
   new7dTastings: number;
 };
+
+function getKstTodayStartIso(): string {
+  const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const y = kst.getUTCFullYear();
+  const m = kst.getUTCMonth();
+  const d = kst.getUTCDate();
+  return new Date(Date.UTC(y, m, d) - 9 * 60 * 60 * 1000).toISOString();
+}
 
 type RecentAction = {
   id: string;
@@ -49,10 +60,13 @@ export default function AdminDashboard() {
     const nowIso = new Date().toISOString();
     const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const since10min = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    const kstTodayStart = getKstTodayStartIso();
 
     const [
       profilesC, distilleriesC, bottlingsC, tastingsC, commentsC, likesC, pricesC,
       openReportsC, openFeedbackC, suspendedC, hiddenTastingsC, hiddenCommentsC,
+      liveNowC, dauTodayKstC, dau24hC,
       t24ProfilesC, t24TastingsC, t24CommentsC, t24ReportsC, t24FeedbackC,
       n7dProfilesC, n7dTastingsC,
     ] = await Promise.all([
@@ -68,6 +82,9 @@ export default function AdminDashboard() {
       supabase.from("profiles").select("*", { count: "exact", head: true }).gt("suspended_until", nowIso),
       supabase.from("tastings").select("*", { count: "exact", head: true }).not("hidden_at", "is", null),
       supabase.from("tasting_comments").select("*", { count: "exact", head: true }).not("hidden_at", "is", null),
+      supabase.from("profiles").select("*", { count: "exact", head: true }).gt("last_seen_at", since10min),
+      supabase.from("profiles").select("*", { count: "exact", head: true }).gt("last_seen_at", kstTodayStart),
+      supabase.from("profiles").select("*", { count: "exact", head: true }).gt("last_seen_at", since24h),
       supabase.from("profiles").select("*", { count: "exact", head: true }).gt("created_at", since24h),
       supabase.from("tastings").select("*", { count: "exact", head: true }).gt("created_at", since24h),
       supabase.from("tasting_comments").select("*", { count: "exact", head: true }).gt("created_at", since24h),
@@ -90,6 +107,9 @@ export default function AdminDashboard() {
       suspended: suspendedC.count ?? 0,
       hiddenTastings: hiddenTastingsC.count ?? 0,
       hiddenComments: hiddenCommentsC.count ?? 0,
+      liveNow: liveNowC.count ?? 0,
+      dauTodayKst: dauTodayKstC.count ?? 0,
+      dau24h: dau24hC.count ?? 0,
       today24Profiles: t24ProfilesC.count ?? 0,
       today24Tastings: t24TastingsC.count ?? 0,
       today24Comments: t24CommentsC.count ?? 0,
@@ -187,6 +207,28 @@ export default function AdminDashboard() {
           </View>
         </View>
       )}
+
+      {/* ─── 접속 현황 ─── */}
+      <View style={styles.liveRow}>
+        <View style={[styles.liveCell, styles.liveCellLive]}>
+          <View style={styles.liveDotRow}>
+            <View style={styles.liveDot} />
+            <Text style={styles.liveLabelLive}>지금 접속</Text>
+          </View>
+          <Text style={styles.liveValueLive}>{counts.liveNow.toLocaleString()}</Text>
+          <Text style={styles.liveSub}>최근 10분</Text>
+        </View>
+        <View style={[styles.liveCell, styles.liveCellToday]}>
+          <Text style={styles.liveLabelToday}>오늘 접속</Text>
+          <Text style={styles.liveValueToday}>{counts.dauTodayKst.toLocaleString()}</Text>
+          <Text style={styles.liveSub}>KST 00:00~</Text>
+        </View>
+        <View style={[styles.liveCell, styles.liveCell24h]}>
+          <Text style={styles.liveLabel24h}>24h 접속</Text>
+          <Text style={styles.liveValue24h}>{counts.dau24h.toLocaleString()}</Text>
+          <Text style={styles.liveSub}>롤링 24시간</Text>
+        </View>
+      </View>
 
       {/* ─── 빠른 접근 ─── */}
       <Section title="빠른 접근">
@@ -371,6 +413,57 @@ const styles = StyleSheet.create({
     textTransform: "uppercase", letterSpacing: 0.8, fontWeight: "700",
   },
   calmText: { fontSize: 13, color: "#d1fae5", marginTop: 2 },
+
+  // Live stats
+  liveRow: { flexDirection: "row", gap: 8 },
+  liveCell: {
+    flex: 1,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  liveCellLive: {
+    borderColor: "rgba(16,185,129,0.4)",
+    backgroundColor: "rgba(16,185,129,0.08)",
+  },
+  liveCellToday: {
+    borderColor: "rgba(251,191,36,0.4)",
+    backgroundColor: "rgba(251,191,36,0.08)",
+  },
+  liveCell24h: {
+    borderColor: "#262626",
+    backgroundColor: "rgba(23,23,23,0.5)",
+  },
+  liveDotRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  liveDot: {
+    width: 6, height: 6, borderRadius: 3,
+    backgroundColor: "#34d399",
+  },
+  liveLabelLive: {
+    color: "#6ee7b7", fontSize: 10, fontWeight: "700",
+    textTransform: "uppercase", letterSpacing: 0.6,
+  },
+  liveLabelToday: {
+    color: "#fcd34d", fontSize: 10, fontWeight: "700",
+    textTransform: "uppercase", letterSpacing: 0.6,
+  },
+  liveLabel24h: {
+    color: "#a3a3a3", fontSize: 10, fontWeight: "700",
+    textTransform: "uppercase", letterSpacing: 0.6,
+  },
+  liveValueLive: {
+    marginTop: 6, fontSize: 22, fontWeight: "700", color: "#d1fae5",
+    fontVariant: ["tabular-nums"],
+  },
+  liveValueToday: {
+    marginTop: 6, fontSize: 22, fontWeight: "700", color: "#fde68a",
+    fontVariant: ["tabular-nums"],
+  },
+  liveValue24h: {
+    marginTop: 6, fontSize: 22, fontWeight: "700", color: "#fafafa",
+    fontVariant: ["tabular-nums"],
+  },
+  liveSub: { marginTop: 2, color: "#525252", fontSize: 9 },
 
   // Section
   section: { gap: 10 },
