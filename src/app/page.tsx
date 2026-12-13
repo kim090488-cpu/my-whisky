@@ -25,6 +25,8 @@ import {
 } from "@/lib/social/personalized-bottlings";
 import { loadTasteProfile } from "@/lib/tastings/taste-profile";
 import { PersonalizedBottlingCard } from "@/components/social/personalized-bottling-card";
+import { loadRecentPublicShelves, type PublicShelf } from "@/lib/shelves/load-public-shelves";
+import { PublicShelfCard } from "@/components/shelves/public-shelf-card";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { WhiskyCountry, CaskType } from "@/types/database";
@@ -103,7 +105,7 @@ export default async function HomePage({
     : "all";
 
   const supabase = await createClient();
-  const [poolRes, recentTastingsRes, userRes] = await Promise.all([
+  const [poolRes, recentTastingsRes, userRes, publicShelvesInit] = await Promise.all([
     supabase
       .from("bottling_card_stats")
       .select("*")
@@ -119,7 +121,9 @@ export default async function HomePage({
       .order("tasted_at", { ascending: false })
       .limit(RECENT_NOTES_COUNT),
     supabase.auth.getUser(),
+    loadRecentPublicShelves(supabase, { limit: 8, sort: "recent" }),
   ]);
+  const publicShelves: PublicShelf[] = publicShelvesInit;
 
   const today = getKstToday();
   const poolList = poolRes.data ?? [];
@@ -626,6 +630,31 @@ export default async function HomePage({
                 : "이 예산대엔 매칭이 없어요. 다른 예산으로 바꿔보세요."}
             </div>
           )}
+        </section>
+      )}
+
+      {/* 공개 선반장 */}
+      {publicShelves.length > 0 && (
+        <section className="mx-auto max-w-6xl px-6 pb-16">
+          <div className="mb-6 flex items-end justify-between">
+            <div>
+              <h2 className="font-serif text-3xl tracking-tight">공개 선반장</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                다른 유저들의 위스키 컬렉션을 테마별 선반으로 구경해보세요
+              </p>
+            </div>
+            <Link
+              href="/community/shelves"
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              모두 보기 →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
+            {publicShelves.slice(0, 8).map((s) => (
+              <PublicShelfCard key={s.id} shelf={s} />
+            ))}
+          </div>
         </section>
       )}
 

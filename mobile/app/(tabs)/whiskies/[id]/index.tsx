@@ -16,6 +16,11 @@ import { useSession } from "@/lib/auth-context";
 import { FlavorProfile, type FlavorProfileData } from "./_flavor-profile";
 import { loadBottlingFans, type BottlingFan } from "@/lib/social/bottling-fans";
 import { BottlingFansSection } from "@/components/social/bottling-fans-section";
+import {
+  loadShelvesHoldingBottling,
+  type PublicShelf,
+} from "@/lib/shelves/load-public-shelves";
+import { PublicShelfCard } from "@/components/shelves/public-shelf-card";
 import { TastingCard } from "@/components/social/tasting-card";
 import { CollectionPicker } from "@/components/whisky/collection-picker";
 import { ReportButton } from "@/components/report-button";
@@ -73,6 +78,7 @@ export default function BottlingDetail() {
   const [tastings, setTastings] = useState<Tasting[]>([]);
   const [verdict, setVerdict] = useState<(FlavorProfileData & { total_reviews: number }) | null>(null);
   const [fans, setFans] = useState<BottlingFan[]>([]);
+  const [holdingShelves, setHoldingShelves] = useState<PublicShelf[]>([]);
   const [likedTastingIds, setLikedTastingIds] = useState<Set<string>>(new Set());
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -169,10 +175,17 @@ export default function BottlingDetail() {
         setIsAdmin(false);
       }
 
-      const fansData = await loadBottlingFans(supabase, id, {
-        excludeUserId: session?.user.id ?? null,
-      });
+      const [fansData, holdingShelvesData] = await Promise.all([
+        loadBottlingFans(supabase, id, {
+          excludeUserId: session?.user.id ?? null,
+        }),
+        loadShelvesHoldingBottling(id, {
+          limit: 4,
+          excludeUserId: session?.user.id ?? null,
+        }),
+      ]);
       setFans(fansData);
+      setHoldingShelves(holdingShelvesData);
 
       setLoading(false);
       lastLoadRef.current = Date.now();
@@ -313,6 +326,27 @@ export default function BottlingDetail() {
 
       <BottlingFansSection fans={fans} />
 
+      {holdingShelves.length > 0 && (
+        <View style={styles.shelfSection}>
+          <View style={styles.shelfSectionHead}>
+            <Text style={styles.shelfSectionTitle}>
+              이 보틀을 가진 사람들의 선반
+            </Text>
+            <Pressable
+              onPress={() => router.push("/community/shelves" as never)}
+              hitSlop={6}
+            >
+              <Text style={styles.shelfSectionMore}>더 보기 →</Text>
+            </Pressable>
+          </View>
+          <View style={styles.shelfGrid}>
+            {holdingShelves.map((s) => (
+              <PublicShelfCard key={s.id} shelf={s} />
+            ))}
+          </View>
+        </View>
+      )}
+
       <View style={styles.tastingsHeader}>
         <Text style={styles.sectionTitle}>테이스팅 노트</Text>
         {session ? (
@@ -402,6 +436,28 @@ const styles = StyleSheet.create({
     borderTopWidth: 1, borderTopColor: "#171717", marginTop: 8,
   },
   sectionTitle: { color: "#fafafa", fontSize: 16, fontWeight: "600" },
+
+  shelfSection: {
+    paddingHorizontal: 16,
+    marginTop: 20,
+  },
+  shelfSectionHead: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    marginBottom: 10,
+  },
+  shelfSectionTitle: {
+    color: "#fafafa",
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  shelfSectionMore: { color: "#737373", fontSize: 11 },
+  shelfGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
   editLinkGroup: {
     flexDirection: "row",
     justifyContent: "center",

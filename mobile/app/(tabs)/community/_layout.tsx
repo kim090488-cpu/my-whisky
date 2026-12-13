@@ -15,6 +15,7 @@ export default function CommunityStackLayout() {
       <Stack.Screen name="index" options={{ title: "커뮤니티" }} />
       <Stack.Screen name="[id]" options={{ title: "게시글" }} />
       <Stack.Screen name="new" options={{ title: "새 게시글", presentation: "modal" }} />
+      <Stack.Screen name="shelves" options={{ title: "공개 선반장" }} />
     </Stack>
   );
 }

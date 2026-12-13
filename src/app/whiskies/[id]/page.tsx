@@ -33,6 +33,11 @@ import { SimilarTastersSection } from "@/components/social/similar-tasters-secti
 import { loadBottlingFans, type BottlingFan } from "@/lib/social/bottling-fans";
 import { BottlingFansSection } from "@/components/social/bottling-fans-section";
 import {
+  loadShelvesHoldingBottling,
+  type PublicShelf,
+} from "@/lib/shelves/load-public-shelves";
+import { PublicShelfCard } from "@/components/shelves/public-shelf-card";
+import {
   FLAVOR_COLUMN,
   FLAVOR_THRESHOLD,
   parseFlavors,
@@ -243,6 +248,11 @@ export default async function BottlingDetailPage({
   const bottlingFansPromise: Promise<BottlingFan[]> = loadBottlingFans(supabase, id, {
     excludeUserId: user?.id ?? null,
   });
+  const holdingShelvesPromise: Promise<PublicShelf[]> = loadShelvesHoldingBottling(
+    supabase,
+    id,
+    { limit: 4, excludeUserId: user?.id ?? null },
+  );
 
   let tastingsQuery = supabase
     .from("tastings")
@@ -406,9 +416,10 @@ export default async function BottlingDetailPage({
   const avgScore = verdict?.avg_score ?? null;
   const totalReviews = verdict?.total_reviews ?? 0;
 
-  const [similarTasters, bottlingFans] = await Promise.all([
+  const [similarTasters, bottlingFans, holdingShelves] = await Promise.all([
     similarTastersPromise,
     bottlingFansPromise,
+    holdingShelvesPromise,
   ]);
 
   // ─── schema.org JSON-LD (Rich Result for Google) ───
@@ -660,6 +671,27 @@ export default async function BottlingDetailPage({
         <div className="mt-10">
           <BottlingFansSection fans={bottlingFans} />
         </div>
+      )}
+
+      {holdingShelves.length > 0 && (
+        <section className="mt-10">
+          <div className="mb-4 flex items-baseline justify-between gap-3">
+            <h2 className="font-serif text-xl tracking-tight">
+              이 보틀을 가진 사람들의 선반
+            </h2>
+            <Link
+              href="/community/shelves"
+              className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+            >
+              다른 선반 더 보기 →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+            {holdingShelves.map((s) => (
+              <PublicShelfCard key={s.id} shelf={s} />
+            ))}
+          </div>
+        </section>
       )}
 
       {similarTasters.length > 0 && (

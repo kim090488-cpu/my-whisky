@@ -17,6 +17,11 @@ import {
 } from "@/lib/social/follow-recommendations";
 import type { TasteTagTone } from "@/lib/tastings/taste-profile";
 import { currentKstMonth } from "@/lib/tastings/wrapped";
+import {
+  loadRecentPublicShelves,
+  type PublicShelf,
+} from "@/lib/shelves/load-public-shelves";
+import { PublicShelfCard } from "@/components/shelves/public-shelf-card";
 
 type Stats = { distilleries: number; bottlings: number; tastings: number };
 
@@ -159,6 +164,7 @@ export default function HomeScreen() {
   }>>([]);
   const [recommendedReviewers, setRecommendedReviewers] = useState<FollowRecommendation[]>([]);
   const [reviewersLoaded, setReviewersLoaded] = useState(false);
+  const [publicShelves, setPublicShelves] = useState<PublicShelf[]>([]);
   const [monthStats, setMonthStats] = useState<MonthStats | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQ, setSearchQ] = useState("");
@@ -563,6 +569,14 @@ export default function HomeScreen() {
       setRecommendedReviewers([]);
     }
     setReviewersLoaded(true);
+
+    // 공개 선반장 (전체 유저 공통)
+    const shelves = await loadRecentPublicShelves({
+      limit: 4,
+      sort: "recent",
+      excludeUserId: session?.user.id ?? null,
+    });
+    setPublicShelves(shelves);
   }
 
   useEffect(() => {
@@ -891,6 +905,29 @@ export default function HomeScreen() {
                 </Pressable>
               ) : null,
             )}
+          </View>
+        </View>
+      )}
+
+      {/* 공개 선반장 */}
+      {publicShelves.length > 0 && (
+        <View style={styles.recommend}>
+          <View style={styles.recommendHead}>
+            <Text style={styles.recommendTitle}>공개 선반장</Text>
+            <Pressable
+              onPress={() => router.push("/community/shelves" as never)}
+              hitSlop={6}
+            >
+              <Text style={styles.recommendMore}>모두 보기 →</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.recommendSub}>
+            다른 유저들의 테마 선반 구경하기
+          </Text>
+          <View style={styles.shelfGrid}>
+            {publicShelves.map((s) => (
+              <PublicShelfCard key={s.id} shelf={s} />
+            ))}
           </View>
         </View>
       )}
@@ -1481,6 +1518,12 @@ const styles = StyleSheet.create({
   recommendSub: { color: "#525252", fontSize: 11, marginTop: 4 },
 
   bottleGrid: {
+    marginTop: 12,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  shelfGrid: {
     marginTop: 12,
     flexDirection: "row",
     flexWrap: "wrap",

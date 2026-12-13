@@ -41,6 +41,7 @@ export async function TopNav() {
           <NavLink href="/tastings">노트</NavLink>
           <NavLink href="/posts">모먼트</NavLink>
           <NavLink href="/community">커뮤니티</NavLink>
+          <NavLink href="/community/shelves">선반장</NavLink>
           <NavLink href="/distilleries">증류소</NavLink>
           <NavLink href="/ranking">랭킹</NavLink>
           <NavLink href="/picks">추천</NavLink>

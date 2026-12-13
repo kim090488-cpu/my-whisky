@@ -176,6 +176,20 @@ export default function CommunityList() {
         ))}
       </View>
 
+      <Pressable
+        onPress={() => router.push("/community/shelves" as never)}
+        style={({ pressed }) => [styles.shelvesBanner, pressed && { opacity: 0.8 }]}
+      >
+        <View style={styles.shelvesBannerIcon}>
+          <Ionicons name="wine-outline" size={16} color="#fde68a" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.shelvesBannerTitle}>공개 선반장 둘러보기</Text>
+          <Text style={styles.shelvesBannerDesc}>다른 유저들의 테마 선반 구경하기</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color="#737373" />
+      </Pressable>
+
       {loading ? (
         <View style={styles.center}><ActivityIndicator color="#fbbf24" /></View>
       ) : items.length === 0 ? (
@@ -259,6 +273,29 @@ const styles = StyleSheet.create({
   catPillActive: { borderColor: "#fbbf24", backgroundColor: "rgba(251, 191, 36, 0.1)" },
   catText: { color: "#a3a3a3", fontSize: 11 },
   catTextActive: { color: "#fbbf24", fontWeight: "600" },
+
+  shelvesBanner: {
+    marginHorizontal: 12,
+    marginBottom: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "rgba(251,191,36,0.3)",
+    backgroundColor: "rgba(251,191,36,0.06)",
+  },
+  shelvesBannerIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: "rgba(251,191,36,0.15)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  shelvesBannerTitle: { color: "#fde68a", fontSize: 13, fontWeight: "700" },
+  shelvesBannerDesc: { color: "#a3a3a3", fontSize: 11, marginTop: 2 },
 
   card: {
     backgroundColor: "#111",
