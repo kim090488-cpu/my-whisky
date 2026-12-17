@@ -1,3 +1,5 @@
+import { getTranslations } from "next-intl/server";
+
 const SCORE_BINS = [
   { label: "~59",   min: 0,  max: 59 },
   { label: "60-64", min: 60, max: 64 },
@@ -72,7 +74,7 @@ function Histogram({
           <div key={bin.label} className="flex flex-col items-center">
             <div
               className="flex h-24 w-full items-end"
-              title={`${bin.label}: ${c}개 (${share.toFixed(1)}%)`}
+              title={`${bin.label}: ${c} (${share.toFixed(1)}%)`}
             >
               <div
                 className="w-full rounded-t bg-amber-400/60"
@@ -95,13 +97,14 @@ function Histogram({
   );
 }
 
-export function ScoreDistribution({
+export async function ScoreDistribution({
   scores,
   valueForMoney,
 }: {
   scores: number[];
   valueForMoney: number[];
 }) {
+  const t = await getTranslations("whisky.detail.scoreDistribution");
   if (scores.length === 0 && valueForMoney.length === 0) return null;
 
   const scoreSummary = summarize(scores);
@@ -110,9 +113,9 @@ export function ScoreDistribution({
   return (
     <section className="mt-6 rounded-2xl border border-border bg-card/40 p-6 sm:p-8">
       <header className="mb-4">
-        <h2 className="font-serif text-2xl tracking-tight">Rating distribution</h2>
+        <h2 className="font-serif text-2xl tracking-tight">{t("title")}</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          이 위스키의 점수·가성비 평가 분포
+          {t("desc")}
         </p>
       </header>
 
@@ -120,18 +123,23 @@ export function ScoreDistribution({
         <div>
           <div className="mb-2 flex items-baseline justify-between gap-2">
             <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              점수 · 0~100
+              {t("scoreLabel")}
             </span>
             {scoreSummary && (
               <span className="text-[10px] text-muted-foreground tabular-nums">
-                평균 {scoreSummary.mean.toFixed(1)} · 중앙 {scoreSummary.median.toFixed(1)} · 범위 {scoreSummary.min}~{scoreSummary.max}
+                {t("scoreSummary", {
+                  mean: scoreSummary.mean.toFixed(1),
+                  median: scoreSummary.median.toFixed(1),
+                  min: scoreSummary.min,
+                  max: scoreSummary.max,
+                })}
               </span>
             )}
           </div>
           <Histogram
             bins={SCORE_BINS}
             values={scores}
-            emptyLabel="점수 데이터 없음"
+            emptyLabel={t("scoreEmpty")}
             cols={9}
           />
         </div>
@@ -139,18 +147,21 @@ export function ScoreDistribution({
         <div>
           <div className="mb-2 flex items-baseline justify-between gap-2">
             <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              가성비 · 1~5
+              {t("valueLabel")}
             </span>
             {valueSummary && (
               <span className="text-[10px] text-muted-foreground tabular-nums">
-                평균 {valueSummary.mean.toFixed(2)} · {valueSummary.count}개
+                {t("valueSummary", {
+                  mean: valueSummary.mean.toFixed(2),
+                  count: valueSummary.count,
+                })}
               </span>
             )}
           </div>
           <Histogram
             bins={VALUE_BINS}
             values={valueForMoney}
-            emptyLabel="가성비 데이터 없음"
+            emptyLabel={t("valueEmpty")}
             cols={5}
           />
         </div>

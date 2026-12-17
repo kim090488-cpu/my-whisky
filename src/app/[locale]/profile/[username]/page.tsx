@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/avatar";
 import { FollowButton } from "@/components/social/follow-button";
@@ -53,6 +54,8 @@ export default async function PublicProfilePage({
 }) {
   const { username: usernameRaw } = await params;
   const sp = await searchParams;
+  const t = await getTranslations("profile");
+  const tc = await getTranslations("common");
   const notesSort: NotesSort = NOTES_SORTS.includes(sp.notes_sort as NotesSort)
     ? (sp.notes_sort as NotesSort)
     : "recent";
@@ -255,7 +258,7 @@ export default async function PublicProfilePage({
                 href="/me/edit"
                 className="rounded-md border border-border px-3 py-1 text-xs text-foreground/75 transition-colors hover:border-foreground/30 hover:text-foreground"
               >
-                프로필 편집
+                {t("editProfile")}
               </Link>
             ) : (
               <div className="flex items-center gap-2">
@@ -290,7 +293,7 @@ export default async function PublicProfilePage({
               href={`/profile/${profile.username}/followers`}
               className="transition-colors hover:text-foreground"
             >
-              팔로워{" "}
+              {t("followers")}{" "}
               <span className="font-semibold text-foreground tabular-nums">
                 {profile.follower_count.toLocaleString()}
               </span>
@@ -299,7 +302,7 @@ export default async function PublicProfilePage({
               href={`/profile/${profile.username}/following`}
               className="transition-colors hover:text-foreground"
             >
-              팔로잉{" "}
+              {t("following")}{" "}
               <span className="font-semibold text-foreground tabular-nums">
                 {profile.following_count.toLocaleString()}
               </span>
@@ -308,27 +311,27 @@ export default async function PublicProfilePage({
           {profile.bio && (
             <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">{profile.bio}</p>
           )}
-          <p className="mt-3 text-xs text-muted-foreground/70">{joinedDate} 가입</p>
+          <p className="mt-3 text-xs text-muted-foreground/70">{joinedDate} {t("joinedSuffix")}</p>
         </div>
       </header>
 
       {isBlocked && (
         <div className="mt-6 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          차단한 사용자입니다. 상단 &quot;차단됨&quot; 버튼으로 차단을 해제할 수 있어요.
+          {t("blockedNotice")}
         </div>
       )}
 
       <section className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label={isSelf ? "내 노트" : "공개 노트"} value={(noteCount ?? 0).toLocaleString()} />
-        <Stat label="모먼트" value={(postCount ?? 0).toLocaleString()} />
-        <Stat label="평균 점수" value={avgScore !== null ? `${avgScore}` : "—"} accent />
-        {collectionCount !== null && <Stat label="내 컬렉션" value={collectionCount.toLocaleString()} />}
+        <Stat label={isSelf ? t("stats.myNotes") : t("stats.publicNotes")} value={(noteCount ?? 0).toLocaleString()} />
+        <Stat label={t("stats.moments")} value={(postCount ?? 0).toLocaleString()} />
+        <Stat label={t("stats.avgScore")} value={avgScore !== null ? `${avgScore}` : "—"} accent />
+        {collectionCount !== null && <Stat label={t("stats.myCollection")} value={collectionCount.toLocaleString()} />}
       </section>
 
       {badges.length > 0 && (
         <section className="mt-6">
           <h2 className="mb-2 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-            뱃지
+            {t("badges")}
           </h2>
           <BadgeStrip badges={badges} displayName={displayName} />
         </section>
@@ -337,13 +340,13 @@ export default async function PublicProfilePage({
       {(tasteProfile.tags.length > 0 || (isSelf && tasteProfile.total > 0)) && (
         <section className="mt-6">
           <h2 className="mb-2 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-            취향 요약
+            {t("tasteSummary")}
           </h2>
           <TasteProfileChips
             profile={tasteProfile}
             emptyMessage={
               isSelf
-                ? "노트를 5개 이상 쌓으면 취향 태그가 자동으로 생겨요."
+                ? t("tasteSummaryEmpty")
                 : undefined
             }
           />
@@ -356,10 +359,10 @@ export default async function PublicProfilePage({
         <section className="mt-10">
           <div className="mb-3">
             <h2 className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-              {isSelf ? "취향이 비슷한 사람" : `${displayName}과 취향이 비슷한 사람`}
+              {isSelf ? t("similarTaste") : t("similarTasteWithName", { name: displayName })}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground/70">
-              공통 태그 기준 · 팔로우하면 새 노트가 홈에 뜹니다
+              {t("similarTasteDesc")}
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
@@ -377,11 +380,11 @@ export default async function PublicProfilePage({
         <section className="mt-12">
           <div className="mb-5 flex items-baseline justify-between">
             <h2 className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-              모먼트
+              {t("moments")}
             </h2>
             {isSelf && (
               <Link href="/posts/new" className="text-xs text-primary hover:underline">
-                + 새 모먼트
+                {t("newMoment")}
               </Link>
             )}
           </div>
@@ -404,12 +407,12 @@ export default async function PublicProfilePage({
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center text-[10px] text-muted-foreground/50">
-                        사진 없음
+                        {t("noPhoto")}
                       </div>
                     )}
                     {p.photos.length > 1 && (
                       <span className="absolute right-1.5 top-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] text-white">
-                        {p.photos.length}장
+                        {t("photoCount", { count: p.photos.length })}
                       </span>
                     )}
                     {(p.like_count > 0 || p.comment_count > 0) && (
@@ -429,12 +432,12 @@ export default async function PublicProfilePage({
       {posts.length === 0 && isSelf && (
         <section className="mt-12">
           <div className="rounded-xl border border-dashed border-border bg-card/30 p-8 text-center">
-            <p className="text-sm text-muted-foreground">아직 모먼트가 없어요.</p>
+            <p className="text-sm text-muted-foreground">{t("noMoments")}</p>
             <Link
               href="/posts/new"
               className="mt-3 inline-block rounded-md bg-amber-400 px-4 py-2 text-xs font-medium text-neutral-950 hover:bg-amber-300"
             >
-              + 첫 모먼트 올리기
+              {t("firstMoment")}
             </Link>
           </div>
         </section>
@@ -446,11 +449,11 @@ export default async function PublicProfilePage({
 
       <section id="notes" className="mt-12 scroll-mt-4">
         <h2 className="mb-4 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-          {isSelf ? "내 테이스팅 노트" : "공개 테이스팅 노트"}
+          {isSelf ? t("myNotes") : t("publicNotesSection")}
           {noteCount ? (
             <span className="ml-2 normal-case tracking-normal text-muted-foreground/70">
               · {noteCount.toLocaleString()}
-              {notesHasFilters && " (필터됨)"}
+              {notesHasFilters && t("filtered")}
             </span>
           ) : null}
         </h2>
@@ -465,10 +468,10 @@ export default async function PublicProfilePage({
         {tastings.length === 0 ? (
           <p className="rounded-xl border border-border bg-card/40 p-10 text-center text-sm text-muted-foreground">
             {notesHasFilters
-              ? "조건에 맞는 노트가 없어요. 필터를 조정해보세요."
+              ? t("notesEmptyFiltered")
               : isSelf
-                ? "아직 작성한 노트가 없어요."
-                : "아직 공개 노트가 없어요."}
+                ? t("notesEmptySelf")
+                : t("notesEmptyOther")}
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
@@ -494,7 +497,7 @@ export default async function PublicProfilePage({
                 (notesPage <= 1 ? " pointer-events-none opacity-40" : "")
               }
             >
-              <ChevronLeft className="size-3.5" /> 이전
+              <ChevronLeft className="size-3.5" /> {tc("previous")}
             </Link>
             <span className="text-muted-foreground tabular-nums">
               {notesPage} / {notesTotalPages}
@@ -508,7 +511,7 @@ export default async function PublicProfilePage({
                 (notesPage >= notesTotalPages ? " pointer-events-none opacity-40" : "")
               }
             >
-              다음 <ChevronRight className="size-3.5" />
+              {tc("next")} <ChevronRight className="size-3.5" />
             </Link>
           </nav>
         )}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { Shelf } from "@/app/[locale]/me/collection/shelf/_shelf";
 import { SHELF_THEMES } from "@/lib/shelves/theme";
@@ -9,10 +10,11 @@ import type { ShelfTheme } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
-type Params = Promise<{ username: string; id: string }>;
+type Params = Promise<{ locale: string; username: string; id: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { username, id } = await params;
+  const { locale, username, id } = await params;
+  const t = await getTranslations({ locale, namespace: "shelf.detail" });
   const supabase = await createClient();
 
   const { data: profile } = await supabase
@@ -20,27 +22,31 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     .select("display_name, username")
     .eq("username", decodeURIComponent(username).toLowerCase())
     .maybeSingle();
-  if (!profile) return { title: "선반을 찾을 수 없어요" };
+  if (!profile) return { title: t("notFoundTitle") };
 
   const { data: shelf } = await supabase
     .from("collection_shelves")
     .select("name, is_public")
     .eq("id", id)
     .maybeSingle();
-  if (!shelf || !shelf.is_public) return { title: "비공개 선반이에요" };
+  if (!shelf || !shelf.is_public) return { title: t("privateTitle") };
 
   const name = profile.display_name || `@${profile.username}`;
-  const title = `${shelf.name} · ${name}의 선반 · ds.whiskey`;
+  const title = t("metaTitle", { shelfName: shelf.name, name });
   return {
     title,
-    description: `${name}님의 "${shelf.name}" 선반`,
-    openGraph: { title, description: `${name}님의 ${shelf.name} 선반` },
+    description: t("metaDesc", { name, shelfName: shelf.name }),
+    openGraph: {
+      title,
+      description: t("metaOgDesc", { name, shelfName: shelf.name }),
+    },
   };
 }
 
 export default async function PublicShelfDetailPage({ params }: { params: Params }) {
   const { username: usernameRaw, id } = await params;
   const username = decodeURIComponent(usernameRaw).toLowerCase();
+  const t = await getTranslations("shelf.detail");
   const supabase = await createClient();
 
   const { data: profile } = await supabase
@@ -114,7 +120,7 @@ export default async function PublicShelfDetailPage({ params }: { params: Params
         href={`/profile/${profile.username}/shelf`}
         className="text-sm text-muted-foreground hover:text-foreground"
       >
-        ← {displayName}의 선반 목록
+        {t("backToShelves", { name: displayName })}
       </Link>
       <div className="mt-3 flex items-start justify-between gap-4">
         <div>
@@ -123,7 +129,7 @@ export default async function PublicShelfDetailPage({ params }: { params: Params
             {shelf.name}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {displayName} · {spec.label} · {bottles.length}병
+            {t("subtitle", { name: displayName, theme: spec.label, count: bottles.length })}
           </p>
         </div>
         {isSelf && (
@@ -131,7 +137,7 @@ export default async function PublicShelfDetailPage({ params }: { params: Params
             href={`/me/collection/shelf/${id}/edit`}
             className="shrink-0 rounded-md border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
           >
-            편집
+            {t("edit")}
           </Link>
         )}
       </div>

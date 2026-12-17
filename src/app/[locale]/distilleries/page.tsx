@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { COUNTRY_FLAG, COUNTRY_LABEL } from "@/lib/format";
 import type { WhiskyCountry } from "@/types/database";
@@ -6,6 +7,7 @@ import type { WhiskyCountry } from "@/types/database";
 export const dynamic = "force-dynamic";
 
 export default async function DistilleriesPage() {
+  const t = await getTranslations("distillery.list");
   const supabase = await createClient();
   const { data: distilleries, error } = await supabase
     .from("distilleries")
@@ -26,33 +28,35 @@ export default async function DistilleriesPage() {
     <main className="mx-auto max-w-5xl px-4 py-8">
       <div className="mb-8 flex items-baseline justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">증류소</h1>
-          <p className="mt-1 text-sm text-neutral-500">{distilleries?.length ?? 0}곳</p>
+          <h1 className="text-2xl font-semibold">{t("title")}</h1>
+          <p className="mt-1 text-sm text-neutral-500">
+            {t("countSuffix", { count: distilleries?.length ?? 0 })}
+          </p>
         </div>
         <Link
           href="/contribute/distillery/new"
           className="text-sm text-amber-300 hover:underline"
         >
-          + 새 증류소 추가
+          {t("addNew")}
         </Link>
       </div>
 
       {error && (
         <div className="rounded-md border border-rose-500/30 bg-rose-500/5 p-4 text-sm text-rose-300">
-          증류소 목록을 불러오지 못했어요. 잠시 후 다시 시도해주세요.
+          {t("error")}
         </div>
       )}
 
       {!error && grouped.size === 0 && (
         <div className="rounded-xl border border-border bg-card/40 p-10 text-center">
           <p className="text-sm text-muted-foreground">
-            아직 등록된 증류소가 없어요.
+            {t("empty")}
           </p>
           <Link
             href="/contribute/distillery/new"
             className="mt-3 inline-block text-sm text-amber-300 hover:underline"
           >
-            첫 증류소 등록하기 →
+            {t("emptyCta")}
           </Link>
         </div>
       )}
@@ -78,7 +82,11 @@ export default async function DistilleriesPage() {
                     {d.region ?? "—"}
                     {d.status !== "active" && (
                       <span className="ml-2 rounded bg-neutral-800 px-1.5 py-0.5 text-[10px] uppercase">
-                        {d.status === "closed" ? "폐쇄" : d.status === "silent" ? "침묵" : d.status}
+                        {d.status === "closed"
+                          ? t("statusClosed")
+                          : d.status === "silent"
+                            ? t("statusSilent")
+                            : d.status}
                       </span>
                     )}
                   </div>

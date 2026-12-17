@@ -1,4 +1,5 @@
 import { GlassWater, Plus, Search } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { WhiskyFilters } from "@/components/filters/whisky-filters";
 import { SortSelect } from "@/components/filters/sort-select";
@@ -19,6 +20,7 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
   const spObj = await searchParams;
   const filters = parseSearchParams(spObj);
 
+  const t = await getTranslations("whisky.list");
   const supabase = await createClient();
 
   const { data: distRegions } = await supabase
@@ -191,10 +193,10 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
       {/* Header */}
       <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h1 className="font-serif text-4xl tracking-tight">위스키 카탈로그</h1>
+          <h1 className="font-serif text-4xl tracking-tight">{t("title")}</h1>
           <div className="mt-2 flex items-baseline gap-3 text-sm text-muted-foreground">
             {count !== null && count !== undefined && (
-              <span className="tabular-nums">{count.toLocaleString()}개의 보틀링</span>
+              <span className="tabular-nums">{t("countLabel", { count: count.toLocaleString() })}</span>
             )}
             <span className="text-border">·</span>
             <Link
@@ -202,14 +204,14 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
               className="inline-flex items-center gap-1 text-primary transition-opacity hover:opacity-80"
             >
               <Plus className="size-3.5" />
-              새 보틀링 추가
+              {t("addBottling")}
             </Link>
             <span className="text-border">·</span>
             <Link
               href="/whiskies/compare"
               className="text-primary transition-opacity hover:opacity-80"
             >
-              비교
+              {t("compare")}
             </Link>
           </div>
         </div>
@@ -226,7 +228,7 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
             <input
               name="q"
               defaultValue={filters.q}
-              placeholder="이름으로 검색"
+              placeholder={t("searchPlaceholder")}
               className="w-full rounded-l-md border border-border bg-card py-2.5 pl-9 pr-3 text-sm placeholder:text-muted-foreground/60 focus:border-ring focus:outline-none"
             />
           </div>
@@ -234,7 +236,7 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
             type="submit"
             className="rounded-r-md border border-l-0 border-border bg-card px-4 py-2.5 text-sm font-medium transition-colors hover:bg-accent"
           >
-            검색
+            {t("search")}
           </button>
         </form>
       </div>
@@ -249,7 +251,7 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
               <div className="flex items-end justify-between gap-3 border-b border-border/70 px-5 pb-3 pt-4">
                 <div className="min-w-0">
                   <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                    증류소
+                    {t("distillerySectionLabel")}
                   </div>
                   <Link
                     href={`/distilleries/${d.id}`}
@@ -265,14 +267,14 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
                   <div className="mt-1 text-xs text-muted-foreground">
                     {COUNTRY_FLAG[d.country]} {d.region ?? ""}
                     {" · "}
-                    보틀링 {d.bottling_count}개
+                    {t("distilleryLineupMeta", { count: d.bottling_count })}
                   </div>
                 </div>
                 <Link
                   href={`/distilleries/${d.id}`}
                   className="shrink-0 text-xs text-primary hover:underline"
                 >
-                  전체 라인업 →
+                  {t("viewFullLineup")}
                 </Link>
               </div>
               {d.lineup.length > 0 ? (
@@ -331,7 +333,7 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
                 </div>
               ) : (
                 <div className="px-5 py-4 text-sm text-muted-foreground">
-                  등록된 보틀링이 아직 없습니다.
+                  {t("noBottlings")}
                 </div>
               )}
             </div>
@@ -343,7 +345,7 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
         {/* Filters */}
         <div>
           <details className="rounded-lg border border-border bg-card p-4 lg:hidden">
-            <summary className="cursor-pointer text-sm font-medium text-foreground">필터</summary>
+            <summary className="cursor-pointer text-sm font-medium text-foreground">{t("filter")}</summary>
             <div className="mt-4">
               <WhiskyFilters filters={filters} regionsByCountry={regionsByCountry} />
             </div>
@@ -360,6 +362,9 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
               filters={filters}
               regionsByCountry={regionsByCountry}
               currentSP={currentSP}
+              ageRangeLabel={(min, max) => t("ageRangeChip", { min, max })}
+              abvRangeLabel={(min, max) => t("abvRangeChip", { min, max })}
+              infinityLabel={t("infinity")}
             />
             <div className="ml-auto flex items-center gap-2">
               <PageSizeSelect value={filters.pageSize} />
@@ -371,7 +376,7 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
             <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
               {error.message}
               <div className="mt-2 text-xs opacity-70">
-                마이그레이션 `20260622120000_bottling_card_stats_view.sql`을 Supabase에 적용했는지 확인하세요.
+                {t("migrationError")}
               </div>
             </div>
           )}
@@ -389,8 +394,8 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
               <div className="rounded-xl border border-border bg-card/40 p-16 text-center">
                 <p className="text-sm text-muted-foreground">
                   {filters.q
-                    ? `"${filters.q}"에 대한 보틀링이 없어요.`
-                    : "해당 조건의 보틀링이 없어요."}
+                    ? t("emptyQuery", { q: filters.q })
+                    : t("emptyNoFilter")}
                 </p>
                 {filters.q && (
                   <Link
@@ -398,7 +403,7 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
                     className="mt-5 inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-4 py-2 text-sm text-primary transition-colors hover:border-primary/60"
                   >
                     <Plus className="size-3.5" />
-                    &ldquo;{filters.q}&rdquo; 새 보틀링으로 등록
+                    {t("registerAsNew", { q: filters.q })}
                   </Link>
                 )}
               </div>
@@ -424,8 +429,15 @@ import Link from "next/link";
 import type { Filters } from "@/lib/whiskies/filters";
 
 function ActiveFilterChips({
-  filters, currentSP,
-}: { filters: Filters; regionsByCountry: Record<string, string[]>; currentSP: URLSearchParams }) {
+  filters, currentSP, ageRangeLabel, abvRangeLabel, infinityLabel,
+}: {
+  filters: Filters;
+  regionsByCountry: Record<string, string[]>;
+  currentSP: URLSearchParams;
+  ageRangeLabel: (min: string | number, max: string | number) => string;
+  abvRangeLabel: (min: string | number, max: string | number) => string;
+  infinityLabel: string;
+}) {
   type Chip = { label: string; key: keyof Filters; flavor?: string };
   const chips: Chip[] = [];
   if (filters.country) chips.push({ label: COUNTRY_LABEL[filters.country as WhiskyCountry], key: "country" });
@@ -433,13 +445,13 @@ function ActiveFilterChips({
   if (filters.cask)    chips.push({ label: CASK_LABEL[filters.cask as CaskType], key: "cask" });
   if (filters.age_min !== null || filters.age_max !== null) {
     chips.push({
-      label: `${filters.age_min ?? 0}–${filters.age_max ?? "∞"}년`,
+      label: ageRangeLabel(filters.age_min ?? 0, filters.age_max ?? infinityLabel),
       key: "age_min",
     });
   }
   if (filters.abv_min !== null || filters.abv_max !== null) {
     chips.push({
-      label: `${filters.abv_min ?? 0}–${filters.abv_max ?? "∞"}%`,
+      label: abvRangeLabel(filters.abv_min ?? 0, filters.abv_max ?? infinityLabel),
       key: "abv_min",
     });
   }

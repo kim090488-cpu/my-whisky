@@ -4,6 +4,7 @@
 //   - anti-rating 정책: value_for_money 1~5 별점은 표시하지 않음. 점수(0~100)만.
 //   - 가격: 원화 환산 우선 + 원통화·환율 기준일 함께 (사용자 투명성)
 
+import { getTranslations } from "next-intl/server";
 import { toKrw, formatKrw, rateAsOf, type RateMap } from "@/lib/fx";
 
 type Review = {
@@ -34,7 +35,8 @@ function formatOriginalPrice(ppl: number, currency: string): string {
   return `${sym}${ppl.toLocaleString()}`;
 }
 
-export function WhiskyEditionCard({ review, rates }: { review: Review; rates: RateMap }) {
+export async function WhiskyEditionCard({ review, rates }: { review: Review; rates: RateMap }) {
+  const t = await getTranslations("whisky.detail.externalReview");
   const avg = avgScore(review.reviewer_a_score, review.reviewer_b_score);
   const hasNotes = !!(review.nose || review.palate || review.finish);
   const hasConclusion = !!(review.conclusion_a || review.conclusion_b);
@@ -62,7 +64,7 @@ export function WhiskyEditionCard({ review, rates }: { review: Review; rates: Ra
   return (
     <section className="mt-12 border-t border-neutral-900 pt-6">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-semibold">전문 리뷰</h2>
+        <h2 className="text-lg font-semibold">{t("title")}</h2>
         {review.source_url && (
           <a
             href={review.source_url}
@@ -70,15 +72,15 @@ export function WhiskyEditionCard({ review, rates }: { review: Review; rates: Ra
             rel="noopener"
             className="text-xs text-amber-300/80 hover:underline"
           >
-            WHISKY:EDITION 원문 ↗
+            {t("originLink")}
           </a>
         )}
       </div>
 
       <p className="mb-4 text-xs text-neutral-500">
-        독일 위스키 매니아 Marcel·Sascha의 리뷰예요.
+        {t("intro")}
         {" "}
-        <span className="text-neutral-600">출처: </span>
+        <span className="text-neutral-600">{t("source")} </span>
         <a
           href={review.source_url ?? "https://thewhiskyedition.com"}
           target="_blank"
@@ -120,13 +122,13 @@ export function WhiskyEditionCard({ review, rates }: { review: Review; rates: Ra
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-400">
               {review.reviewer_a_score !== null && (
                 <span>
-                  {review.reviewer_a_name ?? "리뷰어 A"}{" "}
+                  {review.reviewer_a_name ?? t("reviewerAFallback")}{" "}
                   <span className="text-neutral-200">{review.reviewer_a_score}</span>
                 </span>
               )}
               {review.reviewer_b_score !== null && (
                 <span>
-                  {review.reviewer_b_name ?? "리뷰어 B"}{" "}
+                  {review.reviewer_b_name ?? t("reviewerBFallback")}{" "}
                   <span className="text-neutral-200">{review.reviewer_b_score}</span>
                 </span>
               )}
@@ -137,19 +139,19 @@ export function WhiskyEditionCard({ review, rates }: { review: Review; rates: Ra
               <div className="mt-3 space-y-1 text-xs">
                 {priceBlock && (
                   <div className="text-neutral-300">
-                    <span className="text-neutral-500">참고가 · </span>
+                    <span className="text-neutral-500">{t("referencePrice")} </span>
                     <span className="text-neutral-100">{priceBlock.krw}</span>
                     {priceBlock.original && (
                       <span className="text-neutral-500">
                         {" "}≈ {priceBlock.original}
-                        {priceBlock.asOf && ` · 환율 ${priceBlock.asOf}`}
+                        {priceBlock.asOf && ` · ${t("rateAsOf", { date: priceBlock.asOf })}`}
                       </span>
                     )}
                   </div>
                 )}
                 {review.flavour && (
                   <div className="text-neutral-300">
-                    <span className="text-neutral-500">풍미 · </span>
+                    <span className="text-neutral-500">{t("flavour")} </span>
                     {review.flavour}
                   </div>
                 )}
@@ -163,19 +165,19 @@ export function WhiskyEditionCard({ review, rates }: { review: Review; rates: Ra
           <dl className="mt-5 space-y-2 border-t border-neutral-900 pt-4 text-sm text-neutral-300">
             {review.nose && (
               <div>
-                <dt className="inline text-neutral-500">코 · </dt>
+                <dt className="inline text-neutral-500">{t("nose")} </dt>
                 <dd className="inline">{review.nose}</dd>
               </div>
             )}
             {review.palate && (
               <div>
-                <dt className="inline text-neutral-500">맛 · </dt>
+                <dt className="inline text-neutral-500">{t("palate")} </dt>
                 <dd className="inline">{review.palate}</dd>
               </div>
             )}
             {review.finish && (
               <div>
-                <dt className="inline text-neutral-500">피니시 · </dt>
+                <dt className="inline text-neutral-500">{t("finish")} </dt>
                 <dd className="inline">{review.finish}</dd>
               </div>
             )}
@@ -187,13 +189,13 @@ export function WhiskyEditionCard({ review, rates }: { review: Review; rates: Ra
           <div className="mt-4 space-y-3 border-t border-neutral-900 pt-4 text-sm text-neutral-200">
             {review.conclusion_a && (
               <p>
-                <span className="text-xs text-neutral-500">{review.reviewer_a_name ?? "A"} · </span>
+                <span className="text-xs text-neutral-500">{review.reviewer_a_name ?? t("conclusionFallbackA")} </span>
                 {review.conclusion_a}
               </p>
             )}
             {review.conclusion_b && (
               <p>
-                <span className="text-xs text-neutral-500">{review.reviewer_b_name ?? "B"} · </span>
+                <span className="text-xs text-neutral-500">{review.reviewer_b_name ?? t("conclusionFallbackB")} </span>
                 {review.conclusion_b}
               </p>
             )}

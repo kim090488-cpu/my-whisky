@@ -3,6 +3,8 @@
 //   - 개별 보틀링(예: 맥캘란 18)의 시세가 아님 — UI에서 명확히 라벨.
 //   - 통화 단위는 whiskyhunter API에 명시 없음 → 숫자만 표시 + 출처 링크.
 
+import { getTranslations } from "next-intl/server";
+
 type Stat = {
   dt: string;
   winning_bid_mean: number | null;
@@ -22,13 +24,14 @@ function formatNum(n: number | null): string {
   return n.toFixed(2);
 }
 
-export function AuctionStatsCard({
+export async function AuctionStatsCard({
   stats,
   whiskyhunterSlug,
 }: {
   stats: Stat[];
   whiskyhunterSlug: string | null;
 }) {
+  const t = await getTranslations("distillery.detail.auction");
   // stats는 dt desc로 들어옴. 차트는 좌→우 시간 순이라 reverse.
   const chronological = [...stats].reverse();
   const latest = stats[0];
@@ -38,14 +41,14 @@ export function AuctionStatsCard({
   return (
     <section className="mt-10 border-t border-neutral-900 pt-6">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-semibold">옥션 시세</h2>
-        <span className="text-xs text-neutral-500">최근 12개월</span>
+        <h2 className="text-lg font-semibold">{t("title")}</h2>
+        <span className="text-xs text-neutral-500">{t("recent12")}</span>
       </div>
 
       <p className="mb-4 text-xs text-neutral-500">
-        증류소 전체의 옥션 낙찰가 월별 집계예요. 개별 보틀링 가격이 아니에요.
+        {t("intro")}
         {" "}
-        <span className="text-neutral-600">출처: </span>
+        <span className="text-neutral-600">{t("source")} </span>
         <a
           href={
             whiskyhunterSlug
@@ -65,20 +68,22 @@ export function AuctionStatsCard({
         <div className="flex items-baseline justify-between gap-3">
           <div className="text-xs text-neutral-500">{formatMonth(latest.dt)}</div>
           {latest.lots_count !== null && (
-            <div className="text-xs text-neutral-500">{latest.lots_count.toLocaleString()} lots</div>
+            <div className="text-xs text-neutral-500">
+              {t("lots", { count: latest.lots_count.toLocaleString() })}
+            </div>
           )}
         </div>
         <dl className="mt-2 grid grid-cols-3 gap-3 text-sm">
           <div>
-            <dt className="text-xs text-neutral-500">평균</dt>
+            <dt className="text-xs text-neutral-500">{t("mean")}</dt>
             <dd className="mt-0.5 font-medium text-amber-200">{formatNum(latest.winning_bid_mean)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-neutral-500">최저</dt>
+            <dt className="text-xs text-neutral-500">{t("min")}</dt>
             <dd className="mt-0.5">{formatNum(latest.winning_bid_min)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-neutral-500">최고</dt>
+            <dt className="text-xs text-neutral-500">{t("max")}</dt>
             <dd className="mt-0.5">{formatNum(latest.winning_bid_max)}</dd>
           </div>
         </dl>
@@ -91,7 +96,7 @@ export function AuctionStatsCard({
               className="h-16 w-full"
               preserveAspectRatio="none"
               role="img"
-              aria-label="최근 12개월 옥션 평균가 추이"
+              aria-label={t("chartAria")}
             >
               {chronological.map((s, i) => {
                 const v = s.winning_bid_mean ?? 0;

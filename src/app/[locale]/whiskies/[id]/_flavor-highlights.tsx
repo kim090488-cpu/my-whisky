@@ -1,11 +1,13 @@
+import { getTranslations } from "next-intl/server";
+
 const AXES = [
-  { key: "avg_sweetness",     label: "달콤" },
-  { key: "avg_smokiness",     label: "스모키" },
-  { key: "avg_fruitiness",    label: "과일" },
-  { key: "avg_spiciness",     label: "스파이시" },
-  { key: "avg_smoothness",    label: "부드러운" },
-  { key: "avg_complexity",    label: "복잡한" },
-  { key: "avg_finish_length", label: "긴 여운" },
+  { key: "avg_sweetness",     labelKey: "sweetness" as const },
+  { key: "avg_smokiness",     labelKey: "smokiness" as const },
+  { key: "avg_fruitiness",    labelKey: "fruitiness" as const },
+  { key: "avg_spiciness",     labelKey: "spiciness" as const },
+  { key: "avg_smoothness",    labelKey: "smoothness" as const },
+  { key: "avg_complexity",    labelKey: "complexity" as const },
+  { key: "avg_finish_length", labelKey: "finishLength" as const },
 ] as const;
 
 const THRESHOLD = 7;
@@ -21,12 +23,13 @@ export type FlavorHighlightsData = {
   avg_finish_length: number | null;
 };
 
-export function FlavorHighlights({ data }: { data: FlavorHighlightsData }) {
+export async function FlavorHighlights({ data }: { data: FlavorHighlightsData }) {
+  const t = await getTranslations("whisky.detail.flavorHighlights");
   const scored: { label: string; value: number }[] = [];
   for (const axis of AXES) {
     const v = data[axis.key];
     if (typeof v === "number" && v >= THRESHOLD) {
-      scored.push({ label: axis.label, value: v });
+      scored.push({ label: t(axis.labelKey), value: v });
     }
   }
   scored.sort((a, b) => b.value - a.value);
@@ -35,15 +38,15 @@ export function FlavorHighlights({ data }: { data: FlavorHighlightsData }) {
 
   return (
     <div className="mt-3 flex flex-wrap gap-1.5">
-      {tags.map((t) => (
+      {tags.map((tag) => (
         <span
-          key={t.label}
+          key={tag.label}
           className="inline-flex items-baseline gap-1 rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[11px] text-amber-300"
-          title={`${t.label} · ${t.value.toFixed(1)}/10`}
+          title={`${tag.label} · ${tag.value.toFixed(1)}/10`}
         >
-          {t.label}
+          {tag.label}
           <span className="text-[9px] tabular-nums text-amber-300/60">
-            {t.value.toFixed(1)}
+            {tag.value.toFixed(1)}
           </span>
         </span>
       ))}

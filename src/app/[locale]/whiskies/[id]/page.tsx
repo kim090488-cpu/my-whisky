@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight, Lock, Users } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { hideTasting as _hideTasting } from "@/lib/admin/actions";
 import {
@@ -58,7 +59,8 @@ export async function generateMetadata({
 }: {
   params: Params;
 }): Promise<Metadata> {
-  const { id } = await params;
+  const { locale, id } = await params;
+  const t = await getTranslations({ locale, namespace: "whisky.detail" });
   const supabase = await createClient();
 
   const [bottlingRes, statsRes] = await Promise.all([
@@ -78,7 +80,7 @@ export async function generateMetadata({
   ]);
 
   const b = bottlingRes.data;
-  if (!b) return { title: "보틀링을 찾을 수 없어요" };
+  if (!b) return { title: t("notFoundTitle") };
 
   const d = Array.isArray(b.distillery) ? b.distillery[0] : b.distillery;
   const displayName = b.name_kr ?? b.name;
@@ -92,24 +94,22 @@ export async function generateMetadata({
     ? Math.round(scores.reduce((sum, s) => sum + s, 0) / scores.length)
     : null;
 
-  // Title: "맥캘란 12년 셰리오크 · 테이스팅 노트 N개, 평점 N/100"
   const titleParts: string[] = [displayName];
   if (reviewCount > 0) {
     titleParts.push(
       avgScore !== null
-        ? `테이스팅 노트 ${reviewCount}개 · 평점 ${avgScore}/100`
-        : `테이스팅 노트 ${reviewCount}개`,
+        ? t("metaTitleReviewsAndScore", { count: reviewCount, avg: avgScore })
+        : t("metaTitleReviews", { count: reviewCount }),
     );
   }
   const title = titleParts.join(" · ");
 
-  // Description: 증류소 · 숙성 · ABV · 캐스크 · 리뷰 수 조합
   const descParts: string[] = [];
   if (distilleryName) descParts.push(`${distilleryName} ${displayName}`);
   else descParts.push(displayName);
 
   const specs: string[] = [];
-  if (b.age_years) specs.push(`${b.age_years}년`);
+  if (b.age_years) specs.push(formatAge(b.age_years));
   if (b.abv) specs.push(`ABV ${b.abv}%`);
   if (b.cask_type) specs.push(CASK_LABEL[b.cask_type as keyof typeof CASK_LABEL] ?? b.cask_type);
   if (specs.length > 0) descParts.push(specs.join(" · "));
@@ -117,11 +117,11 @@ export async function generateMetadata({
   if (reviewCount > 0) {
     descParts.push(
       avgScore !== null
-        ? `${reviewCount}명의 테이스팅 노트, 평균 ${avgScore}점`
-        : `${reviewCount}명의 테이스팅 노트`,
+        ? t("metaDescReviewsAndAvg", { count: reviewCount, avg: avgScore })
+        : t("metaDescReviews", { count: reviewCount }),
     );
   } else {
-    descParts.push("ds.whiskey에서 당신의 테이스팅 노트를 기록해보세요");
+    descParts.push(t("metaDescEmpty"));
   }
 
   const description = descParts.join(" · ");
@@ -133,7 +133,7 @@ export async function generateMetadata({
     alternates: { canonical: canonicalUrl },
     openGraph: {
       type: "article",
-      locale: "ko_KR",
+      locale: locale === "en" ? "en_US" : "ko_KR",
       siteName: "ds.whiskey",
       title: `${displayName} | ds.whiskey`,
       description,
@@ -147,7 +147,7 @@ export async function generateMetadata({
   };
 }
 
-type Params = Promise<{ id: string }>;
+type Params = Promise<{ locale: string; id: string }>;
 type SearchParams = Promise<{
   notes_sort?: string;
   notes_page?: string;
@@ -160,9 +160,9 @@ const NOTES_MIN_SCORES = new Set(["80", "85", "90"]);
 
 const NOTES_PER_PAGE = 20;
 const NOTES_SORTS = [
-  { value: "recent", label: "최근" },
-  { value: "score",  label: "점수" },
-  { value: "likes",  label: "좋아요" },
+  { value: "recent" },
+  { value: "score" },
+  { value: "likes" },
 ] as const;
 type NotesSort = (typeof NOTES_SORTS)[number]["value"];
 
@@ -200,6 +200,17 @@ export default async function BottlingDetailPage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
+  const t = await getTranslations("whisky.detail");
+  const tFlavor = await getTranslations("whisky.detail.flavorHighlights");
+  const flavorLabels: FlavorLabels = {
+    sweetness: tFlavor("sweetness"),
+    smokiness: tFlavor("smokiness"),
+    fruitiness: tFlavor("fruitiness"),
+    spiciness: tFlavor("spiciness"),
+    smoothness: tFlavor("smoothness"),
+    complexity: tFlavor("complexity"),
+    finishLength: tFlavor("finishLength"),
+  };
   const notesSort: NotesSort = NOTES_SORTS.some((s) => s.value === sp.notes_sort)
     ? (sp.notes_sort as NotesSort)
     : "recent";
@@ -435,7 +446,7 @@ export default async function BottlingDetailPage({
     name: displayNameForLd,
     description: [
       distilleryNameForLd && `${distilleryNameForLd} ${displayNameForLd}`,
-      b.age_years && `${b.age_years}년`,
+      b.age_years && formatAge(b.age_years),
       b.abv && `ABV ${b.abv}%`,
       b.cask_type && (CASK_LABEL[b.cask_type as keyof typeof CASK_LABEL] ?? b.cask_type),
     ].filter(Boolean).join(" · "),
@@ -460,8 +471,8 @@ export default async function BottlingDetailPage({
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "홈", item: "https://dswhiskey.com/" },
-      { "@type": "ListItem", position: 2, name: "위스키 카탈로그", item: "https://dswhiskey.com/whiskies" },
+      { "@type": "ListItem", position: 1, name: t("home"), item: "https://dswhiskey.com/" },
+      { "@type": "ListItem", position: 2, name: t("catalog"), item: "https://dswhiskey.com/whiskies" },
       { "@type": "ListItem", position: 3, name: displayNameForLd },
     ],
   };
@@ -481,7 +492,7 @@ export default async function BottlingDetailPage({
         className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ChevronLeft className="size-3.5" />
-        카탈로그
+        {t("catalogBreadcrumb")}
       </Link>
 
       <div className="mt-6 grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -519,29 +530,32 @@ export default async function BottlingDetailPage({
               <Link
                 href={`/whiskies/compare?a=${b.id}`}
                 className="rounded-md border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
-                title="다른 위스키와 비교"
+                title={t("compareTooltip")}
               >
-                비교
+                {t("compare")}
               </Link>
               <Link
                 href={`/whiskies/${b.id}/history`}
                 className="rounded-md border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
-                title="이 보틀링의 수정 이력"
+                title={t("historyTooltip")}
               >
-                이력
+                {t("history")}
               </Link>
               <ShareButton
                 title={`${displayNameForLd} | ds.whiskey`}
-                text={`${distilleryNameForLd ? `${distilleryNameForLd} ` : ""}${displayNameForLd} 테이스팅 노트`}
+                text={t("shareText", {
+                  distillery: distilleryNameForLd ? `${distilleryNameForLd} ` : "",
+                  name: displayNameForLd,
+                })}
                 url={`/whiskies/${b.id}`}
               />
               {user && (
                 <Link
                   href={`/whiskies/${b.id}/edit`}
                   className="rounded-md border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
-                  title="잘못된 정보 수정"
+                  title={t("editInfoTooltip")}
                 >
-                  정보 수정
+                  {t("editInfo")}
                 </Link>
               )}
               <ReportButton
@@ -553,7 +567,7 @@ export default async function BottlingDetailPage({
                 label={
                   <span className="inline-flex items-center gap-1">
                     <Flag className="size-3" />
-                    신고
+                    {t("report")}
                   </span>
                 }
                 className="rounded-md border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-red-700/50 hover:text-red-300"
@@ -568,7 +582,7 @@ export default async function BottlingDetailPage({
             <div className="mt-4 flex items-baseline gap-2">
               <span className="font-serif text-4xl text-primary">{avgScore}</span>
               <span className="text-xs text-muted-foreground">
-                / 100 · {totalReviews}개 노트
+                {t("scoreOutOf", { count: totalReviews })}
               </span>
             </div>
           )}
@@ -588,17 +602,17 @@ export default async function BottlingDetailPage({
           )}
 
           <dl className="mt-7 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
-            <Stat label="숙성" value={formatAge(b.age_years)} />
-            <Stat label="ABV" value={formatAbv(b.abv)} />
-            <Stat label="캐스크" value={b.cask_type ? CASK_LABEL[b.cask_type] : "—"} />
+            <Stat label={t("stats.age")} value={formatAge(b.age_years)} />
+            <Stat label={t("stats.abv")} value={formatAbv(b.abv)} />
+            <Stat label={t("stats.cask")} value={b.cask_type ? CASK_LABEL[b.cask_type] : "—"} />
             <Stat
-              label="병입자"
+              label={t("stats.bottler")}
               value={BOTTLER_LABEL[b.bottler] + (b.bottler_name ? ` · ${b.bottler_name}` : "")}
             />
-            {b.vintage_year && <Stat label="빈티지" value={String(b.vintage_year)} />}
-            {b.bottling_year && <Stat label="병입연도" value={String(b.bottling_year)} />}
-            {b.bottle_size_ml && <Stat label="용량" value={`${b.bottle_size_ml}ml`} />}
-            {b.total_bottles && <Stat label="총 병수" value={`${b.total_bottles}병`} />}
+            {b.vintage_year && <Stat label={t("stats.vintage")} value={String(b.vintage_year)} />}
+            {b.bottling_year && <Stat label={t("stats.bottlingYear")} value={String(b.bottling_year)} />}
+            {b.bottle_size_ml && <Stat label={t("stats.size")} value={`${b.bottle_size_ml}ml`} />}
+            {b.total_bottles && <Stat label={t("stats.totalBottles")} value={t("stats.bottlesSuffix", { n: b.total_bottles })} />}
           </dl>
 
           {b.notes && (
@@ -607,14 +621,19 @@ export default async function BottlingDetailPage({
 
           <div className="mt-8 border-t border-border pt-6">
             <h2 className="mb-3 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-              내 컬렉션
+              {t("myCollection")}
             </h2>
             {user ? (
               <AddCollectionForm bottlingId={b.id} />
             ) : (
               <p className="text-sm text-muted-foreground">
-                <Link href="/login" className="text-primary hover:underline">로그인</Link>{" "}
-                후 컬렉션·위시리스트에 담을 수 있어요.
+                {t.rich("loginToAddCollection", {
+                  a: (chunks) => (
+                    <Link href="/login" className="text-primary hover:underline">
+                      {chunks}
+                    </Link>
+                  ),
+                })}
               </p>
             )}
           </div>
@@ -677,13 +696,13 @@ export default async function BottlingDetailPage({
         <section className="mt-10">
           <div className="mb-4 flex items-baseline justify-between gap-3">
             <h2 className="font-serif text-xl tracking-tight">
-              이 보틀을 가진 사람들의 선반
+              {t("shelvesHoldingThis")}
             </h2>
             <Link
               href="/community/shelves"
               className="text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
-              다른 선반 더 보기 →
+              {t("moreShelves")}
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
@@ -704,7 +723,7 @@ export default async function BottlingDetailPage({
       <section id="tasting-notes" className="mt-14 border-t border-border pt-8 scroll-mt-4">
         <div className="mb-4 flex items-baseline justify-between gap-4">
           <h2 className="font-serif text-2xl tracking-tight">
-            테이스팅 노트
+            {t("tastingNotes")}
             {tastingsCount ? (
               <span className="ml-2 text-sm font-normal text-muted-foreground">
                 · {tastingsCount.toLocaleString()}
@@ -716,14 +735,14 @@ export default async function BottlingDetailPage({
               href={`/whiskies/${b.id}/tastings/new`}
               className={cn(buttonVariants({ size: "sm" }))}
             >
-              + 노트 작성
+              {t("writeNote")}
             </Link>
           ) : (
             <Link
               href={`/login?next=/whiskies/${b.id}/tastings/new`}
               className="text-sm text-primary hover:underline"
             >
-              로그인하고 작성
+              {t("loginAndWrite")}
             </Link>
           )}
         </div>
@@ -736,10 +755,10 @@ export default async function BottlingDetailPage({
         />
 
         <ul className="space-y-4">
-          {tastings.map((t) => {
-            const p = t.profile;
+          {tastings.map((tn) => {
+            const p = tn.profile;
             return (
-              <li key={t.id} className="rounded-xl border border-border bg-card/50 p-5 transition-colors hover:bg-card">
+              <li key={tn.id} className="rounded-xl border border-border bg-card/50 p-5 transition-colors hover:bg-card">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span className="flex flex-wrap items-center gap-2">
                     {p?.username ? (
@@ -747,61 +766,63 @@ export default async function BottlingDetailPage({
                         {p.display_name ?? p.username}
                       </Link>
                     ) : (
-                      <span className="text-foreground/60">익명</span>
+                      <span className="text-foreground/60">{t("anonymous")}</span>
                     )}
                     <span className="text-border">·</span>
                     <Link
-                      href={`/tastings/${t.id}`}
+                      href={`/tastings/${tn.id}`}
                       className="tabular-nums transition-colors hover:text-foreground"
-                      title="이 노트 단독 페이지로"
+                      title={t("noteDateTooltip")}
                     >
-                      {t.tasted_at}
+                      {tn.tasted_at}
                     </Link>
-                    {t.user_id === user?.id && (
+                    {tn.user_id === user?.id && (
                       <>
                         <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-medium text-primary">
-                          내 노트
+                          {t("myNote")}
                         </span>
                         <Link
-                          href={`/tastings/${t.id}/edit`}
+                          href={`/tastings/${tn.id}/edit`}
                           className="text-[10px] text-muted-foreground/80 underline-offset-2 hover:text-foreground hover:underline"
                         >
-                          수정
+                          {t("editNote")}
                         </Link>
                       </>
                     )}
-                    {t.visibility !== "public" && (
+                    {tn.visibility !== "public" && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">
-                        {t.visibility === "private" ? <Lock className="size-2.5" /> : <Users className="size-2.5" />}
-                        {t.visibility === "private" ? "비공개" : "팔로워만"}
+                        {tn.visibility === "private" ? <Lock className="size-2.5" /> : <Users className="size-2.5" />}
+                        {tn.visibility === "private" ? t("visibilityPrivate") : t("visibilityFollowers")}
                       </span>
                     )}
                   </span>
-                  <span className="font-serif text-base text-primary">{formatScore(t.score)}</span>
+                  <span className="font-serif text-base text-primary">{formatScore(tn.score)}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                  {t.would_buy_again === true && (
+                  {tn.would_buy_again === true && (
                     <span className="rounded-full border border-emerald-700/40 bg-emerald-400/10 px-2 py-0.5 text-emerald-300">
-                      ✓ 다시 살래요
+                      {t("buyAgainYes")}
                     </span>
                   )}
-                  {t.would_buy_again === false && (
+                  {tn.would_buy_again === false && (
                     <span className="rounded-full border border-rose-700/40 bg-rose-400/10 px-2 py-0.5 text-rose-300">
-                      ✗ 다시 안 살래요
+                      {t("buyAgainNo")}
                     </span>
                   )}
-                  {t.value_for_money !== null && (
+                  {tn.value_for_money !== null && (
                     <span className="rounded-full border border-border bg-secondary/30 px-2 py-0.5 text-muted-foreground">
-                      가성비 {t.value_for_money}/5
+                      {t("valueForMoney", { value: tn.value_for_money })}
                     </span>
                   )}
-                  {t.purchase_price !== null && (
+                  {tn.purchase_price !== null && (
                     <span className="rounded-full border border-border bg-secondary/30 px-2 py-0.5 text-muted-foreground">
-                      구매가 {t.purchase_currency ?? "KRW"}{" "}
-                      {Number(t.purchase_price).toLocaleString()}
+                      {t("purchasePrice", {
+                        currency: tn.purchase_currency ?? "KRW",
+                        price: Number(tn.purchase_price).toLocaleString(),
+                      })}
                     </span>
                   )}
-                  {pickTastingFlavorLabels(t).map((label) => (
+                  {pickTastingFlavorLabels(tn, flavorLabels).map((label) => (
                     <span
                       key={label}
                       className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-amber-300"
@@ -810,12 +831,12 @@ export default async function BottlingDetailPage({
                     </span>
                   ))}
                 </div>
-                {t.notes && (
-                  <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{t.notes}</p>
+                {tn.notes && (
+                  <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{tn.notes}</p>
                 )}
-                {t.photos && t.photos.length > 0 && (
+                {tn.photos && tn.photos.length > 0 && (
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {t.photos.map((path) => {
+                    {tn.photos.map((path) => {
                       const url = tastingPhotoUrl(path);
                       return url ? (
                         <a
@@ -836,39 +857,39 @@ export default async function BottlingDetailPage({
                 <div className="mt-4 flex items-center justify-end gap-3 border-t border-border pt-3">
                   {isAdmin && (
                     <form action={hideTasting} className="mr-auto inline-flex items-center gap-1">
-                      <input type="hidden" name="tasting_id" value={t.id} />
+                      <input type="hidden" name="tasting_id" value={tn.id} />
                       <input
                         name="reason"
-                        placeholder="사유 (선택)"
+                        placeholder={t("reasonPlaceholder")}
                         maxLength={200}
                         className="w-28 rounded border border-border bg-background/60 px-2 py-1 text-[10px] text-foreground/90 focus:border-rose-400 focus:outline-none"
                       />
                       <button
                         type="submit"
                         className="rounded-md border border-rose-700/50 bg-rose-900/10 px-2.5 py-1 text-[11px] font-medium text-rose-300 hover:border-rose-500 hover:bg-rose-900/20"
-                        title="관리자 전용 — 이 평점 숨김"
+                        title={t("adminHideTooltip")}
                       >
-                        관리자 숨김
+                        {t("adminHide")}
                       </button>
                     </form>
                   )}
                   <ReportButton
                     targetTable="tasting"
-                    targetId={t.id}
-                    ownerId={t.user_id}
+                    targetId={tn.id}
+                    ownerId={tn.user_id}
                     currentUserId={user?.id ?? null}
                     loginHref={`/login?next=/whiskies/${b.id}`}
                   />
                   <CommentsThread
-                    tastingId={t.id}
-                    initialCount={t.comment_count}
+                    tastingId={tn.id}
+                    initialCount={tn.comment_count}
                     currentUserId={user?.id ?? null}
                     loginHref={`/login?next=/whiskies/${b.id}`}
                   />
                   <LikeButton
-                    tastingId={t.id}
-                    initialLiked={t.liked}
-                    initialCount={t.like_count}
+                    tastingId={tn.id}
+                    initialLiked={tn.liked}
+                    initialCount={tn.like_count}
                     currentUserId={user?.id ?? null}
                     loginHref={`/login?next=/whiskies/${b.id}`}
                   />
@@ -879,8 +900,8 @@ export default async function BottlingDetailPage({
           {tastings.length === 0 && (
             <li className="rounded-xl border border-border bg-card/40 p-10 text-center text-sm text-muted-foreground">
               {notesPage > 1
-                ? "이 페이지에는 노트가 없습니다."
-                : "아직 공개 테이스팅 노트가 없습니다."}
+                ? t("notesEmptyPage")
+                : t("notesEmpty")}
             </li>
           )}
         </ul>
@@ -900,25 +921,28 @@ export default async function BottlingDetailPage({
 }
 
 const CARD_FLAVOR_TAGS = [
-  { key: "sweetness",     label: "달콤" },
-  { key: "smokiness",     label: "스모키" },
-  { key: "fruitiness",    label: "과일" },
-  { key: "spiciness",     label: "스파이시" },
-  { key: "smoothness",    label: "부드러운" },
-  { key: "complexity",    label: "복잡한" },
-  { key: "finish_length", label: "긴 여운" },
+  { key: "sweetness",     labelKey: "sweetness" as const },
+  { key: "smokiness",     labelKey: "smokiness" as const },
+  { key: "fruitiness",    labelKey: "fruitiness" as const },
+  { key: "spiciness",     labelKey: "spiciness" as const },
+  { key: "smoothness",    labelKey: "smoothness" as const },
+  { key: "complexity",    labelKey: "complexity" as const },
+  { key: "finish_length", labelKey: "finishLength" as const },
 ] as const;
 const CARD_FLAVOR_THRESHOLD = 7;
 const CARD_FLAVOR_MAX = 3;
 
+type FlavorLabels = Record<(typeof CARD_FLAVOR_TAGS)[number]["labelKey"], string>;
+
 function pickTastingFlavorLabels(
-  t: Record<string, unknown>,
+  row: Record<string, unknown>,
+  labels: FlavorLabels,
 ): string[] {
   const scored: { label: string; value: number }[] = [];
   for (const tag of CARD_FLAVOR_TAGS) {
-    const v = t[tag.key];
+    const v = row[tag.key];
     if (typeof v === "number" && v >= CARD_FLAVOR_THRESHOLD) {
-      scored.push({ label: tag.label, value: v });
+      scored.push({ label: labels[tag.labelKey], value: v });
     }
   }
   scored.sort((a, b) => b.value - a.value);
@@ -934,7 +958,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function NotesPagination({
+async function NotesPagination({
   bottlingId,
   page,
   total,
@@ -953,6 +977,7 @@ function NotesPagination({
 }) {
   const totalPages = Math.max(1, Math.ceil(total / NOTES_PER_PAGE));
   if (totalPages <= 1) return null;
+  const tc = await getTranslations("common");
 
   const hrefFor = (p: number) => {
     const params = new URLSearchParams();
@@ -979,7 +1004,7 @@ function NotesPagination({
         scroll={false}
         className={btn + (prevDisabled ? " " + disabled : "")}
       >
-        <ChevronLeft className="size-3.5" /> 이전
+        <ChevronLeft className="size-3.5" /> {tc("previous")}
       </Link>
       <span className="text-muted-foreground tabular-nums">
         {page} / {totalPages}
@@ -990,7 +1015,7 @@ function NotesPagination({
         scroll={false}
         className={btn + (nextDisabled ? " " + disabled : "")}
       >
-        다음 <ChevronRight className="size-3.5" />
+        {tc("next")} <ChevronRight className="size-3.5" />
       </Link>
     </nav>
   );

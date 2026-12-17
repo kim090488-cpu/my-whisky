@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { PRICE_SOURCE_LABEL, formatPrice } from "@/lib/format";
 import { deletePriceRecord } from "@/lib/prices/actions";
 import { PriceForm } from "./_price-form";
@@ -22,7 +23,8 @@ type Props = {
   currentUserId: string | null;
 };
 
-export function PriceSection({ bottlingId, records, currentUserId }: Props) {
+export async function PriceSection({ bottlingId, records, currentUserId }: Props) {
+  const t = await getTranslations("whisky.detail.priceSection");
   // KRW만 통계에 사용 (혼합 통화 평균은 의미없음). price가 null인 "판매처만" 제보는 제외.
   const krw = records
     .filter((r) => r.currency === "KRW" && r.price !== null)
@@ -40,7 +42,7 @@ export function PriceSection({ bottlingId, records, currentUserId }: Props) {
   return (
     <section className="mt-12 border-t border-neutral-900 pt-6">
       <div className="mb-4 flex items-baseline justify-between gap-4">
-        <h2 className="text-lg font-semibold">시세</h2>
+        <h2 className="text-lg font-semibold">{t("title")}</h2>
         {currentUserId ? (
           <PriceForm bottlingId={bottlingId} />
         ) : (
@@ -48,20 +50,20 @@ export function PriceSection({ bottlingId, records, currentUserId }: Props) {
             href={`/login?next=/whiskies/${bottlingId}`}
             className="text-sm text-amber-300 hover:underline"
           >
-            로그인하고 제보
+            {t("loginAndReport")}
           </Link>
         )}
       </div>
 
       {stats ? (
         <div className="grid grid-cols-3 gap-3 text-center">
-          <StatBox label="최저" value={formatPrice(stats.min)} />
-          <StatBox label="평균" value={formatPrice(stats.avg)} accent />
-          <StatBox label="최고" value={formatPrice(stats.max)} />
+          <StatBox label={t("min")} value={formatPrice(stats.min)} />
+          <StatBox label={t("avg")} value={formatPrice(stats.avg)} accent />
+          <StatBox label={t("max")} value={formatPrice(stats.max)} />
         </div>
       ) : (
         <p className="rounded-md border border-neutral-800 bg-neutral-900/40 p-4 text-center text-sm text-neutral-500">
-          아직 시세 제보가 없어요.
+          {t("noReports")}
         </p>
       )}
 
@@ -106,7 +108,7 @@ export function PriceSection({ bottlingId, records, currentUserId }: Props) {
               {currentUserId && r.user_id === currentUserId && (
                 <form action={deletePriceRecord as unknown as (fd: FormData) => Promise<void>}>
                   <input type="hidden" name="id" value={r.id} />
-                  <button className="text-[10px] text-neutral-600 hover:text-red-400">삭제</button>
+                  <button className="text-[10px] text-neutral-600 hover:text-red-400">{t("delete")}</button>
                 </form>
               )}
             </li>
@@ -116,7 +118,7 @@ export function PriceSection({ bottlingId, records, currentUserId }: Props) {
 
       {stats && (
         <p className="mt-2 text-right text-[10px] text-neutral-600">
-          KRW {stats.count}건 기준 (사용자 제보 — 참고용)
+          {t("footnote", { count: stats.count })}
         </p>
       )}
     </section>

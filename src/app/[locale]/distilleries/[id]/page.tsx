@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GlassWater } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { COUNTRY_FLAG, COUNTRY_LABEL, CASK_LABEL, formatAge, formatAbv, formatKrwShort } from "@/lib/format";
 import { bottlingImageUrl, tastingPhotoUrl } from "@/lib/uploads/storage";
@@ -9,10 +10,11 @@ import { AuctionStatsCard } from "./_auction-stats-card";
 
 export const dynamic = "force-dynamic";
 
-type Params = Promise<{ id: string }>;
+type Params = Promise<{ locale: string; id: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { id } = await params;
+  const { locale, id } = await params;
+  const t = await getTranslations({ locale, namespace: "distillery.detail" });
   const supabase = await createClient();
 
   const [distilleryRes, bottlingCountRes] = await Promise.all([
@@ -28,30 +30,31 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   ]);
 
   const d = distilleryRes.data;
-  if (!d) return { title: "증류소를 찾을 수 없어요" };
+  if (!d) return { title: t("notFoundTitle") };
 
   const displayName = d.name_kr ?? d.name;
   const countryLabel = COUNTRY_LABEL[d.country as keyof typeof COUNTRY_LABEL] ?? d.country;
   const bottlingCount = bottlingCountRes.count ?? 0;
 
-  // Title: "맥캘란 Macallan · 스코틀랜드 스페이사이드 · 보틀링 N개"
   const titleParts: string[] = [displayName];
   if (d.name_kr && d.name_kr !== d.name) titleParts.push(d.name);
-  if (bottlingCount > 0) titleParts.push(`보틀링 ${bottlingCount}개`);
+  if (bottlingCount > 0) titleParts.push(t("metaTitleBottlings", { count: bottlingCount }));
   const title = titleParts.join(" · ");
 
-  // Description
   const descParts: string[] = [];
   const locationParts = [countryLabel, d.region].filter(Boolean);
-  if (locationParts.length > 0) descParts.push(`${displayName} 증류소 (${locationParts.join(" ")})`);
-  else descParts.push(`${displayName} 증류소`);
-
-  if (d.founded_year) descParts.push(`${d.founded_year}년 설립`);
-  if (d.status && d.status !== "active") {
-    descParts.push(d.status === "closed" ? "폐쇄" : d.status === "silent" ? "침묵" : d.status);
+  if (locationParts.length > 0) {
+    descParts.push(t("metaDescWithLocation", { name: displayName, location: locationParts.join(" ") }));
+  } else {
+    descParts.push(t("metaDescNoLocation", { name: displayName }));
   }
-  if (bottlingCount > 0) descParts.push(`${bottlingCount}개의 보틀링과 사용자 테이스팅 노트`);
-  else descParts.push("ds.whiskey에서 테이스팅 노트를 기록해보세요");
+
+  if (d.founded_year) descParts.push(t("metaFounded", { year: d.founded_year }));
+  if (d.status && d.status !== "active") {
+    descParts.push(d.status === "closed" ? t("metaStatusClosed") : d.status === "silent" ? t("metaStatusSilent") : d.status);
+  }
+  if (bottlingCount > 0) descParts.push(t("metaBottlingsSummary", { count: bottlingCount }));
+  else descParts.push(t("metaEmpty"));
 
   const description = descParts.join(" · ");
   const canonicalUrl = `https://dswhiskey.com/distilleries/${id}`;
@@ -62,7 +65,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     alternates: { canonical: canonicalUrl },
     openGraph: {
       type: "article",
-      locale: "ko_KR",
+      locale: locale === "en" ? "en_US" : "ko_KR",
       siteName: "ds.whiskey",
       title: `${displayName} | ds.whiskey`,
       description,
@@ -78,6 +81,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function DistilleryDetailPage({ params }: { params: Params }) {
   const { id } = await params;
+  const t = await getTranslations("distillery.detail");
   const supabase = await createClient();
 
   const { data: d } = await supabase
@@ -173,8 +177,8 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "홈", item: "https://dswhiskey.com/" },
-      { "@type": "ListItem", position: 2, name: "증류소", item: "https://dswhiskey.com/distilleries" },
+      { "@type": "ListItem", position: 1, name: t("home"), item: "https://dswhiskey.com/" },
+      { "@type": "ListItem", position: 2, name: t("distilleries"), item: "https://dswhiskey.com/distilleries" },
       { "@type": "ListItem", position: 3, name: distilleryDisplayName },
     ],
   };
@@ -190,7 +194,7 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
       />
       <Link href="/distilleries" className="text-sm text-neutral-500 hover:text-neutral-300">
-        ← 증류소 목록
+        {t("backToList")}
       </Link>
 
       <div className="mt-3 flex items-baseline gap-2 text-sm text-neutral-400">
@@ -215,25 +219,31 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
           href={`/contribute/distillery/${d.id}/edit`}
           className="shrink-0 rounded-md border border-neutral-800 px-3 py-1.5 text-xs text-neutral-300 hover:border-amber-700/60 hover:text-amber-200"
         >
-          편집
+          {t("edit")}
         </Link>
       </div>
 
       <dl className="mt-6 grid grid-cols-3 gap-x-4 gap-y-3 text-sm">
         <div>
-          <dt className="text-xs uppercase tracking-wide text-neutral-500">설립</dt>
+          <dt className="text-xs uppercase tracking-wide text-neutral-500">{t("founded")}</dt>
           <dd className="mt-0.5">{d.founded_year ?? "—"}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-neutral-500">상태</dt>
+          <dt className="text-xs uppercase tracking-wide text-neutral-500">{t("status")}</dt>
           <dd className="mt-0.5">
-            {d.status === "active" ? "가동 중" : d.status === "silent" ? "침묵" : d.status === "closed" ? "폐쇄" : d.status}
+            {d.status === "active"
+              ? t("statusActive")
+              : d.status === "silent"
+                ? t("statusSilent")
+                : d.status === "closed"
+                  ? t("statusClosed")
+                  : d.status}
             {d.closed_year && ` (${d.closed_year})`}
           </dd>
         </div>
         {d.website && (
           <div>
-            <dt className="text-xs uppercase tracking-wide text-neutral-500">웹사이트</dt>
+            <dt className="text-xs uppercase tracking-wide text-neutral-500">{t("website")}</dt>
             <dd className="mt-0.5">
               <a href={d.website} target="_blank" rel="noopener" className="text-amber-300 hover:underline">
                 ↗
@@ -254,13 +264,13 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
       <section className="mt-10 border-t border-neutral-900 pt-6">
         <div className="mb-4 flex items-baseline justify-between gap-3">
           <h2 className="text-lg font-semibold">
-            보틀링 <span className="text-sm text-neutral-500">({bottlings?.length ?? 0})</span>
+            {t("bottlings")} <span className="text-sm text-neutral-500">({bottlings?.length ?? 0})</span>
           </h2>
           <Link
             href={`/contribute/bottling/new?distillery_id=${d.id}`}
             className="text-sm text-amber-300 hover:underline"
           >
-            + 이 증류소에 보틀링 추가
+            {t("addBottlingHere")}
           </Link>
         </div>
         {bottlings && bottlings.length > 0 ? (
@@ -275,8 +285,8 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
                 b.age_years != null ? formatAge(b.age_years) : null,
               ].filter(Boolean);
               const signalParts: string[] = [];
-              if (b.buy_again_pct != null) signalParts.push(`다시살래요 ${b.buy_again_pct}%`);
-              if (b.avg_value_for_money != null) signalParts.push(`가성비 ${b.avg_value_for_money.toFixed(1)}`);
+              if (b.buy_again_pct != null) signalParts.push(t("buyAgainPct", { pct: b.buy_again_pct }));
+              if (b.avg_value_for_money != null) signalParts.push(t("valueForMoney", { value: b.avg_value_for_money.toFixed(1) }));
               return (
                 <li key={b.id}>
                   <Link
@@ -311,7 +321,7 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
                             <span className="ml-0.5">({b.tasting_count ?? 0})</span>
                           </span>
                         ) : (
-                          <span className="text-muted-foreground/60">노트 없음</span>
+                          <span className="text-muted-foreground/60">{t("noNotes")}</span>
                         )}
                         {signalParts.map((s) => (
                           <span key={s}>{s}</span>
@@ -344,10 +354,10 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
                       {medianKrw != null ? (
                         <>
                           <div className="font-medium tabular-nums">{formatKrwShort(medianKrw)}</div>
-                          <div className="text-[10px] text-muted-foreground">중간가</div>
+                          <div className="text-[10px] text-muted-foreground">{t("medianPrice")}</div>
                         </>
                       ) : (
-                        <div className="text-[10px] text-muted-foreground/60">가격 미등록</div>
+                        <div className="text-[10px] text-muted-foreground/60">{t("priceUnregistered")}</div>
                       )}
                     </div>
                   </Link>
@@ -356,7 +366,7 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
             })}
           </ul>
         ) : (
-          <p className="text-sm text-neutral-500">등록된 보틀링이 아직 없습니다.</p>
+          <p className="text-sm text-neutral-500">{t("noBottlings")}</p>
         )}
       </section>
     </main>

@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import { addToCollection } from "@/lib/collection/actions";
 
 export function AddCollectionForm({ bottlingId }: { bottlingId: string }) {
+  const t = useTranslations("whisky.detail.collection");
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -24,20 +26,20 @@ export function AddCollectionForm({ bottlingId }: { bottlingId: string }) {
       <input type="hidden" name="bottling_id" value={bottlingId} />
 
       <label className="block text-xs">
-        <span className="text-neutral-400">상태</span>
+        <span className="text-neutral-400">{t("statusLabel")}</span>
         <select
           name="status"
           className="mt-1 rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none"
         >
-          <option value="owned">소장</option>
-          <option value="opened">오픈됨</option>
-          <option value="finished">비움</option>
-          <option value="wishlist">위시리스트</option>
+          <option value="owned">{t("statusOwned")}</option>
+          <option value="opened">{t("statusOpened")}</option>
+          <option value="finished">{t("statusFinished")}</option>
+          <option value="wishlist">{t("statusWishlist")}</option>
         </select>
       </label>
 
       <label className="block text-xs">
-        <span className="text-neutral-400">구매가 (KRW)</span>
+        <span className="text-neutral-400">{t("priceLabel")}</span>
         <input
           name="purchase_price"
           type="number"
@@ -47,7 +49,7 @@ export function AddCollectionForm({ bottlingId }: { bottlingId: string }) {
       </label>
 
       <label className="block flex-1 text-xs">
-        <span className="text-neutral-400">메모</span>
+        <span className="text-neutral-400">{t("notesLabel")}</span>
         <input
           name="notes"
           className="mt-1 w-full rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none"
@@ -58,11 +60,11 @@ export function AddCollectionForm({ bottlingId }: { bottlingId: string }) {
         disabled={pending}
         className="rounded-md bg-amber-400 px-4 py-2 text-sm font-medium text-neutral-950 hover:bg-amber-300 disabled:opacity-50"
       >
-        {pending ? "저장 중…" : "추가/갱신"}
+        {pending ? t("saving") : t("submit")}
       </button>
 
       {error && <p className="w-full text-sm text-red-300">{error}</p>}
-      {ok && <p className="w-full text-sm text-emerald-300">컬렉션에 저장됐습니다.</p>}
+      {ok && <p className="w-full text-sm text-emerald-300">{t("saved")}</p>}
     </form>
   );
 }

@@ -1,4 +1,5 @@
 import { Check, Star, Wallet, Users } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import type { ReviewSummary, ReviewSummaryTone } from "@/lib/tastings/review-summary";
 
 type RecommendedCounts = {
@@ -26,22 +27,23 @@ const SUMMARY_TONE: Record<ReviewSummaryTone, string> = {
   muted:   "text-muted-foreground",
 };
 
-const RECOMMENDED_LABEL: Record<keyof NonNullable<RecommendedCounts>, string> = {
-  beginner: "초보자",
-  intermediate: "중급",
-  expert: "전문가",
-  gift: "선물용",
+const RECOMMENDED_KEYS: Record<keyof NonNullable<RecommendedCounts>, "beginner" | "intermediate" | "expert" | "gift"> = {
+  beginner: "beginner",
+  intermediate: "intermediate",
+  expert: "expert",
+  gift: "gift",
 };
 
 const STRONG_SIGNAL_THRESHOLD = 5;
 
-export function VerdictBox({
+export async function VerdictBox({
   data,
   summary,
 }: {
   data: VerdictData;
   summary?: ReviewSummary;
 }) {
+  const t = await getTranslations("whisky.detail.verdict");
   const weakSignal = data.total_reviews < STRONG_SIGNAL_THRESHOLD;
 
   const buyAgainPct =
@@ -65,27 +67,31 @@ export function VerdictBox({
     ][])
       .filter(([, count]) => count >= threshold)
       .sort((a, b) => b[1] - a[1])
-      .map(([k]) => RECOMMENDED_LABEL[k]);
+      .map(([k]) => t(`recommended.${RECOMMENDED_KEYS[k]}`));
   })();
 
   return (
     <section className="mt-10 rounded-2xl border border-amber-700/30 bg-gradient-to-br from-amber-900/10 via-card/40 to-card/40 p-6 sm:p-8">
       <header className="mb-6">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="font-serif text-2xl tracking-tight">살까? 말까?</h2>
+          <h2 className="font-serif text-2xl tracking-tight">{t("title")}</h2>
           {weakSignal && (
             <span className="rounded-full border border-amber-700/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-amber-300/90">
-              초기 신호
+              {t("weakSignalBadge")}
             </span>
           )}
         </div>
         {summary && summary.total > 0 ? (
           <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-            후기{" "}
-            <span className="tabular-nums text-foreground/90">{summary.total}</span>개
+            {t.rich("reviewCount", {
+              count: summary.total,
+              strong: (chunks) => (
+                <span className="tabular-nums text-foreground/90">{chunks}</span>
+              ),
+            })}
             {summary.scoreLine && (
               <>
-                {" · "}평균{" "}
+                {" · "}{t("scoreLineAvg")}{" "}
                 <span className="tabular-nums font-medium text-foreground">
                   {summary.scoreLine.avg}
                 </span>
@@ -109,12 +115,12 @@ export function VerdictBox({
                 <span className="text-amber-300">
                   {summary.flavorLabels.join(" · ")}
                 </span>
-                가 두드러짐
+                {t("flavorHighlight")}
               </>
             )}
             {summary.valueLine && (
               <>
-                {" · "}가성비{" "}
+                {" · "}{t("valueLine")}{" "}
                 <span className="tabular-nums text-foreground/90">
                   {summary.valueLine.avg}
                 </span>
@@ -123,14 +129,14 @@ export function VerdictBox({
             )}
             {weakSignal && (
               <span className="text-muted-foreground/70">
-                {" · "}후기가 더 모이면 정확해져요
+                {" · "}{t("weakSignalNote")}
               </span>
             )}
           </p>
         ) : (
           <p className="mt-1 text-xs text-muted-foreground">
-            후기 {data.total_reviews}개 기반 판정
-            {weakSignal && " · 후기가 더 모이면 정확해져요"}
+            {t("reviewCountFallback", { count: data.total_reviews })}
+            {weakSignal && ` · ${t("weakSignalNote")}`}
           </p>
         )}
       </header>
@@ -138,22 +144,22 @@ export function VerdictBox({
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         {/* 다시 살래요 % */}
         <Tile>
-          <TileLabel icon={<Check className="size-3.5" />}>다시 살래요</TileLabel>
+          <TileLabel icon={<Check className="size-3.5" />}>{t("buyAgain")}</TileLabel>
           {buyAgainPct !== null ? (
             <>
               <TileBigValue>{buyAgainPct}%</TileBigValue>
               <TileFootnote>
-                {data.buy_again_yes} / {data.buy_again_responses}명
+                {t("buyAgainResponses", { yes: data.buy_again_yes, total: data.buy_again_responses })}
               </TileFootnote>
             </>
           ) : (
-            <TileMute>응답 부족</TileMute>
+            <TileMute>{t("notEnoughResponses")}</TileMute>
           )}
         </Tile>
 
         {/* 가성비 */}
         <Tile>
-          <TileLabel icon={<Wallet className="size-3.5" />}>가성비</TileLabel>
+          <TileLabel icon={<Wallet className="size-3.5" />}>{t("valueTile")}</TileLabel>
           {data.avg_value_for_money !== null ? (
             <>
               <TileBigValue>
@@ -165,24 +171,24 @@ export function VerdictBox({
               </TileFootnote>
             </>
           ) : (
-            <TileMute>응답 부족</TileMute>
+            <TileMute>{t("notEnoughResponses")}</TileMute>
           )}
         </Tile>
 
         {/* 시세 */}
         <Tile>
-          <TileLabel icon={<Star className="size-3.5" />}>시세 (KRW)</TileLabel>
+          <TileLabel icon={<Star className="size-3.5" />}>{t("priceTile")}</TileLabel>
           {data.median_price_krw !== null ? (
             <>
               <TileBigValue>
                 ₩{data.median_price_krw.toLocaleString()}
               </TileBigValue>
               <TileFootnote>
-                {data.price_data_count}개 보고 · median
+                {t("priceReports", { count: data.price_data_count })}
               </TileFootnote>
             </>
           ) : (
-            <TileMute>가격 정보 없음</TileMute>
+            <TileMute>{t("noPriceData")}</TileMute>
           )}
         </Tile>
       </div>
@@ -190,7 +196,7 @@ export function VerdictBox({
       {/* 추천 대상 */}
       <div className="mt-6 border-t border-border/60 pt-5">
         <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          <Users className="size-3.5" /> 이런 분께 추천
+          <Users className="size-3.5" /> {t("recommendedFor")}
         </div>
         {topRecommended.length > 0 ? (
           <div className="flex flex-wrap gap-2">
@@ -204,7 +210,7 @@ export function VerdictBox({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">아직 명확한 추천 대상이 모이지 않았어요.</p>
+          <p className="text-sm text-muted-foreground">{t("noRecommendedYet")}</p>
         )}
       </div>
     </section>
@@ -257,14 +263,14 @@ function Stars({ value }: { value: number }) {
 }
 
 // for usage where verdict data is missing entirely (no reviews)
-export function VerdictEmpty() {
+export async function VerdictEmpty() {
+  const t = await getTranslations("whisky.detail.verdict");
   return (
     <section className="mt-10 rounded-2xl border border-border bg-card/40 p-8 text-center">
-      <h2 className="font-serif text-xl tracking-tight">아직 후기가 없어요</h2>
+      <h2 className="font-serif text-xl tracking-tight">{t("emptyTitle")}</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        첫 후기를 남기면 다른 사람들의 구매 결정에 도움이 됩니다.
+        {t("emptyDesc")}
       </p>
     </section>
   );
 }
-

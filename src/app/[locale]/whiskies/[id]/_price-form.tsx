@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { submitPriceRecord } from "@/lib/prices/actions";
 import { PRICE_SOURCE_LABEL } from "@/lib/format";
 import type { PriceSource } from "@/types/database";
@@ -12,6 +13,7 @@ const todayLocal = () => {
 };
 
 export function PriceForm({ bottlingId }: { bottlingId: string }) {
+  const t = useTranslations("whisky.detail.priceForm");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -30,7 +32,7 @@ export function PriceForm({ bottlingId }: { bottlingId: string }) {
         onClick={() => setOpen(true)}
         className="rounded-md border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-200 hover:bg-amber-400/20"
       >
-        + 시세 제보
+        {t("add")}
       </button>
     );
   }
@@ -63,7 +65,7 @@ export function PriceForm({ bottlingId }: { bottlingId: string }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-3 rounded-lg border border-neutral-800 bg-neutral-900/60 p-3">
       <div className="grid grid-cols-2 gap-3">
-        <Field label="가격 (KRW)">
+        <Field label={t("priceLabel")}>
           <input
             type="number"
             min={1}
@@ -73,7 +75,7 @@ export function PriceForm({ bottlingId }: { bottlingId: string }) {
             className={fieldCls}
           />
         </Field>
-        <Field label="출처">
+        <Field label={t("sourceLabel")}>
           <select
             value={source}
             onChange={(e) => setSource(e.target.value as PriceSource)}
@@ -84,16 +86,16 @@ export function PriceForm({ bottlingId }: { bottlingId: string }) {
             ))}
           </select>
         </Field>
-        <Field label="장소" hint="가게 이름, 사이트명 등">
+        <Field label={t("placeLabel")} hint={t("placeHint")}>
           <input
             type="text"
             value={place}
             onChange={(e) => setPlace(e.target.value)}
-            placeholder="신세계 본점 / 데일리샷"
+            placeholder={t("placePlaceholder")}
             className={fieldCls}
           />
         </Field>
-        <Field label="기록일">
+        <Field label={t("recordedAtLabel")}>
           <input
             type="date"
             value={recordedAt}
@@ -103,7 +105,7 @@ export function PriceForm({ bottlingId }: { bottlingId: string }) {
         </Field>
       </div>
 
-      <Field label="출처 URL (선택)" hint="실제 가격 페이지 링크">
+      <Field label={t("sourceUrlLabel")} hint={t("sourceUrlHint")}>
         <input
           type="url"
           value={sourceUrl}
@@ -121,14 +123,14 @@ export function PriceForm({ bottlingId }: { bottlingId: string }) {
           disabled={pending || !price}
           className="rounded-md bg-amber-400 px-4 py-1.5 text-xs font-medium text-neutral-950 hover:bg-amber-300 disabled:opacity-50"
         >
-          {pending ? "저장 중…" : "제보"}
+          {pending ? t("saving") : t("submit")}
         </button>
         <button
           type="button"
           onClick={() => setOpen(false)}
           className="rounded-md border border-neutral-700 px-4 py-1.5 text-xs hover:border-neutral-500"
         >
-          취소
+          {t("cancel")}
         </button>
       </div>
     </form>
