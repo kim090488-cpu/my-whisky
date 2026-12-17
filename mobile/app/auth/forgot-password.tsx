@@ -7,9 +7,14 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view
 import { useRouter, Stack } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
+import { useTranslation } from "@/lib/i18n-context";
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
+  const { t } = useTranslation("mobileAuth");
+  const { t: tAuth } = useTranslation("auth");
+  const { t: tCommon } = useTranslation("common");
+  const { t: tStack } = useTranslation("mobileStack");
   const [email, setEmail] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +24,7 @@ export default function ForgotPasswordScreen() {
     setError(null);
     const e = email.trim().toLowerCase();
     if (!e) {
-      setError("이메일을 입력해주세요.");
+      setError(t("emailPrompt"));
       return;
     }
     setPending(true);
@@ -38,20 +43,18 @@ export default function ForgotPasswordScreen() {
   if (sentTo) {
     return (
       <View style={styles.container}>
-        <Stack.Screen options={{ title: "비밀번호 찾기" }} />
+        <Stack.Screen options={{ title: tStack("forgotPassword") }} />
         <View style={styles.sentCard}>
           <Ionicons name="mail-outline" size={32} color="#fbbf24" />
-          <Text style={styles.sentTitle}>재설정 메일을 보냈어요</Text>
+          <Text style={styles.sentTitle}>{tAuth("forgotSentTitle")}</Text>
           <Text style={styles.sentBody}>
-            <Text style={styles.sentEmail}>{sentTo}</Text>로 보낸 메일의{"\n"}
-            재설정 링크를 눌러주세요.
+            {t("sentEmailBody", { email: sentTo })}
           </Text>
           <Text style={styles.sentHint}>
-            메일이 안 보이면 스팸함도 확인해주세요.{"\n"}
-            링크는 브라우저에서 열려 새 비밀번호를 설정해요.
+            {t("sentSpamHint")}
           </Text>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Text style={styles.backBtnText}>로그인으로 돌아가기</Text>
+            <Text style={styles.backBtnText}>{tAuth("forgotBackToLogin")}</Text>
           </Pressable>
         </View>
       </View>
@@ -63,24 +66,24 @@ export default function ForgotPasswordScreen() {
       style={{ flex: 1, backgroundColor: "#0a0a0a" }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Stack.Screen options={{ title: "비밀번호 찾기" }} />
+      <Stack.Screen options={{ title: tStack("forgotPassword") }} />
       <KeyboardAwareScrollView
         contentContainerStyle={styles.form}
         keyboardShouldPersistTaps="handled"
         enableOnAndroid
         extraScrollHeight={80}
       >
-        <Text style={styles.title}>비밀번호 찾기</Text>
+        <Text style={styles.title}>{tAuth("forgotTitle")}</Text>
         <Text style={styles.subtitle}>
-          가입 이메일로 재설정 링크를 보내드려요.
+          {tAuth("forgotDesc")}
         </Text>
 
         <View style={{ gap: 6, marginTop: 24 }}>
-          <Text style={styles.label}>이메일</Text>
+          <Text style={styles.label}>{tAuth("email")}</Text>
           <TextInput
             value={email}
             onChangeText={setEmail}
-            placeholder="you@example.com"
+            placeholder={tAuth("forgotEmailPlaceholder")}
             placeholderTextColor="#525252"
             autoCapitalize="none"
             autoComplete="email"
@@ -100,11 +103,11 @@ export default function ForgotPasswordScreen() {
             pressed && { opacity: 0.85 },
           ]}
         >
-          <Text style={styles.submitText}>{pending ? "전송 중…" : "재설정 메일 받기"}</Text>
+          <Text style={styles.submitText}>{pending ? t("sendingPending") : tAuth("forgotSubmit")}</Text>
         </Pressable>
 
         <Pressable onPress={() => router.back()} disabled={pending}>
-          <Text style={styles.cancel}>취소</Text>
+          <Text style={styles.cancel}>{tCommon("cancel")}</Text>
         </Pressable>
       </KeyboardAwareScrollView>
     </KeyboardAvoidingView>

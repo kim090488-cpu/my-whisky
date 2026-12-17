@@ -3,6 +3,7 @@
 // 로컬 빌드/dev에서는 ./google-services.json fallback.
 module.exports = ({ config }) => ({
   ...config,
+  plugins: [...(config.plugins ?? []), "expo-localization"],
   android: {
     ...config.android,
     googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",

@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Constants from "expo-constants";
 import * as Sentry from "@sentry/react-native";
 import { SessionProvider } from "@/lib/auth-context";
+import { I18nProvider, useTranslation } from "@/lib/i18n-context";
 import { AppVersionGate } from "@/components/app-version-gate";
 
 const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN;
@@ -20,16 +21,33 @@ if (SENTRY_DSN && !__DEV__) {
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const version = Constants.expoConfig?.version ?? "";
+  // ErrorBoundary는 I18nProvider 안/밖 양쪽에서 호출될 수 있어서
+  // i18n context를 쓰지 않고 device locale로 간단 분기한다.
+  // (앱 부팅 전 에러도 잡아야 함)
+  const isEn = typeof navigator !== "undefined"
+    ? /^en/i.test(navigator.language ?? "")
+    : false;
+  const copy = isEn
+    ? {
+        title: "Something went wrong",
+        subtitle:
+          "A brief error occurred. Please tap the button below to retry.\nIf the problem persists, fully close and restart the app.",
+        retry: "Retry",
+      }
+    : {
+        title: "문제가 생겼어요",
+        subtitle:
+          "잠깐의 오류가 있었어요. 아래 버튼을 눌러 다시 시도해 주세요.\n문제가 반복되면 앱을 완전히 종료했다가 다시 켜주세요.",
+        retry: "다시 시도",
+      };
+
   return (
     <SafeAreaProvider>
       <SafeAreaView style={errorStyles.root}>
         <StatusBar style="light" />
         <ScrollView contentContainerStyle={errorStyles.container}>
-          <Text style={errorStyles.title}>문제가 생겼어요</Text>
-          <Text style={errorStyles.subtitle}>
-            잠깐의 오류가 있었어요. 아래 버튼을 눌러 다시 시도해 주세요.{"\n"}
-            문제가 반복되면 앱을 완전히 종료했다가 다시 켜주세요.
-          </Text>
+          <Text style={errorStyles.title}>{copy.title}</Text>
+          <Text style={errorStyles.subtitle}>{copy.subtitle}</Text>
           {__DEV__ && error?.message ? (
             <View style={errorStyles.errorBox}>
               <Text style={errorStyles.errorText}>{error.message}</Text>
@@ -39,7 +57,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
             style={({ pressed }) => [errorStyles.button, pressed && errorStyles.buttonPressed]}
             onPress={retry}
           >
-            <Text style={errorStyles.buttonText}>다시 시도</Text>
+            <Text style={errorStyles.buttonText}>{copy.retry}</Text>
           </Pressable>
           {version ? <Text style={errorStyles.version}>my-whisky v{version}</Text> : null}
         </ScrollView>
@@ -74,51 +92,62 @@ const errorStyles = StyleSheet.create({
   version: { marginTop: 24, fontSize: 11, color: "#525252", textAlign: "center" },
 });
 
+// Stack 스크린 타이틀은 locale에 반응해야 해서 Provider 안에서 렌더링한다.
+function StackRoutes() {
+  const { t } = useTranslation("mobileStack");
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: "#0a0a0a" },
+        headerTintColor: "#f5f5f5",
+        headerTitleStyle: { fontWeight: "600" },
+        contentStyle: { backgroundColor: "#0a0a0a" },
+      }}
+    >
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="profile/[username]/index" options={{ title: "" }} />
+      <Stack.Screen name="profile/[username]/followers" options={{ title: t("followers") }} />
+      <Stack.Screen name="profile/[username]/following" options={{ title: t("following") }} />
+      <Stack.Screen name="ranking" options={{ title: t("ranking") }} />
+      <Stack.Screen name="picks" options={{ title: t("picks") }} />
+      <Stack.Screen name="distilleries/index" options={{ title: t("distilleries") }} />
+      <Stack.Screen name="distilleries/[id]" options={{ title: "" }} />
+      <Stack.Screen name="collection/shelf/index" options={{ title: t("myShelves") }} />
+      <Stack.Screen name="collection/shelf/[id]/index" options={{ title: "" }} />
+      <Stack.Screen name="collection/shelf/[id]/edit" options={{ title: t("shelfEdit") }} />
+      <Stack.Screen name="collection/shelf/new" options={{ title: t("shelfNew") }} />
+      <Stack.Screen name="collection/add-photo" options={{ title: t("addPhoto") }} />
+      <Stack.Screen name="tastings/index" options={{ title: t("tastings") }} />
+      <Stack.Screen name="tastings/[id]/index" options={{ title: t("note") }} />
+      <Stack.Screen name="tastings/[id]/edit" options={{ title: t("noteEdit") }} />
+      <Stack.Screen name="notifications" options={{ title: t("notifications") }} />
+      <Stack.Screen name="posts/index" options={{ title: t("moments") }} />
+      <Stack.Screen name="posts/[id]" options={{ title: t("moments") }} />
+      <Stack.Screen name="posts/new" options={{ title: t("momentNew") }} />
+      <Stack.Screen name="notification-settings" options={{ title: t("notificationSettings") }} />
+      <Stack.Screen name="curator" options={{ title: t("curator") }} />
+      <Stack.Screen name="settings/profile-edit" options={{ title: t("profileEdit") }} />
+      <Stack.Screen name="settings/feedback" options={{ title: t("feedback") }} />
+      <Stack.Screen name="settings/delete-account" options={{ title: t("deleteAccount") }} />
+      <Stack.Screen name="settings/password" options={{ title: t("changePassword") }} />
+      <Stack.Screen name="settings/language" options={{ title: t("language") }} />
+      <Stack.Screen name="auth/forgot-password" options={{ title: t("forgotPassword") }} />
+      <Stack.Screen name="admin" options={{ headerShown: false }} />
+    </Stack>
+  );
+}
+
 function RootLayout() {
   return (
     <SafeAreaProvider>
-      <SessionProvider>
-        <StatusBar style="light" />
-        <AppVersionGate>
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: "#0a0a0a" },
-            headerTintColor: "#f5f5f5",
-            headerTitleStyle: { fontWeight: "600" },
-            contentStyle: { backgroundColor: "#0a0a0a" },
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="profile/[username]/index" options={{ title: "" }} />
-          <Stack.Screen name="profile/[username]/followers" options={{ title: "팔로워" }} />
-          <Stack.Screen name="profile/[username]/following" options={{ title: "팔로잉" }} />
-          <Stack.Screen name="ranking" options={{ title: "랭킹" }} />
-          <Stack.Screen name="picks" options={{ title: "맞춤 추천" }} />
-          <Stack.Screen name="distilleries/index" options={{ title: "증류소" }} />
-          <Stack.Screen name="distilleries/[id]" options={{ title: "" }} />
-          <Stack.Screen name="collection/shelf/index" options={{ title: "내 선반장" }} />
-          <Stack.Screen name="collection/shelf/[id]/index" options={{ title: "" }} />
-          <Stack.Screen name="collection/shelf/[id]/edit" options={{ title: "선반 편집" }} />
-          <Stack.Screen name="collection/shelf/new" options={{ title: "새 선반" }} />
-          <Stack.Screen name="collection/add-photo" options={{ title: "사진 올리기" }} />
-          <Stack.Screen name="tastings/index" options={{ title: "테이스팅 노트" }} />
-          <Stack.Screen name="tastings/[id]/index" options={{ title: "노트" }} />
-          <Stack.Screen name="tastings/[id]/edit" options={{ title: "노트 수정" }} />
-          <Stack.Screen name="notifications" options={{ title: "알림" }} />
-          <Stack.Screen name="posts/index" options={{ title: "모먼트" }} />
-          <Stack.Screen name="posts/[id]" options={{ title: "모먼트" }} />
-          <Stack.Screen name="posts/new" options={{ title: "새 모먼트" }} />
-          <Stack.Screen name="notification-settings" options={{ title: "알림 설정" }} />
-          <Stack.Screen name="curator" options={{ title: "AI 큐레이터" }} />
-          <Stack.Screen name="settings/profile-edit" options={{ title: "프로필 편집" }} />
-          <Stack.Screen name="settings/feedback" options={{ title: "문의·건의" }} />
-          <Stack.Screen name="settings/delete-account" options={{ title: "계정 삭제" }} />
-          <Stack.Screen name="settings/password" options={{ title: "비밀번호 변경" }} />
-          <Stack.Screen name="auth/forgot-password" options={{ title: "비밀번호 찾기" }} />
-          <Stack.Screen name="admin" options={{ headerShown: false }} />
-        </Stack>
-        </AppVersionGate>
-      </SessionProvider>
+      <I18nProvider>
+        <SessionProvider>
+          <StatusBar style="light" />
+          <AppVersionGate>
+            <StackRoutes />
+          </AppVersionGate>
+        </SessionProvider>
+      </I18nProvider>
     </SafeAreaProvider>
   );
 }

@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { useTranslation } from "@/lib/i18n-context";
 
 export default function AuthCallback() {
   const params = useLocalSearchParams<{ code?: string; error_description?: string }>();
   const router = useRouter();
+  const { t } = useTranslation("mobileAuth");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -32,19 +34,19 @@ export default function AuthCallback() {
     <View style={styles.center}>
       {error ? (
         <>
-          <Text style={styles.errorTitle}>로그인 실패</Text>
+          <Text style={styles.errorTitle}>{t("callbackFailTitle")}</Text>
           <Text style={styles.errorText}>{error}</Text>
           <Text
             style={styles.link}
             onPress={() => router.replace("/(tabs)/me")}
           >
-            돌아가기
+            {t("callbackBack")}
           </Text>
         </>
       ) : (
         <>
           <ActivityIndicator color="#fbbf24" />
-          <Text style={styles.hint}>로그인 완료 중…</Text>
+          <Text style={styles.hint}>{t("callbackPending")}</Text>
         </>
       )}
     </View>

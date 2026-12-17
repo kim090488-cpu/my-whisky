@@ -22,6 +22,7 @@ import {
   type PublicShelf,
 } from "@/lib/shelves/load-public-shelves";
 import { PublicShelfCard } from "@/components/shelves/public-shelf-card";
+import { useTranslation } from "@/lib/i18n-context";
 
 type Stats = { distilleries: number; bottlings: number; tastings: number };
 
@@ -120,7 +121,8 @@ function getKstMonthStart() {
   const m = d.getUTCMonth() + 1;
   return {
     iso: `${y}-${String(m).padStart(2, "0")}-01`,
-    monthLabel: `${m}월`,
+    // 숫자만 담고 화면에서 locale-aware 포맷팅 (한국어: "12월", 영어: "December" 등 호출부 처리)
+    monthLabel: String(m),
   };
 }
 
@@ -147,6 +149,7 @@ function pickWithSeed<T>(items: T[], n: number, seed: number): T[] {
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { t } = useTranslation("mobileHome");
   const { session } = useSession();
   const [stats, setStats] = useState<Stats | null>(null);
   const [bottles, setBottles] = useState<Bottle[]>([]);
@@ -612,7 +615,7 @@ export default function HomeScreen() {
             value={searchQ}
             onChangeText={setSearchQ}
             onSubmitEditing={goFullSearch}
-            placeholder="위스키·증류소 검색"
+            placeholder={t("searchPlaceholder")}
             placeholderTextColor="#525252"
             returnKeyType="search"
             autoCorrect={false}
@@ -644,7 +647,7 @@ export default function HomeScreen() {
               >
                 <Ionicons name="add-circle-outline" size={16} color="#fcd34d" />
                 <Text style={styles.searchEmptyText}>
-                  '{searchQ.trim()}' 결과 없음 · 새로 추가하기 →
+                  {t("searchNoResult", { q: searchQ.trim() })}
                 </Text>
               </Pressable>
             ) : (
@@ -675,7 +678,7 @@ export default function HomeScreen() {
                   ]}
                 >
                   <Text style={styles.searchMoreText} numberOfLines={1}>
-                    '{searchQ.trim()}' 전체 결과 보기 →
+                    {t("searchFullResult", { q: searchQ.trim() })}
                   </Text>
                 </Pressable>
               </>
@@ -694,8 +697,8 @@ export default function HomeScreen() {
             <Ionicons name="create-outline" size={20} color="#0a0a0a" />
           </View>
           <View style={styles.writeCtaText}>
-            <Text style={styles.writeCtaTitle}>노트 작성</Text>
-            <Text style={styles.writeCtaDesc}>위스키를 선택해 시음 기록을 남겨보세요</Text>
+            <Text style={styles.writeCtaTitle}>{t("ctaWriteTitle")}</Text>
+            <Text style={styles.writeCtaDesc}>{t("ctaWriteDesc")}</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color="#fbbf24" />
         </Pressable>
@@ -705,39 +708,39 @@ export default function HomeScreen() {
       <View style={styles.discoverGrid}>
         <DiscoverCard
           icon="trophy-outline"
-          title="랭킹"
-          desc="트렌딩 · 탑 리뷰어"
+          title={t("discoverRankingTitle")}
+          desc={t("discoverRankingDesc")}
           onPress={() => router.push("/ranking")}
         />
         <DiscoverCard
           icon="sparkles-outline"
-          title="맞춤 추천"
-          desc="가성비 · 입문 · 선물"
+          title={t("discoverPicksTitle")}
+          desc={t("discoverPicksDesc")}
           onPress={() => router.push("/picks")}
         />
         <DiscoverCard
           icon="business-outline"
-          title="증류소"
-          desc="국가별 카탈로그"
+          title={t("discoverDistilleriesTitle")}
+          desc={t("discoverDistilleriesDesc")}
           onPress={() => router.push("/distilleries")}
         />
         <DiscoverCard
           icon="document-text-outline"
-          title="테이스팅 노트"
-          desc="공개된 후기 둘러보기"
+          title={t("discoverTastingsTitle")}
+          desc={t("discoverTastingsDesc")}
           onPress={() => router.push("/tastings")}
         />
         <DiscoverCard
           icon="chatbubble-ellipses-outline"
-          title="AI 큐레이터"
-          desc="취향 기반 추천 대화"
+          title={t("discoverCuratorTitle")}
+          desc={t("discoverCuratorDesc")}
           onPress={() => router.push("/curator" as never)}
         />
         {session && (
           <DiscoverCard
             icon="camera-outline"
-            title="내 모먼트"
-            desc="내가 올린 사진 모아보기"
+            title={t("discoverMomentsTitle")}
+            desc={t("discoverMomentsDesc")}
             onPress={() => router.push("/posts?mine=1" as never)}
           />
         )}
@@ -746,9 +749,9 @@ export default function HomeScreen() {
       {/* 통계 */}
       {stats && (
         <View style={styles.statsRow}>
-          <Stat label="증류소" value={stats.distilleries} />
-          <Stat label="보틀링" value={stats.bottlings} />
-          <Stat label="노트" value={stats.tastings} />
+          <Stat label={t("statsDistilleries")} value={stats.distilleries} />
+          <Stat label={t("statsBottlings")} value={stats.bottlings} />
+          <Stat label={t("statsNotes")} value={stats.tastings} />
         </View>
       )}
 
@@ -760,31 +763,31 @@ export default function HomeScreen() {
         >
           <View style={styles.monthHead}>
             <View style={styles.monthHeadRow}>
-              <Text style={styles.monthTag}>이번 달 · {monthStats.monthLabel}</Text>
-              <Text style={styles.monthMore}>회고 →</Text>
+              <Text style={styles.monthTag}>{t("monthLabel", { month: monthStats.monthLabel })}</Text>
+              <Text style={styles.monthMore}>{t("monthMore")}</Text>
             </View>
-            <Text style={styles.monthTitle}>내가 마신 위스키</Text>
+            <Text style={styles.monthTitle}>{t("monthTitle")}</Text>
           </View>
           <View style={styles.monthStatsRow}>
-            <MonthStatBox label="노트" value={String(monthStats.count)} suffix="잔" />
+            <MonthStatBox label={t("monthStatNotes")} value={String(monthStats.count)} suffix={t("monthNotesSuffix") || undefined} />
             <MonthStatBox
-              label="평균 점수"
+              label={t("monthStatAvg")}
               value={monthStats.avgScore !== null ? monthStats.avgScore.toFixed(1) : "—"}
             />
             <MonthStatBox
-              label="재구매"
+              label={t("monthStatRepurchase")}
               value={monthStats.buybackPct !== null ? String(monthStats.buybackPct) : "—"}
               suffix={monthStats.buybackPct !== null ? "%" : undefined}
             />
             <MonthStatBox
-              label="새로 만남"
+              label={t("monthStatNew")}
               value={String(monthStats.newBottlingCount)}
-              suffix={monthStats.newBottlingCount > 0 ? "종" : undefined}
+              suffix={monthStats.newBottlingCount > 0 ? (t("monthNewSuffix") || undefined) : undefined}
             />
           </View>
           {monthStats.topPick && (
             <View style={styles.topPickPill}>
-              <Text style={styles.topPickTag}>이달의 픽</Text>
+              <Text style={styles.topPickTag}>{t("monthTopPickTag")}</Text>
               <Text style={styles.topPickName} numberOfLines={1}>
                 {monthStats.topPick.bottlingName}
               </Text>
@@ -798,9 +801,9 @@ export default function HomeScreen() {
       {session && myRecent.length > 0 && (
         <View style={styles.recommend}>
           <View style={styles.recommendHead}>
-            <Text style={styles.recommendTitle}>내 최근 노트</Text>
+            <Text style={styles.recommendTitle}>{t("myRecent")}</Text>
             <Pressable onPress={() => router.push("/tastings")} hitSlop={6}>
-              <Text style={styles.recommendMore}>모두 보기 →</Text>
+              <Text style={styles.recommendMore}>{t("allNotesLink")}</Text>
             </Pressable>
           </View>
           <View style={styles.bottleGrid}>
@@ -822,7 +825,7 @@ export default function HomeScreen() {
                   {n.score !== null && (
                     <View style={styles.bottleScore}>
                       <Text style={styles.bottleScoreText}>{n.score}</Text>
-                      <Text style={styles.bottleScoreCount}>내 점수</Text>
+                      <Text style={styles.bottleScoreCount}>{t("myScore")}</Text>
                     </View>
                   )}
                 </Pressable>
@@ -836,9 +839,9 @@ export default function HomeScreen() {
       {session && followNotes.length > 0 && (
         <View style={styles.recommend}>
           <View style={styles.recommendHead}>
-            <Text style={styles.recommendTitle}>팔로우 최근 노트</Text>
+            <Text style={styles.recommendTitle}>{t("followRecent")}</Text>
             <Pressable onPress={() => router.push("/feed")} hitSlop={6}>
-              <Text style={styles.recommendMore}>피드 전체 →</Text>
+              <Text style={styles.recommendMore}>{t("feedAllLink")}</Text>
             </Pressable>
           </View>
           <View style={styles.bottleGrid}>
@@ -850,7 +853,7 @@ export default function HomeScreen() {
                   style={({ pressed }) => [styles.bottleCard, pressed && { opacity: 0.7 }]}
                 >
                   <Text style={styles.followAuthor} numberOfLines={1}>
-                    {n.author?.display_name ?? n.author?.username ?? "익명"}
+                    {n.author?.display_name ?? n.author?.username ?? t("anonymous")}
                   </Text>
                   <Text style={styles.bottleName} numberOfLines={2}>
                     {n.bottling.name_kr ?? n.bottling.name}
@@ -876,7 +879,7 @@ export default function HomeScreen() {
       {session && followNotes.length === 0 && likedNotes.length > 0 && (
         <View style={styles.recommend}>
           <View style={styles.recommendHead}>
-            <Text style={styles.recommendTitle}>최근 좋아요한 노트</Text>
+            <Text style={styles.recommendTitle}>{t("likedRecent")}</Text>
           </View>
           <View style={styles.bottleGrid}>
             {likedNotes.map((n) =>
@@ -887,7 +890,7 @@ export default function HomeScreen() {
                   style={({ pressed }) => [styles.bottleCard, pressed && { opacity: 0.7 }]}
                 >
                   <Text style={styles.followAuthor} numberOfLines={1}>
-                    {n.author?.display_name ?? n.author?.username ?? "익명"}
+                    {n.author?.display_name ?? n.author?.username ?? t("anonymous")}
                   </Text>
                   <Text style={styles.bottleName} numberOfLines={2}>
                     {n.bottling.name_kr ?? n.bottling.name}
@@ -913,16 +916,16 @@ export default function HomeScreen() {
       {publicShelves.length > 0 && (
         <View style={styles.recommend}>
           <View style={styles.recommendHead}>
-            <Text style={styles.recommendTitle}>공개 선반장</Text>
+            <Text style={styles.recommendTitle}>{t("publicShelfTitle")}</Text>
             <Pressable
               onPress={() => router.push("/community/shelves" as never)}
               hitSlop={6}
             >
-              <Text style={styles.recommendMore}>모두 보기 →</Text>
+              <Text style={styles.recommendMore}>{t("allNotesLink")}</Text>
             </Pressable>
           </View>
           <Text style={styles.recommendSub}>
-            다른 유저들의 테마 선반 구경하기
+            {t("publicShelfDesc")}
           </Text>
           <View style={styles.shelfGrid}>
             {publicShelves.map((s) => (
@@ -935,17 +938,17 @@ export default function HomeScreen() {
       {/* 커뮤니티 게시판 최신글 */}
       <View style={styles.recommend}>
         <View style={styles.recommendHead}>
-          <Text style={styles.recommendTitle}>커뮤니티 게시판</Text>
+          <Text style={styles.recommendTitle}>{t("communityBoardTitle")}</Text>
           <Pressable onPress={() => router.push("/community" as never)} hitSlop={6}>
-            <Text style={styles.recommendMore}>모두 보기 →</Text>
+            <Text style={styles.recommendMore}>{t("allNotesLink")}</Text>
           </Pressable>
         </View>
         {communityPosts.length === 0 ? (
           <View style={styles.communityEmpty}>
-            <Text style={styles.communityEmptyText}>아직 게시글이 없어요.</Text>
+            <Text style={styles.communityEmptyText}>{t("communityEmpty")}</Text>
             {session && (
               <Pressable onPress={() => router.push("/community/new" as never)}>
-                <Text style={styles.recommendMore}>+ 첫 게시글 작성</Text>
+                <Text style={styles.recommendMore}>{t("communityFirstPost")}</Text>
               </Pressable>
             )}
           </View>
@@ -972,11 +975,11 @@ export default function HomeScreen() {
                       p.category === "tip" && { color: "#6ee7b7" },
                       p.category === "free" && { color: "#d4d4d4" },
                     ]}>
-                      {p.category === "question" ? "질문" : p.category === "recommendation" ? "추천" : p.category === "tip" ? "팁" : "잡담"}
+                      {t(`commentCat.${p.category}`)}
                     </Text>
                   </View>
                   <Text style={styles.communityAuthor} numberOfLines={1}>
-                    {p.author?.display_name ?? p.author?.username ?? "익명"}
+                    {p.author?.display_name ?? p.author?.username ?? t("anonymous")}
                   </Text>
                   <Text style={styles.communityMetric}>♡ {p.like_count} · 💬 {p.comment_count}</Text>
                 </View>
@@ -991,7 +994,7 @@ export default function HomeScreen() {
       {session && !reviewersLoaded && (
         <View style={styles.recommend}>
           <View style={styles.recommendHead}>
-            <Text style={styles.recommendTitle}>취향이 비슷한 리뷰어</Text>
+            <Text style={styles.recommendTitle}>{t("similarReviewers")}</Text>
           </View>
           <View style={styles.reviewerGrid}>
             <ReviewerSkeleton />
@@ -1002,7 +1005,7 @@ export default function HomeScreen() {
       {session && reviewersLoaded && recommendedReviewers.length > 0 && (
         <View style={styles.recommend}>
           <View style={styles.recommendHead}>
-            <Text style={styles.recommendTitle}>취향이 비슷한 리뷰어</Text>
+            <Text style={styles.recommendTitle}>{t("similarReviewers")}</Text>
           </View>
           <View style={styles.reviewerGrid}>
             {recommendedReviewers.map((r) => {
@@ -1023,12 +1026,12 @@ export default function HomeScreen() {
                     <View style={styles.reviewerHeaderText}>
                       <Text style={styles.reviewerName} numberOfLines={1}>{name}</Text>
                       <Text style={styles.reviewerHandle} numberOfLines={1}>
-                        @{r.username} · 노트 {r.publicNoteCount}
+                        {t("reviewerHandle", { username: r.username, count: r.publicNoteCount })}
                       </Text>
                     </View>
                     {r.matchScore > 0 && (
                       <View style={styles.matchBadge}>
-                        <Text style={styles.matchBadgeLabel}>매치</Text>
+                        <Text style={styles.matchBadgeLabel}>{t("matchBadge")}</Text>
                         <Text style={styles.matchBadgeValue}>{r.matchScore}%</Text>
                       </View>
                     )}
@@ -1060,7 +1063,7 @@ export default function HomeScreen() {
                   )}
                   {r.commonBottlings.length > 0 && (
                     <View style={styles.commonRow}>
-                      <Text style={styles.commonLabel}>함께 좋아함</Text>
+                      <Text style={styles.commonLabel}>{t("commonLove")}</Text>
                       {r.commonBottlings.map((b) => (
                         <View key={b.id} style={styles.commonPill}>
                           <Text style={styles.commonPillText} numberOfLines={1}>
@@ -1078,7 +1081,7 @@ export default function HomeScreen() {
                       }}
                       style={styles.reviewerTopNote}
                     >
-                      <Text style={styles.reviewerTopNoteLabel}>대표 노트</Text>
+                      <Text style={styles.reviewerTopNoteLabel}>{t("topNoteLabel")}</Text>
                       <View style={styles.reviewerTopNoteRow}>
                         <Text style={styles.reviewerTopNoteName} numberOfLines={2}>
                           {r.topNote.bottlingNameKr ?? r.topNote.bottlingName}
@@ -1100,13 +1103,13 @@ export default function HomeScreen() {
       {bottles.length > 0 && (
         <View style={styles.recommend}>
           <View style={styles.recommendHead}>
-            <Text style={styles.recommendTitle}>오늘의 추천</Text>
+            <Text style={styles.recommendTitle}>{t("todayPickTitle")}</Text>
             <Pressable onPress={() => router.push("/ranking")} hitSlop={6}>
-              <Text style={styles.recommendMore}>모두 보기 →</Text>
+              <Text style={styles.recommendMore}>{t("allNotesLink")}</Text>
             </Pressable>
           </View>
           <Text style={styles.recommendSub}>
-            평점 상위에서 매일 바뀌어요 · KST {today.label} 기준
+            {t("todayPickDesc", { label: today.label })}
           </Text>
           <View style={styles.bottleGrid}>
             {bottles.map((b) => (

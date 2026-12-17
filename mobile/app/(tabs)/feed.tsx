@@ -11,6 +11,7 @@ import { COUNTRY_FLAG, isEdited } from "@/lib/format";
 import { postPhotoSignedUrls, tastingPhotoUrl } from "@/lib/uploads";
 import { loadBlockedUserIds } from "@/lib/blocks";
 import type { WhiskyCountry, TastingVisibility } from "@/types/database";
+import { useTranslation } from "@/lib/i18n-context";
 
 const WINDOW_W = Dimensions.get("window").width;
 
@@ -49,6 +50,7 @@ type FeedItem = {
 
 export default function FeedScreen() {
   const router = useRouter();
+  const { t } = useTranslation("mobileFeed");
   const { session, loading: sessionLoading } = useSession();
   const [items, setItems] = useState<FeedItem[]>([]);
   const [postPhotoSigned, setPostPhotoSigned] = useState<Record<string, string>>({});
@@ -204,20 +206,20 @@ export default function FeedScreen() {
 
   if (empty === "no_session") return (
     <View style={styles.center}>
-      <Text style={styles.muted}>로그인 후 피드를 볼 수 있어요.</Text>
+      <Text style={styles.muted}>{t("noSession")}</Text>
     </View>
   );
   if (empty === "no_follows") return (
     <View style={styles.center}>
       <Ionicons name="people-outline" size={40} color="#525252" />
-      <Text style={styles.muted}>아직 팔로우한 사람이 없어요.</Text>
-      <Text style={styles.subMuted}>노트에서 작성자를 탭하면 프로필로 이동해서 팔로우할 수 있어요.</Text>
+      <Text style={styles.muted}>{t("noFollows")}</Text>
+      <Text style={styles.subMuted}>{t("noFollowsHint")}</Text>
     </View>
   );
   if (empty === "no_items") return (
     <View style={styles.center}>
       <Ionicons name="image-outline" size={40} color="#525252" />
-      <Text style={styles.muted}>팔로우한 사람들의 사진이 아직 없어요.</Text>
+      <Text style={styles.muted}>{t("noItems")}</Text>
     </View>
   );
 
@@ -258,11 +260,12 @@ function FeedCard({ item, postPhotoSigned, onUpdate }: {
   onUpdate: (updater: (prev: FeedItem) => FeedItem) => void;
 }) {
   const router = useRouter();
+  const { t } = useTranslation("mobileFeed");
   const { session } = useSession();
   const [likePending, setLikePending] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
 
-  const authorName = item.author?.display_name ?? item.author?.username ?? "익명";
+  const authorName = item.author?.display_name ?? item.author?.username ?? t("anonymous");
   const initial = authorName.trim().charAt(0).toUpperCase();
   const detailPath = item.kind === "post" ? `/posts/${item.id}` : `/tastings/${item.id}`;
 
@@ -319,8 +322,8 @@ function FeedCard({ item, postPhotoSigned, onUpdate }: {
           </Pressable>
           <View style={styles.metaRow}>
             <Text style={styles.subLine} numberOfLines={1}>
-              {item.kind === "post" ? "모먼트" : `노트 · ${item.score ?? ""}`}
-              {isEdited(item.created_at, item.updated_at) && "  · 수정됨"}
+              {item.kind === "post" ? t("kindMoment") : t("kindNote", { score: item.score ?? "" })}
+              {isEdited(item.created_at, item.updated_at) && t("editedSuffix")}
             </Text>
           </View>
         </View>
@@ -373,7 +376,7 @@ function FeedCard({ item, postPhotoSigned, onUpdate }: {
 
       {/* Counts */}
       {item.like_count > 0 && (
-        <Text style={styles.counts}>좋아요 {item.like_count}개</Text>
+        <Text style={styles.counts}>{t("likesCount", { count: item.like_count })}</Text>
       )}
 
       {/* Caption */}
@@ -401,7 +404,7 @@ function FeedCard({ item, postPhotoSigned, onUpdate }: {
       {/* Comments preview */}
       {item.comment_count > 0 && (
         <Pressable onPress={() => router.push(detailPath as never)} hitSlop={4}>
-          <Text style={styles.commentsLink}>댓글 {item.comment_count}개 보기</Text>
+          <Text style={styles.commentsLink}>{t("viewComments", { count: item.comment_count })}</Text>
         </Pressable>
       )}
 

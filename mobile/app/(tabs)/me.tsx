@@ -456,6 +456,12 @@ function LoggedIn() {
         />
         <MenuDivider />
         <MenuItem
+          icon="language-outline"
+          label="언어 / Language"
+          onPress={() => router.push("/settings/language" as never)}
+        />
+        <MenuDivider />
+        <MenuItem
           icon="logo-instagram"
           label="공식 인스타그램"
           onPress={() => Linking.openURL("https://instagram.com/ds.whiskey")}

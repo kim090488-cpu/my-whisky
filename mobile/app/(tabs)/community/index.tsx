@@ -8,15 +8,10 @@ import { useSession } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { isEdited } from "@/lib/format";
 import { loadBlockedUserIds } from "@/lib/blocks";
+import { useTranslation } from "@/lib/i18n-context";
 
-const CATEGORIES = [
-  { v: "all", label: "전체" },
-  { v: "question", label: "질문" },
-  { v: "recommendation", label: "추천" },
-  { v: "tip", label: "팁" },
-  { v: "free", label: "잡담" },
-] as const;
-type CatFilter = (typeof CATEGORIES)[number]["v"];
+type CatFilter = "all" | "question" | "recommendation" | "tip" | "free";
+const CATEGORY_VALUES: readonly CatFilter[] = ["all", "question", "recommendation", "tip", "free"] as const;
 
 type Author = { id: string; username: string; display_name: string | null };
 type Post = {
@@ -32,18 +27,26 @@ type Post = {
   author: Author | null;
 };
 
-const CATEGORY_LABEL: Record<Post["category"], string> = {
-  question: "질문",
-  recommendation: "추천",
-  tip: "팁",
-  free: "잡담",
-};
-
 type MatchKind = "title" | "body" | "comment";
 
 export default function CommunityList() {
   const router = useRouter();
+  const { t } = useTranslation("mobileCommunity");
   const { session } = useSession();
+
+  const CAT_LABELS: Record<CatFilter, string> = {
+    all: t("catAll"),
+    question: t("catQuestion"),
+    recommendation: t("catRecommendation"),
+    tip: t("catTip"),
+    free: t("catFree"),
+  };
+  const CATEGORY_LABEL: Record<Post["category"], string> = {
+    question: t("catQuestion"),
+    recommendation: t("catRecommendation"),
+    tip: t("catTip"),
+    free: t("catFree"),
+  };
   const [items, setItems] = useState<Array<Post & { match?: MatchKind }>>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -152,7 +155,7 @@ export default function CommunityList() {
         <TextInput
           value={q}
           onChangeText={setQ}
-          placeholder="제목 · 본문 · 댓글 검색"
+          placeholder={t("searchPlaceholder")}
           placeholderTextColor="#525252"
           autoCapitalize="none"
           returnKeyType="search"
@@ -165,13 +168,13 @@ export default function CommunityList() {
         )}
       </View>
       <View style={styles.catRow}>
-        {CATEGORIES.map((c) => (
+        {CATEGORY_VALUES.map((v) => (
           <Pressable
-            key={c.v}
-            onPress={() => setCat(c.v as CatFilter)}
-            style={({ pressed }) => [styles.catPill, cat === c.v && styles.catPillActive, pressed && { opacity: 0.7 }]}
+            key={v}
+            onPress={() => setCat(v)}
+            style={({ pressed }) => [styles.catPill, cat === v && styles.catPillActive, pressed && { opacity: 0.7 }]}
           >
-            <Text style={[styles.catText, cat === c.v && styles.catTextActive]}>{c.label}</Text>
+            <Text style={[styles.catText, cat === v && styles.catTextActive]}>{CAT_LABELS[v]}</Text>
           </Pressable>
         ))}
       </View>
@@ -184,8 +187,8 @@ export default function CommunityList() {
           <Ionicons name="wine-outline" size={16} color="#fde68a" />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.shelvesBannerTitle}>공개 선반장 둘러보기</Text>
-          <Text style={styles.shelvesBannerDesc}>다른 유저들의 테마 선반 구경하기</Text>
+          <Text style={styles.shelvesBannerTitle}>{t("shelvesBannerTitle")}</Text>
+          <Text style={styles.shelvesBannerDesc}>{t("shelvesBannerDesc")}</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color="#737373" />
       </Pressable>
@@ -195,10 +198,10 @@ export default function CommunityList() {
       ) : items.length === 0 ? (
         <View style={styles.center}>
           <Ionicons name="chatbubbles-outline" size={40} color="#525252" />
-          <Text style={styles.muted}>아직 게시글이 없어요.</Text>
+          <Text style={styles.muted}>{t("emptyNoPosts")}</Text>
           {session && (
             <Pressable onPress={() => router.push("/community/new" as never)}>
-              <Text style={styles.link}>+ 첫 게시글 작성하기</Text>
+              <Text style={styles.link}>{t("emptyFirstPost")}</Text>
             </Pressable>
           )}
         </View>
@@ -224,14 +227,14 @@ export default function CommunityList() {
                 </View>
                 {p.match && (
                   <Text style={styles.matchTag}>
-                    {p.match === "title" ? "제목 매칭" : p.match === "body" ? "본문 매칭" : "댓글 매칭"}
+                    {p.match === "title" ? t("matchTitle") : p.match === "body" ? t("matchBody") : t("matchComment")}
                   </Text>
                 )}
                 <Text style={styles.author} numberOfLines={1}>
-                  {p.author?.display_name ?? p.author?.username ?? "익명"}
+                  {p.author?.display_name ?? p.author?.username ?? t("anonymous")}
                 </Text>
                 <Text style={styles.time}>{p.created_at.slice(0, 10)}</Text>
-                {isEdited(p.created_at, p.updated_at) && <Text style={styles.editedBadge}>수정됨</Text>}
+                {isEdited(p.created_at, p.updated_at) && <Text style={styles.editedBadge}>{t("edited")}</Text>}
               </View>
               <Text style={styles.title} numberOfLines={2}>{p.title}</Text>
               <Text style={styles.body} numberOfLines={2}>{p.body}</Text>

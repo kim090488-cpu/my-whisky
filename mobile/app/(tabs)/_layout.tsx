@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
+import { useTranslation } from "@/lib/i18n-context";
 
 const ACCENT = "#fbbf24";
 const MUTED = "#737373";
@@ -42,6 +43,7 @@ function useUnreadCount(): number {
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation("mobileTabs");
   // 안드로이드 제스처 바·삼성 네비게이션 바와 겹치지 않도록 하단 inset 만큼 띄움.
   // inset이 0(전통적 네비)인 경우 최소 8px 여백 확보.
   const bottomPadding = Math.max(insets.bottom, 8);
@@ -72,14 +74,14 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "홈",
+          title: t("home"),
           tabBarIcon: ({ color }) => <Ionicons name="home-outline" color={color} size={22} />,
         }}
       />
       <Tabs.Screen
         name="whiskies"
         options={{
-          title: "위스키",
+          title: t("whiskies"),
           headerShown: false,
           tabBarIcon: ({ color }) => <Ionicons name="wine-outline" color={color} size={22} />,
         }}
@@ -91,7 +93,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="community"
         options={{
-          title: "커뮤니티",
+          title: t("community"),
           headerShown: false,
           tabBarIcon: ({ color }) => <Ionicons name="chatbubbles-outline" color={color} size={22} />,
         }}
@@ -99,14 +101,14 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="feed"
         options={{
-          title: "피드",
+          title: t("feed"),
           tabBarIcon: ({ color }) => <Ionicons name="newspaper-outline" color={color} size={22} />,
         }}
       />
       <Tabs.Screen
         name="me"
         options={{
-          title: "내정보",
+          title: t("me"),
           tabBarIcon: ({ color }) => <Ionicons name="person-outline" color={color} size={22} />,
           tabBarBadge: unreadCount > 0 ? (unreadCount > 9 ? "9+" : unreadCount) : undefined,
           tabBarBadgeStyle: {
