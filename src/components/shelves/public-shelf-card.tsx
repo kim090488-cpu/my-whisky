@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShelfThumbnail } from "@/app/me/collection/shelf/_shelf";
+import { ShelfThumbnail } from "@/app/[locale]/me/collection/shelf/_shelf";
 import { Avatar } from "@/components/avatar";
 import type { PublicShelf } from "@/lib/shelves/load-public-shelves";
 

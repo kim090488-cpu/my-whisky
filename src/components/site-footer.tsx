@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 
 function InstagramIcon({ className }: { className?: string }) {
   return (
@@ -19,7 +20,8 @@ function InstagramIcon({ className }: { className?: string }) {
   );
 }
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const t = await getTranslations("footer");
   return (
     <footer className="mt-16 border-t border-border/60 bg-background/40">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -35,19 +37,19 @@ export function SiteFooter() {
             href="https://instagram.com/ds.whiskey"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="ds.whiskey 공식 인스타그램"
+            aria-label={t("instagramLabel")}
             className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-card/40 px-3 py-1 transition-colors hover:border-amber-400/50 hover:bg-amber-400/5 hover:text-amber-200"
           >
             <InstagramIcon className="size-3.5 transition-colors group-hover:text-amber-300" />
             <span>@ds.whiskey</span>
           </a>
-          <Link href="/about" className="hover:text-foreground">소개</Link>
-          <Link href="/blog" className="hover:text-foreground">블로그</Link>
-          <Link href="/help" className="hover:text-foreground">도움말</Link>
-          <Link href="/changelog" className="hover:text-foreground">업데이트</Link>
-          <Link href="/privacy" className="hover:text-foreground">개인정보 처리방침</Link>
-          <Link href="/terms" className="hover:text-foreground">이용약관</Link>
-          <a href="mailto:kim090488@gmail.com" className="hover:text-foreground">문의</a>
+          <Link href="/about" className="hover:text-foreground">{t("about")}</Link>
+          <Link href="/blog" className="hover:text-foreground">{t("blog")}</Link>
+          <Link href="/help" className="hover:text-foreground">{t("help")}</Link>
+          <Link href="/changelog" className="hover:text-foreground">{t("changelog")}</Link>
+          <Link href="/privacy" className="hover:text-foreground">{t("privacy")}</Link>
+          <Link href="/terms" className="hover:text-foreground">{t("terms")}</Link>
+          <a href="mailto:kim090488@gmail.com" className="hover:text-foreground">{t("contact")}</a>
         </nav>
       </div>
     </footer>

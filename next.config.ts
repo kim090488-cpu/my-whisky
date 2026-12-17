@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import createNextIntlPlugin from "next-intl/plugin";
 
 const isDev = process.env.NODE_ENV !== "production";
+
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 // Content-Security-Policy는 per-request nonce 필요 → src/lib/supabase/middleware.ts에서 발급.
 const securityHeaders = [
@@ -25,7 +28,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withSentryConfig(nextConfig, {
+export default withSentryConfig(withNextIntl(nextConfig), {
   org: "ang-p5",
   project: "my-whisky",
   // source map upload은 SENTRY_AUTH_TOKEN env 있을 때만 자동 동작

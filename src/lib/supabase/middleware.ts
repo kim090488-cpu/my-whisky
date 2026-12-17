@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
+import { routing } from "@/i18n/routing";
 
 const PUBLIC_PATHS = ["/", "/login", "/signup", "/api", "/auth", "/whiskies", "/distilleries", "/tastings", "/ranking", "/picks", "/posts", "/profile", "/community", "/privacy", "/terms", "/about", "/help", "/changelog", "/blog", "/account/delete", "/.well-known", "/sitemap.xml", "/robots.txt", "/opengraph-image", "/monitoring", "/naver5d0e115dc9cd7375c509d1c4290f2e7a.html"];
 
@@ -29,16 +30,46 @@ function buildCsp(nonce: string): string {
   ].join("; ");
 }
 
-export async function updateSession(request: NextRequest) {
+// `/en/login` → `/login` 처럼 locale prefix를 벗겨 PUBLIC_PATHS 검사에 쓴다.
+function stripLocale(pathname: string): string {
+  for (const locale of routing.locales) {
+    if (pathname === `/${locale}`) return "/";
+    if (pathname.startsWith(`/${locale}/`)) return pathname.slice(locale.length + 1);
+  }
+  return pathname;
+}
+
+export async function updateSession(request: NextRequest, intlResponse: NextResponse) {
+  // intlResponse는 next-intl이 결정한 로케일 rewrite/redirect가 들어있다.
+  // location 헤더가 있으면 리다이렉트이므로 CSP만 붙여서 그대로 반환.
+  if (intlResponse.headers.get("location")) {
+    const nonce = crypto.randomUUID().replace(/-/g, "");
+    intlResponse.headers.set("Content-Security-Policy", buildCsp(nonce));
+    return intlResponse;
+  }
+
   // Per-request nonce — Next.js가 x-nonce 헤더를 감지하면 자동으로 서버 컴포넌트에서 생성한
   // 인라인 <script>에 nonce 속성을 붙여준다.
   const nonce = crypto.randomUUID().replace(/-/g, "");
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  // next-intl이 요청에 심어둔 헤더(x-next-intl-locale 등)는 그대로 유지.
+  intlResponse.headers.forEach((value, key) => {
+    if (key.toLowerCase().startsWith("x-middleware-")) {
+      requestHeaders.set(key, value);
+    }
+  });
 
-  let response = NextResponse.next({
-    request: { headers: requestHeaders },
+  let response = NextResponse.next({ request: { headers: requestHeaders } });
+  // intl이 설정한 x-middleware-rewrite 등 헤더 복사
+  intlResponse.headers.forEach((value, key) => {
+    if (
+      key.toLowerCase().startsWith("x-middleware-") ||
+      key.toLowerCase() === "link"
+    ) {
+      response.headers.set(key, value);
+    }
   });
   response.headers.set("Content-Security-Policy", buildCsp(nonce));
 
@@ -52,13 +83,20 @@ export async function updateSession(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({
-            request: { headers: requestHeaders },
+          const nextResponse = NextResponse.next({ request: { headers: requestHeaders } });
+          intlResponse.headers.forEach((value, key) => {
+            if (
+              key.toLowerCase().startsWith("x-middleware-") ||
+              key.toLowerCase() === "link"
+            ) {
+              nextResponse.headers.set(key, value);
+            }
           });
-          response.headers.set("Content-Security-Policy", buildCsp(nonce));
+          nextResponse.headers.set("Content-Security-Policy", buildCsp(nonce));
           cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options),
+            nextResponse.cookies.set(name, value, options),
           );
+          response = nextResponse;
         },
       },
     },
@@ -69,7 +107,10 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const normalizedPath = stripLocale(pathname);
+  const isPublic = PUBLIC_PATHS.some(
+    (p) => normalizedPath === p || normalizedPath.startsWith(`${p}/`),
+  );
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();

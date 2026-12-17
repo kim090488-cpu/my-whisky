@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, ShelfTheme } from "@/types/database";
-import type { ShelfBottle } from "@/app/me/collection/shelf/_types";
+import type { ShelfBottle } from "@/app/[locale]/me/collection/shelf/_types";
 
 export type PublicShelf = {
   id: string;

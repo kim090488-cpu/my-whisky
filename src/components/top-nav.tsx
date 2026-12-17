@@ -1,13 +1,16 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/lib/auth/actions";
 import { SearchBar } from "@/components/search/search-bar";
 import { MobileSearchButton } from "@/components/search/mobile-search-button";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { LocaleSwitcher } from "@/components/locale-switcher";
 import { buttonVariants } from "@/components/ui/button";
 
 export async function TopNav() {
   const supabase = await createClient();
+  const t = await getTranslations();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -37,15 +40,15 @@ export async function TopNav() {
         </Link>
 
         <div className="hidden items-center gap-5 sm:flex">
-          <NavLink href="/whiskies">위스키</NavLink>
-          <NavLink href="/tastings">노트</NavLink>
-          <NavLink href="/posts">모먼트</NavLink>
-          <NavLink href="/community">커뮤니티</NavLink>
-          <NavLink href="/community/shelves">선반장</NavLink>
-          <NavLink href="/distilleries">증류소</NavLink>
-          <NavLink href="/ranking">랭킹</NavLink>
-          <NavLink href="/picks">추천</NavLink>
-          <NavLink href="/curator">큐레이터</NavLink>
+          <NavLink href="/whiskies">{t("nav.whiskies")}</NavLink>
+          <NavLink href="/tastings">{t("nav.tastings")}</NavLink>
+          <NavLink href="/posts">{t("nav.posts")}</NavLink>
+          <NavLink href="/community">{t("nav.community")}</NavLink>
+          <NavLink href="/community/shelves">{t("nav.shelves")}</NavLink>
+          <NavLink href="/distilleries">{t("nav.distilleries")}</NavLink>
+          <NavLink href="/ranking">{t("nav.ranking")}</NavLink>
+          <NavLink href="/picks">{t("nav.picks")}</NavLink>
+          <NavLink href="/curator">{t("nav.curator")}</NavLink>
         </div>
 
         <div className="ml-auto flex flex-1 items-center justify-end gap-3">
@@ -53,6 +56,7 @@ export async function TopNav() {
             <SearchBar />
           </div>
           <MobileSearchButton />
+          <LocaleSwitcher />
 
           {user ? (
             <>
@@ -61,7 +65,7 @@ export async function TopNav() {
                   href="/admin"
                   className="hidden shrink-0 rounded-full border border-primary/40 px-2.5 py-0.5 text-xs font-medium text-primary transition-colors hover:border-primary hover:bg-primary/10 sm:inline-flex"
                 >
-                  관리
+                  {t("common.admin")}
                 </Link>
               )}
               <NotificationBell initialCount={unreadCount} />
@@ -69,11 +73,11 @@ export async function TopNav() {
                 href="/me"
                 className="hidden shrink-0 text-foreground/70 transition-colors hover:text-foreground sm:inline"
               >
-                내 페이지
+                {t("common.mypage")}
               </Link>
               <form action={signOut} className="shrink-0">
                 <button className="text-muted-foreground transition-colors hover:text-foreground">
-                  로그아웃
+                  {t("common.logout")}
                 </button>
               </form>
             </>
@@ -83,13 +87,13 @@ export async function TopNav() {
                 href="/login"
                 className="hidden shrink-0 text-foreground/70 transition-colors hover:text-foreground sm:inline"
               >
-                로그인
+                {t("common.login")}
               </Link>
               <Link
                 href="/signup"
                 className={buttonVariants({ size: "sm" }) + " shrink-0"}
               >
-                가입
+                {t("common.signupShort")}
               </Link>
             </>
           )}

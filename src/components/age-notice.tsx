@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { X, Wine } from "lucide-react";
 
 const STORAGE_KEY = "ds_age_notice_dismissed_v1";
 
 export function AgeNotice() {
+  const t = useTranslations("age");
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -33,13 +35,14 @@ export function AgeNotice() {
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 text-xs text-amber-200 sm:px-6">
         <Wine className="size-3.5 shrink-0" />
         <p className="flex-1 leading-5">
-          주류 관련 콘텐츠를 다루는 커뮤니티예요.{" "}
-          <strong className="font-semibold text-amber-100">만 19세 이상</strong>만 이용할 수 있어요.
+          {t("lead")}{" "}
+          <strong className="font-semibold text-amber-100">{t("limit")}</strong>
+          {t("suffix")}
         </p>
         <button
           type="button"
           onClick={dismiss}
-          aria-label="안내 닫기"
+          aria-label={t("dismiss")}
           className="shrink-0 rounded p-1 text-amber-300/70 transition-colors hover:text-amber-100"
         >
           <X className="size-3.5" />
