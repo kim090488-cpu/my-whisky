@@ -1,13 +1,21 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { NotificationSettingsForm } from "./settings-form";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "알림 설정 · my-whisky",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "notifications" });
+  return { title: t("metaTitle") };
+}
 
 export default async function NotificationSettingsPage() {
   const supabase = await createClient();
@@ -22,14 +30,16 @@ export default async function NotificationSettingsPage() {
     .eq("id", user.id)
     .maybeSingle();
 
+  const t = await getTranslations("notifications");
+
   return (
     <main className="mx-auto max-w-xl px-4 py-8">
       <Link href="/me" className="text-sm text-muted-foreground hover:text-foreground">
-        ← 내 페이지
+        {t("backToMe")}
       </Link>
-      <h1 className="mt-3 text-2xl font-semibold">알림 설정</h1>
+      <h1 className="mt-3 text-2xl font-semibold">{t("heading")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        받을 알림 종류를 선택할 수 있어요. 끄면 새 알림이 만들어지지 않아요.
+        {t("desc")}
       </p>
 
       <div className="mt-8">

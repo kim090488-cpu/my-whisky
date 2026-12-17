@@ -3,17 +3,21 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bug, Lightbulb, HelpCircle, MessageSquare } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { submitFeedback, type FeedbackCategory } from "@/lib/feedback/actions";
 
-const CATEGORIES: { key: FeedbackCategory; label: string; icon: React.ReactNode }[] = [
-  { key: "bug",        label: "버그 신고",  icon: <Bug className="size-3.5" /> },
-  { key: "suggestion", label: "기능 건의",  icon: <Lightbulb className="size-3.5" /> },
-  { key: "question",   label: "질문",        icon: <HelpCircle className="size-3.5" /> },
-  { key: "other",      label: "기타",        icon: <MessageSquare className="size-3.5" /> },
-];
+const CATEGORY_ICONS: Record<FeedbackCategory, React.ReactNode> = {
+  bug: <Bug className="size-3.5" />,
+  suggestion: <Lightbulb className="size-3.5" />,
+  question: <HelpCircle className="size-3.5" />,
+  other: <MessageSquare className="size-3.5" />,
+};
+
+const CATEGORY_KEYS: FeedbackCategory[] = ["bug", "suggestion", "question", "other"];
 
 export function FeedbackForm() {
   const router = useRouter();
+  const t = useTranslations("settings.feedback");
   const [category, setCategory] = useState<FeedbackCategory>("suggestion");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -26,8 +30,8 @@ export function FeedbackForm() {
     setError(null);
     setOkMsg(null);
 
-    if (!subject.trim()) { setError("제목을 입력해주세요."); return; }
-    if (!body.trim()) { setError("내용을 입력해주세요."); return; }
+    if (!subject.trim()) { setError(t("subjectRequired")); return; }
+    if (!body.trim()) { setError(t("bodyRequired")); return; }
 
     const fd = new FormData();
     fd.set("category", category);
@@ -40,7 +44,7 @@ export function FeedbackForm() {
         setError(res.error);
         return;
       }
-      setOkMsg("접수됐어요. 검토 후 반영할게요.");
+      setOkMsg(t("success"));
       setSubject("");
       setBody("");
       router.refresh();
@@ -51,16 +55,16 @@ export function FeedbackForm() {
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="space-y-2">
         <label className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-          종류
+          {t("typeLabel")}
         </label>
         <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map((c) => {
-            const active = category === c.key;
+          {CATEGORY_KEYS.map((key) => {
+            const active = category === key;
             return (
               <button
-                key={c.key}
+                key={key}
                 type="button"
-                onClick={() => setCategory(c.key)}
+                onClick={() => setCategory(key)}
                 className={
                   "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition " +
                   (active
@@ -68,8 +72,8 @@ export function FeedbackForm() {
                     : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground")
                 }
               >
-                {c.icon}
-                {c.label}
+                {CATEGORY_ICONS[key]}
+                {t(`categoryButton.${key}`)}
               </button>
             );
           })}
@@ -78,13 +82,13 @@ export function FeedbackForm() {
 
       <div className="space-y-2">
         <label className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-          제목 <span className="text-rose-400">*</span>
+          {t("subjectLabel")} <span className="text-rose-400">{t("required")}</span>
         </label>
         <input
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
           maxLength={200}
-          placeholder="예: 위스키 검색 시 자동완성이 느려요"
+          placeholder={t("subjectPlaceholder")}
           className="w-full rounded-md border border-border bg-card/40 px-3 py-2 text-sm focus:border-primary focus:outline-none"
         />
         <div className="text-right text-[10px] text-muted-foreground">{subject.length}/200</div>
@@ -92,14 +96,14 @@ export function FeedbackForm() {
 
       <div className="space-y-2">
         <label className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-          내용 <span className="text-rose-400">*</span>
+          {t("bodyLabel")} <span className="text-rose-400">{t("required")}</span>
         </label>
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
           maxLength={5000}
           rows={8}
-          placeholder="자세한 상황·재현 방법·원하는 개선점을 자유롭게 적어주세요"
+          placeholder={t("bodyPlaceholder")}
           className="w-full rounded-md border border-border bg-card/40 px-3 py-2 text-sm focus:border-primary focus:outline-none"
         />
         <div className="text-right text-[10px] text-muted-foreground">{body.length}/5000</div>
@@ -113,7 +117,7 @@ export function FeedbackForm() {
         disabled={pending || !subject.trim() || !body.trim()}
         className="rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
       >
-        {pending ? "전송 중…" : "관리자에게 보내기"}
+        {pending ? t("pending") : t("submit")}
       </button>
     </form>
   );

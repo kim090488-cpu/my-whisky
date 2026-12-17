@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { changePassword } from "@/lib/auth/actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 
 export function ChangePasswordForm() {
   const router = useRouter();
+  const t = useTranslations("settings.password");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -18,12 +20,12 @@ export function ChangePasswordForm() {
     return (
       <div className="flex flex-col items-center gap-3 rounded-md border border-border bg-card/40 p-6 text-center">
         <CheckCircle2 className="size-8 text-primary" />
-        <h2 className="font-serif text-lg">변경 완료</h2>
+        <h2 className="font-serif text-lg">{t("doneTitle")}</h2>
         <p className="text-sm text-muted-foreground">
-          새 비밀번호가 저장됐어요.
+          {t("doneBody")}
         </p>
         <Button onClick={() => router.push("/me")} size="sm" className="mt-2">
-          내 프로필로
+          {t("goToProfile")}
         </Button>
       </div>
     );
@@ -42,7 +44,7 @@ export function ChangePasswordForm() {
       className="space-y-5"
     >
       <div className="space-y-2">
-        <Label htmlFor="password">새 비밀번호</Label>
+        <Label htmlFor="password">{t("newLabel")}</Label>
         <Input
           id="password"
           name="password"
@@ -50,12 +52,12 @@ export function ChangePasswordForm() {
           required
           minLength={8}
           autoComplete="new-password"
-          placeholder="8자 이상"
+          placeholder={t("placeholder")}
           className="h-10"
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="password_confirm">새 비밀번호 확인</Label>
+        <Label htmlFor="password_confirm">{t("confirmLabel")}</Label>
         <Input
           id="password_confirm"
           name="password_confirm"
@@ -63,7 +65,7 @@ export function ChangePasswordForm() {
           required
           minLength={8}
           autoComplete="new-password"
-          placeholder="한 번 더"
+          placeholder={t("placeholderConfirm")}
           className="h-10"
         />
       </div>
@@ -81,7 +83,7 @@ export function ChangePasswordForm() {
         size="lg"
         className="w-full h-11"
       >
-        {pending ? "저장 중…" : "비밀번호 저장"}
+        {pending ? t("pending") : t("submit")}
       </Button>
     </form>
   );

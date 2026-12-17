@@ -1,13 +1,15 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { ForgotPasswordForm } from "./forgot-form";
 
-export default function ForgotPasswordPage() {
+export default async function ForgotPasswordPage() {
+  const t = await getTranslations("auth");
   return (
     <main className="mx-auto flex max-w-md flex-col items-stretch px-4 py-20 sm:py-28">
       <div className="text-center">
-        <h1 className="font-serif text-4xl tracking-tight">비밀번호 찾기</h1>
+        <h1 className="font-serif text-4xl tracking-tight">{t("forgotTitle")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          가입 이메일로 재설정 링크를 보내드려요.
+          {t("forgotDesc")}
         </p>
       </div>
 
@@ -17,7 +19,7 @@ export default function ForgotPasswordPage() {
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         <Link href="/login" className="font-medium text-primary transition-opacity hover:opacity-80">
-          로그인으로 돌아가기
+          {t("forgotBackToLogin")}
         </Link>
       </p>
     </main>

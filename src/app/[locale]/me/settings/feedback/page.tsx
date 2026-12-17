@@ -1,10 +1,21 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { FeedbackForm } from "./feedback-form";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "문의·건의" };
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "settings.feedback" });
+  return { title: t("metaTitle") };
+}
 
 export default async function FeedbackPage() {
   const supabase = await createClient();
@@ -21,15 +32,47 @@ export default async function FeedbackPage() {
     .limit(5);
   const list = recent ?? [];
 
+  const t = await getTranslations("settings.feedback");
+  const tSettings = await getTranslations("settings");
+
+  const categoryLabel = (c: string): string => {
+    switch (c) {
+      case "bug":
+        return t("category.bug");
+      case "suggestion":
+        return t("category.suggestion");
+      case "question":
+        return t("category.question");
+      default:
+        return t("category.other");
+    }
+  };
+
+  const statusLabel = (s: string): string => {
+    switch (s) {
+      case "open":
+        return t("status.open");
+      case "in_progress":
+        return t("status.in_progress");
+      case "resolved":
+        return t("status.resolved");
+      default:
+        return s;
+    }
+  };
+
   return (
     <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6 lg:py-14">
       <nav className="mb-6 text-xs text-muted-foreground">
-        <Link href="/me" className="hover:text-foreground">내 프로필</Link>{" "}· 문의·건의
+        <Link href="/me" className="hover:text-foreground">
+          {tSettings("myProfile")}
+        </Link>{" "}
+        · {t("crumb")}
       </nav>
 
-      <h1 className="font-serif text-3xl tracking-tight">문의·건의</h1>
+      <h1 className="font-serif text-3xl tracking-tight">{t("heading")}</h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        서비스 사용 중 불편한 점이나 아이디어가 있다면 알려주세요. 관리자만 확인할 수 있습니다.
+        {t("desc")}
       </p>
 
       <section className="mt-8">
@@ -39,7 +82,7 @@ export default async function FeedbackPage() {
       {list.length > 0 && (
         <section className="mt-12">
           <h2 className="mb-3 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-            최근 접수 내역
+            {t("recentHeading")}
           </h2>
           <ul className="space-y-2">
             {list.map((f) => (
@@ -64,7 +107,7 @@ export default async function FeedbackPage() {
                 {f.admin_note && (
                   <div className="mt-2 rounded border border-emerald-500/30 bg-emerald-500/5 p-2 text-xs">
                     <div className="text-[10px] font-medium uppercase tracking-wider text-emerald-400">
-                      관리자 답변
+                      {t("adminReply")}
                     </div>
                     <p className="mt-1 whitespace-pre-wrap text-emerald-100/90">{f.admin_note}</p>
                   </div>
@@ -78,28 +121,12 @@ export default async function FeedbackPage() {
   );
 }
 
-function categoryLabel(c: string): string {
-  switch (c) {
-    case "bug": return "버그";
-    case "suggestion": return "건의";
-    case "question": return "질문";
-    default: return "기타";
-  }
-}
 function categoryBadge(c: string): string {
   switch (c) {
     case "bug": return "bg-rose-500/15 text-rose-300";
     case "suggestion": return "bg-amber-500/15 text-amber-300";
     case "question": return "bg-sky-500/15 text-sky-300";
     default: return "bg-neutral-800 text-neutral-300";
-  }
-}
-function statusLabel(s: string): string {
-  switch (s) {
-    case "open": return "접수됨";
-    case "in_progress": return "확인 중";
-    case "resolved": return "해결됨";
-    default: return s;
   }
 }
 function statusBadge(s: string): string {
