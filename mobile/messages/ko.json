@@ -2212,6 +2212,15 @@
       "addPhotos": "+ 사진 ({count}/{max})"
     }
   },
+  "translate": {
+    "action": "영문 번역 보기",
+    "showOriginal": "원문 보기",
+    "pending": "번역 중…",
+    "error": "번역에 실패했어요. 잠시 뒤 다시 시도해 주세요.",
+    "limitUser": "번역 사용량 한도에 도달했어요. 잠시 뒤 다시 시도해 주세요.",
+    "limitGlobal": "오늘의 전체 번역 한도에 도달했어요. 내일 다시 시도해 주세요.",
+    "translatedBadge": "번역"
+  },
   "labels": {
     "country": {
       "scotland": "스코틀랜드",

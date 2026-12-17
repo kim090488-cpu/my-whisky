@@ -5,6 +5,7 @@ import {
 import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { ReportButton } from "@/components/report-button";
+import { TranslateButton } from "@/components/social/translate-button";
 import { useTranslation } from "@/lib/i18n-context";
 
 export type Comment = {
@@ -280,6 +281,14 @@ function CommentItem({
           <Text style={styles.time}>{formatTime(c.created_at, t)}</Text>
         </View>
         <Text style={styles.body}>{c.body}</Text>
+        {currentUserId && c.body ? (
+          <TranslateButton
+            entityType="comment"
+            entityId={c.id}
+            field="content"
+            text={c.body}
+          />
+        ) : null}
         <View style={styles.actions}>
           {onReply && (
             <Pressable onPress={onReply} hitSlop={4}>

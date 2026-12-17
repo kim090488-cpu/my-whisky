@@ -11,6 +11,7 @@ import {
 import { LikeButton } from "@/components/social/like-button";
 import { CommentsThread } from "@/components/social/comments-thread";
 import { ReportButton } from "@/components/social/report-button";
+import { TranslateButton } from "@/components/social/translate-button";
 import { ShareButton } from "@/components/share-button";
 import { FlavorRadar } from "@/components/social/flavor-radar";
 import { bottlingImageUrl, tastingPhotoUrl } from "@/lib/uploads/storage";
@@ -215,6 +216,14 @@ export default async function TastingDetailPage({ params }: { params: Params }) 
         {tn.notes && (
           <Block label={t("blockNotes")}>
             <p className="whitespace-pre-wrap text-base leading-relaxed text-neutral-100">{tn.notes}</p>
+            {user && (
+              <TranslateButton
+                entityType="tasting"
+                entityId={tn.id}
+                field="notes"
+                text={tn.notes}
+              />
+            )}
           </Block>
         )}
 

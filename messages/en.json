@@ -1963,6 +1963,15 @@
       "addPhotos": "+ Photo ({count}/{max})"
     }
   },
+  "translate": {
+    "action": "Translate to English",
+    "showOriginal": "Show original",
+    "pending": "Translating…",
+    "error": "Translation failed. Please try again.",
+    "limitUser": "You've reached your translation limit. Please try again later.",
+    "limitGlobal": "Today's global translation limit has been reached. Please try tomorrow.",
+    "translatedBadge": "Translated"
+  },
   "labels": {
     "country": {
       "scotland": "Scotland",

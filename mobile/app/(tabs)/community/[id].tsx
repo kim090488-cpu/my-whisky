@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 import { isEdited } from "@/lib/format";
 import { isValidUuid } from "@/lib/params";
 import { useTranslation } from "@/lib/i18n-context";
+import { TranslateButton } from "@/components/social/translate-button";
 
 type Author = { id: string; username: string; display_name: string | null };
 type Post = {
@@ -210,6 +211,14 @@ export default function CommunityDetail() {
         </View>
 
         <Text style={styles.body}>{post.body}</Text>
+        {session && post.body ? (
+          <TranslateButton
+            entityType="community_post"
+            entityId={post.id}
+            field="body"
+            text={post.body}
+          />
+        ) : null}
 
         <View style={styles.actionRow}>
           <Pressable onPress={toggleLike} disabled={likePending} hitSlop={8} style={styles.likeBtn}>
@@ -274,6 +283,14 @@ export default function CommunityDetail() {
                     )}
                   </View>
                   <Text style={styles.commentBody}>{c.body}</Text>
+                  {session && c.body ? (
+                    <TranslateButton
+                      entityType="comment"
+                      entityId={c.id}
+                      field="content"
+                      text={c.body}
+                    />
+                  ) : null}
                 </View>
               ))}
             </View>

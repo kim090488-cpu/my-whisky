@@ -11,6 +11,7 @@ import { TagChips } from "@/components/tag-input";
 import { COUNTRY_FLAG } from "@/lib/format";
 import { PostLikeButton, PostCommentForm, DeleteCommentButton } from "./_post-interactions";
 import { ShareButton } from "@/components/share-button";
+import { TranslateButton } from "@/components/social/translate-button";
 import type { WhiskyCountry } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -172,9 +173,19 @@ export default async function PostDetailPage({ params }: { params: Params }) {
 
       {/* body */}
       {post.body && (
-        <p className="mt-5 whitespace-pre-wrap text-[15px] leading-relaxed text-foreground/90">
-          {post.body}
-        </p>
+        <>
+          <p className="mt-5 whitespace-pre-wrap text-[15px] leading-relaxed text-foreground/90">
+            {post.body}
+          </p>
+          {user && (
+            <TranslateButton
+              entityType="moment"
+              entityId={post.id}
+              field="caption"
+              text={post.body}
+            />
+          )}
+        </>
       )}
 
       {/* meta tags */}
@@ -253,6 +264,15 @@ export default async function PostDetailPage({ params }: { params: Params }) {
                       <span className="text-[10px] text-neutral-600">{c.created_at.slice(0, 10)}</span>
                     </div>
                     <p className="mt-0.5 whitespace-pre-wrap text-sm text-neutral-200">{c.body}</p>
+                    {user && c.body && (
+                      <TranslateButton
+                        entityType="comment"
+                        entityId={c.id}
+                        field="content"
+                        text={c.body}
+                        className="mt-1"
+                      />
+                    )}
                     {c.user_id === user?.id && (
                       <div className="mt-1">
                         <DeleteCommentButton commentId={c.id} postId={post.id} />

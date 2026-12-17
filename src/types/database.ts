@@ -850,6 +850,42 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["curator_usage"]["Insert"]>;
         Relationships: [];
       };
+      translation_usage: {
+        Row: {
+          id: number;
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["translation_usage"]["Insert"]>;
+        Relationships: [];
+      };
+      ugc_translations: {
+        Row: {
+          id: number;
+          entity_type: string;
+          entity_id: string;
+          field: string;
+          target_lang: string;
+          source_hash: string;
+          translated_text: string;
+          created_at: string;
+        };
+        Insert: {
+          entity_type: string;
+          entity_id: string;
+          field: string;
+          target_lang: string;
+          source_hash: string;
+          translated_text: string;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["ugc_translations"]["Insert"]>;
+        Relationships: [];
+      };
     };
     Views: {
       bottling_card_stats: {

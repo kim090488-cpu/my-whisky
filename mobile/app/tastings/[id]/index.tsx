@@ -18,6 +18,7 @@ import { useTranslation } from "@/lib/i18n-context";
 import type { WhiskyCountry, CaskType, TastingVisibility } from "@/types/database";
 import { FlavorRadar } from "./_flavor-radar";
 import { CommentsThread } from "./_comments-thread";
+import { TranslateButton } from "@/components/social/translate-button";
 import { PhotoLightbox } from "./_photo-lightbox";
 import { ReportButton } from "@/components/report-button";
 
@@ -315,6 +316,14 @@ export default function TastingDetail() {
           <View style={styles.block}>
             <Text style={styles.blockLabel}>{tr("blockNotes")}</Text>
             <Text style={[styles.blockText, styles.blockNotes]}>{t.notes}</Text>
+            {session && (
+              <TranslateButton
+                entityType="tasting"
+                entityId={t.id}
+                field="notes"
+                text={t.notes}
+              />
+            )}
           </View>
         )}
         {!t.color && !t.notes && (

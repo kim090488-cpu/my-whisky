@@ -10,6 +10,7 @@ import {
   DeleteCommunityCommentButton,
   DeleteCommunityPostButton,
 } from "./_interactions";
+import { TranslateButton } from "@/components/social/translate-button";
 
 export const dynamic = "force-dynamic";
 
@@ -174,6 +175,14 @@ export default async function CommunityPostDetailPage({ params }: { params: Para
         <div className="mt-6 whitespace-pre-wrap text-[15px] leading-relaxed text-foreground/95">
           {post.body}
         </div>
+        {user && post.body && (
+          <TranslateButton
+            entityType="community_post"
+            entityId={post.id}
+            field="body"
+            text={post.body}
+          />
+        )}
 
         <div className="mt-6 flex items-center gap-4 border-y border-border py-3 text-sm">
           <CommunityLikeButton
@@ -234,6 +243,15 @@ export default async function CommunityPostDetailPage({ params }: { params: Para
                     )}
                   </div>
                   <p className="mt-1.5 whitespace-pre-wrap text-sm text-foreground/90">{c.body}</p>
+                  {user && c.body && (
+                    <TranslateButton
+                      entityType="comment"
+                      entityId={c.id}
+                      field="content"
+                      text={c.body}
+                      className="mt-1.5"
+                    />
+                  )}
                 </li>
               );
             })}

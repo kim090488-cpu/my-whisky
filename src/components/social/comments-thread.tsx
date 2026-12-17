@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/avatar";
 import { addTastingComment, deleteTastingComment } from "@/lib/social/actions";
 import { ReportButton } from "@/components/social/report-button";
+import { TranslateButton } from "@/components/social/translate-button";
 
 type Comment = {
   id: string;
@@ -234,6 +235,15 @@ function CommentItem({
           <span className="text-[10px] text-neutral-600">{formatTime(c.created_at, t)}</span>
         </div>
         <p className="mt-0.5 whitespace-pre-wrap text-sm text-neutral-200">{c.body}</p>
+        {currentUserId && c.body && (
+          <TranslateButton
+            entityType="comment"
+            entityId={c.id}
+            field="content"
+            text={c.body}
+            className="mt-1"
+          />
+        )}
         <div className="mt-1 flex gap-2 text-[10px] text-neutral-600">
           {canReply && onReply && (
             <button onClick={onReply} className="hover:text-amber-300">{t("replyAction")}</button>

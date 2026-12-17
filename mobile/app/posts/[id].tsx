@@ -14,6 +14,7 @@ import { isValidUuid } from "@/lib/params";
 import type { WhiskyCountry, TastingVisibility } from "@/types/database";
 import { PhotoLightbox } from "../tastings/[id]/_photo-lightbox";
 import { useTranslation } from "@/lib/i18n-context";
+import { TranslateButton } from "@/components/social/translate-button";
 
 type Profile = {
   id: string;
@@ -376,7 +377,17 @@ export default function PostDetail() {
 
         {/* body */}
         {post.body && (
-          <Text style={styles.body}>{post.body}</Text>
+          <>
+            <Text style={styles.body}>{post.body}</Text>
+            {session ? (
+              <TranslateButton
+                entityType="moment"
+                entityId={post.id}
+                field="caption"
+                text={post.body}
+              />
+            ) : null}
+          </>
         )}
 
         {/* meta pills */}
@@ -495,6 +506,14 @@ export default function PostDetail() {
                         <Text style={styles.commentTime}>{c.created_at.slice(0, 10)}</Text>
                       </View>
                       <Text style={styles.commentBody}>{c.body}</Text>
+                      {session && c.body ? (
+                        <TranslateButton
+                          entityType="comment"
+                          entityId={c.id}
+                          field="content"
+                          text={c.body}
+                        />
+                      ) : null}
                       {isOwn && (
                         <View style={styles.commentActions}>
                           <Pressable onPress={() => requestDeleteComment(c.id)} hitSlop={4}>
