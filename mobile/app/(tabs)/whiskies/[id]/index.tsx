@@ -24,14 +24,9 @@ import { PublicShelfCard } from "@/components/shelves/public-shelf-card";
 import { TastingCard } from "@/components/social/tasting-card";
 import { CollectionPicker } from "@/components/whisky/collection-picker";
 import { ReportButton } from "@/components/report-button";
+import { useTranslation } from "@/lib/i18n-context";
 
 type BarcodeSource = "manufacturer" | "importer" | "retailer" | "unknown";
-const SOURCE_LABEL: Record<BarcodeSource, string> = {
-  manufacturer: "제조사",
-  importer: "수입 스티커",
-  retailer: "유통사",
-  unknown: "종류 미지정",
-};
 
 type Barcode = { id: string; barcode: string; source: BarcodeSource };
 
@@ -73,6 +68,14 @@ export default function BottlingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileWhisky.detail");
+  const { t: tBarcode } = useTranslation("mobileWhisky.barcodeSource");
+  const SOURCE_LABEL: Record<BarcodeSource, string> = {
+    manufacturer: tBarcode("manufacturer"),
+    importer: tBarcode("importer"),
+    retailer: tBarcode("retailer"),
+    unknown: tBarcode("unknown"),
+  };
   const [b, setB] = useState<Bottling | null>(null);
   const [barcodes, setBarcodes] = useState<Barcode[]>([]);
   const [tastings, setTastings] = useState<Tasting[]>([]);
@@ -209,7 +212,7 @@ export default function BottlingDetail() {
   if (!b) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>보틀링을 찾을 수 없어요.</Text>
+        <Text style={styles.muted}>{t("notFound")}</Text>
       </View>
     );
   }
@@ -251,7 +254,7 @@ export default function BottlingDetail() {
           <View style={styles.scoreRow}>
             <Text style={styles.scoreBig}>{avg}</Text>
             <Text style={styles.scoreLabel}>
-              {" "}/ 100 · {scored.length}개 노트
+              {t("scoreOutOf", { count: scored.length })}
             </Text>
           </View>
         )}
@@ -260,22 +263,22 @@ export default function BottlingDetail() {
       <CollectionPicker bottlingId={b.id} />
 
       <View style={styles.statsGrid}>
-        <Stat label="숙성" value={formatAge(b.age_years)} />
-        <Stat label="ABV" value={formatAbv(b.abv)} />
-        <Stat label="캐스크" value={b.cask_type ? CASK_LABEL[b.cask_type] : "—"} />
+        <Stat label={t("statAge")} value={formatAge(b.age_years)} />
+        <Stat label={t("statAbv")} value={formatAbv(b.abv)} />
+        <Stat label={t("statCask")} value={b.cask_type ? CASK_LABEL[b.cask_type] : "—"} />
         <Stat
-          label="병입자"
+          label={t("statBottler")}
           value={BOTTLER_LABEL[b.bottler] + (b.bottler_name ? ` · ${b.bottler_name}` : "")}
         />
-        {b.vintage_year != null && <Stat label="빈티지" value={String(b.vintage_year)} />}
-        {b.bottling_year != null && <Stat label="병입연도" value={String(b.bottling_year)} />}
-        {b.bottle_size_ml != null && <Stat label="용량" value={`${b.bottle_size_ml}ml`} />}
-        {b.total_bottles != null && <Stat label="총 병수" value={`${b.total_bottles}병`} />}
+        {b.vintage_year != null && <Stat label={t("statVintage")} value={String(b.vintage_year)} />}
+        {b.bottling_year != null && <Stat label={t("statBottlingYear")} value={String(b.bottling_year)} />}
+        {b.bottle_size_ml != null && <Stat label={t("statSize")} value={`${b.bottle_size_ml}ml`} />}
+        {b.total_bottles != null && <Stat label={t("statTotalBottles")} value={t("bottlesSuffix", { n: b.total_bottles })} />}
       </View>
 
       {barcodes.length > 0 && (
         <View style={styles.barcodesSection}>
-          <Text style={styles.barcodesTitle}>바코드 📷</Text>
+          <Text style={styles.barcodesTitle}>{t("barcodesTitle")}</Text>
           <View style={styles.barcodesList}>
             {barcodes.map((bc) => (
               <View key={bc.id} style={styles.barcodeChip}>
@@ -296,7 +299,7 @@ export default function BottlingDetail() {
             style={({ pressed }) => [styles.editLinkRow, pressed && { opacity: 0.7 }]}
           >
             <Ionicons name="create-outline" size={13} color="#a3a3a3" />
-            <Text style={styles.editLinkText}>정보 수정</Text>
+            <Text style={styles.editLinkText}>{t("editInfo")}</Text>
           </Pressable>
         )}
         <Pressable
@@ -304,7 +307,7 @@ export default function BottlingDetail() {
           style={({ pressed }) => [styles.editLinkRow, pressed && { opacity: 0.7 }]}
         >
           <Ionicons name="time-outline" size={13} color="#a3a3a3" />
-          <Text style={styles.editLinkText}>수정 이력</Text>
+          <Text style={styles.editLinkText}>{t("history")}</Text>
         </Pressable>
         <View style={styles.editLinkRow}>
           <Ionicons name="flag-outline" size={13} color="#a3a3a3" />
@@ -314,12 +317,12 @@ export default function BottlingDetail() {
             ownerId={null}
             currentUserId={session?.user.id ?? null}
             compact={false}
-            label="신고"
+            label={t("report")}
           />
         </View>
       </View>
       <Text style={styles.editHint}>
-        누구나 수정할 수 있어요. 잘못된 정보는 이력에서 되돌리거나 신고해주세요.
+        {t("editHint")}
       </Text>
 
       {verdict && verdict.total_reviews > 0 && <FlavorProfile data={verdict} />}
@@ -330,13 +333,13 @@ export default function BottlingDetail() {
         <View style={styles.shelfSection}>
           <View style={styles.shelfSectionHead}>
             <Text style={styles.shelfSectionTitle}>
-              이 보틀을 가진 사람들의 선반
+              {t("shelvesHoldingThis")}
             </Text>
             <Pressable
               onPress={() => router.push("/community/shelves" as never)}
               hitSlop={6}
             >
-              <Text style={styles.shelfSectionMore}>더 보기 →</Text>
+              <Text style={styles.shelfSectionMore}>{t("moreShelves")}</Text>
             </Pressable>
           </View>
           <View style={styles.shelfGrid}>
@@ -348,19 +351,19 @@ export default function BottlingDetail() {
       )}
 
       <View style={styles.tastingsHeader}>
-        <Text style={styles.sectionTitle}>테이스팅 노트</Text>
+        <Text style={styles.sectionTitle}>{t("tastingNotes")}</Text>
         {session ? (
           <Pressable
             onPress={() => router.push(`/whiskies/${id}/new-tasting`)}
             style={({ pressed }) => [styles.writeButton, pressed && { opacity: 0.85 }]}
           >
-            <Text style={styles.writeButtonText}>+ 노트 작성</Text>
+            <Text style={styles.writeButtonText}>{t("writeNote")}</Text>
           </Pressable>
         ) : null}
       </View>
 
       {tastings.length === 0 ? (
-        <Text style={styles.empty}>아직 공개 노트가 없어요.</Text>
+        <Text style={styles.empty}>{t("notesEmpty")}</Text>
       ) : (
         <View style={{ gap: 12 }}>
           {tastings.map((t) => (

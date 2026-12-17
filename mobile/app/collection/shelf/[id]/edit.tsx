@@ -8,12 +8,14 @@ import { useRouter, useLocalSearchParams, Stack } from "expo-router";
 import { useSession } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { SHELF_THEMES, SHELF_THEME_LIST } from "@/lib/shelves/theme";
+import { useTranslation } from "@/lib/i18n-context";
 import type { ShelfTheme } from "@/types/database";
 
 export default function EditShelfScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useSession();
+  const { t } = useTranslation("mobileCollection.shelfEdit");
 
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
@@ -47,7 +49,7 @@ export default function EditShelfScreen() {
     if (!session || !id) return;
     const trimmed = name.trim().slice(0, 40);
     if (trimmed.length === 0) {
-      Alert.alert("이름을 입력해주세요");
+      Alert.alert(t("alertNameRequired"));
       return;
     }
     setSaving(true);
@@ -58,7 +60,7 @@ export default function EditShelfScreen() {
       .eq("user_id", session.user.id);
     setSaving(false);
     if (error) {
-      Alert.alert("저장 실패", error.message);
+      Alert.alert(t("alertSaveFail"), error.message);
       return;
     }
     router.back();
@@ -66,11 +68,11 @@ export default function EditShelfScreen() {
 
   function confirmDelete() {
     Alert.alert(
-      "선반을 삭제할까요?",
-      "선반 안의 보틀은 '기본 선반'으로 이동됩니다.",
+      t("alertDeleteTitle"),
+      t("alertDeleteMsg"),
       [
-        { text: "취소", style: "cancel" },
-        { text: "삭제", style: "destructive", onPress: doDelete },
+        { text: t("alertDeleteCancel"), style: "cancel" },
+        { text: t("alertDeleteConfirm"), style: "destructive", onPress: doDelete },
       ],
     );
   }
@@ -85,7 +87,7 @@ export default function EditShelfScreen() {
       .eq("user_id", session.user.id);
     setDeleting(false);
     if (error) {
-      Alert.alert("삭제 실패", error.message);
+      Alert.alert(t("alertDeleteFail"), error.message);
       return;
     }
     router.replace("/collection/shelf" as never);
@@ -94,7 +96,7 @@ export default function EditShelfScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: "선반 편집" }} />
+        <Stack.Screen options={{ title: t("title") }} />
         <ActivityIndicator color="#fbbf24" />
       </View>
     );
@@ -103,7 +105,7 @@ export default function EditShelfScreen() {
     return (
       <View style={styles.center}>
         <Stack.Screen options={{ title: "" }} />
-        <Text style={styles.muted}>선반을 찾을 수 없어요.</Text>
+        <Text style={styles.muted}>{t("notFound")}</Text>
       </View>
     );
   }
@@ -113,10 +115,10 @@ export default function EditShelfScreen() {
       style={{ flex: 1, backgroundColor: "#0a0a0a" }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Stack.Screen options={{ title: "선반 편집" }} />
+      <Stack.Screen options={{ title: t("title") }} />
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.field}>
-          <Text style={styles.label}>선반 이름</Text>
+          <Text style={styles.label}>{t("nameLabel")}</Text>
           <TextInput
             value={name}
             onChangeText={setName}
@@ -126,7 +128,7 @@ export default function EditShelfScreen() {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>테마</Text>
+          <Text style={styles.label}>{t("themeLabel")}</Text>
           <View style={styles.themeGrid}>
             {SHELF_THEME_LIST.map((t) => (
               <ThemeOption
@@ -141,9 +143,9 @@ export default function EditShelfScreen() {
 
         <View style={styles.toggleCard}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.toggleLabel}>공개 선반</Text>
+            <Text style={styles.toggleLabel}>{t("publicLabel")}</Text>
             <Text style={styles.toggleHint}>
-              다른 유저가 내 프로필에서 볼 수 있어요
+              {t("publicHint")}
             </Text>
           </View>
           <Switch
@@ -164,13 +166,13 @@ export default function EditShelfScreen() {
           ]}
         >
           <Text style={styles.primaryBtnText}>
-            {saving ? "저장 중…" : "저장"}
+            {saving ? t("saving") : t("save")}
           </Text>
         </Pressable>
 
         <View style={styles.dangerBox}>
           <Text style={styles.dangerHint}>
-            선반을 삭제해도 안의 보틀은 '기본 선반'으로 이동돼요.
+            {t("deleteHint")}
           </Text>
           <Pressable
             onPress={confirmDelete}
@@ -182,7 +184,7 @@ export default function EditShelfScreen() {
             ]}
           >
             <Text style={styles.dangerBtnText}>
-              {deleting ? "삭제 중…" : "선반 삭제"}
+              {deleting ? t("deleting") : t("deleteShelf")}
             </Text>
           </Pressable>
         </View>

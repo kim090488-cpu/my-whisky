@@ -1,5 +1,6 @@
 import { View } from "react-native";
 import Svg, { Polygon, Line, Circle, G, Text as SvgText } from "react-native-svg";
+import { useTranslation } from "@/lib/i18n-context";
 
 export type FlavorValues = {
   sweetness: number | null;
@@ -11,14 +12,14 @@ export type FlavorValues = {
   finish_length: number | null;
 };
 
-const AXES = [
-  { key: "sweetness",     label: "단맛" },
-  { key: "smokiness",     label: "스모키" },
-  { key: "spiciness",     label: "스파이시" },
-  { key: "finish_length", label: "여운" },
-  { key: "complexity",    label: "복잡도" },
-  { key: "smoothness",    label: "부드러움" },
-] as const satisfies readonly { key: keyof FlavorValues; label: string }[];
+const AXIS_KEYS = [
+  "sweetness",
+  "smokiness",
+  "spiciness",
+  "finish_length",
+  "complexity",
+  "smoothness",
+] as const satisfies readonly (keyof FlavorValues)[];
 
 const MAX = 10;
 const RINGS = 5;
@@ -28,7 +29,7 @@ function polar(cx: number, cy: number, angle: number, r: number) {
 }
 
 function angleFor(i: number) {
-  return -Math.PI / 2 + (i * 2 * Math.PI) / AXES.length;
+  return -Math.PI / 2 + (i * 2 * Math.PI) / AXIS_KEYS.length;
 }
 
 export function FlavorRadar({
@@ -40,6 +41,10 @@ export function FlavorRadar({
   size?: number;
   showValueLabels?: boolean;
 }) {
+  const { t } = useTranslation("mobileTasting.radar");
+  const AXES: readonly { key: keyof FlavorValues; label: string }[] = AXIS_KEYS.map((k) => ({
+    key: k, label: t(k),
+  }));
   const filled = AXES.reduce((n, a) => n + (values[a.key] !== null ? 1 : 0), 0);
   if (filled === 0) return null;
 

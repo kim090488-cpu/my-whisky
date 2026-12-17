@@ -9,6 +9,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/auth-context";
 import { CASK_LABEL, BOTTLER_LABEL, COUNTRY_FLAG } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n-context";
 import type { CaskType, BottlerKind, WhiskyCountry } from "@/types/database";
 
 type DuplicateHit = {
@@ -26,12 +27,6 @@ const CASKS: CaskType[] = ["bourbon", "sherry", "port", "wine", "rum", "virgin_o
 const BOTTLERS: BottlerKind[] = ["official", "independent", "private"];
 
 type BarcodeSource = "manufacturer" | "importer" | "retailer" | "unknown";
-const SOURCE_OPTIONS: { key: BarcodeSource; label: string }[] = [
-  { key: "manufacturer", label: "제조사 원본" },
-  { key: "importer", label: "한글 수입 스티커" },
-  { key: "retailer", label: "유통사 부착" },
-  { key: "unknown", label: "모름" },
-];
 
 export default function NewBottling() {
   const { barcode, prefillName } = useLocalSearchParams<{
@@ -40,6 +35,14 @@ export default function NewBottling() {
   }>();
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileWhisky.new");
+  const { t: tBarcodeLong } = useTranslation("mobileWhisky.barcodeSourceLong");
+  const SOURCE_OPTIONS: { key: BarcodeSource; label: string }[] = [
+    { key: "manufacturer", label: tBarcodeLong("manufacturer") },
+    { key: "importer", label: tBarcodeLong("importer") },
+    { key: "retailer", label: tBarcodeLong("retailer") },
+    { key: "unknown", label: tBarcodeLong("unknown") },
+  ];
 
   const [nameKr, setNameKr] = useState(prefillName ?? "");
   const [name, setName] = useState("");
@@ -154,21 +157,21 @@ export default function NewBottling() {
     setError(null);
     const nk = nameKr.trim();
     const n = name.trim();
-    if (!nk) { setError("한글 이름은 필수예요."); return; }
-    if (nk.length > 200) { setError("한글 이름은 200자 이내."); return; }
-    if (n.length > 200) { setError("영문 이름은 200자 이내."); return; }
+    if (!nk) { setError(t("errNameKrRequired")); return; }
+    if (nk.length > 200) { setError(t("errNameKrLen")); return; }
+    if (n.length > 200) { setError(t("errNameLen")); return; }
     const finalName = n || nk;
 
     const age = intOrNull(ageYears);
-    if (age !== null && (age < 0 || age > 100)) { setError("숙성 연수 0~100"); return; }
+    if (age !== null && (age < 0 || age > 100)) { setError(t("errAgeRange")); return; }
     const abvN = numOrNull(abv);
-    if (abvN !== null && (abvN < 20 || abvN > 80)) { setError("ABV 20~80%"); return; }
+    if (abvN !== null && (abvN < 20 || abvN > 80)) { setError(t("errAbvRange")); return; }
 
     const placeTrim = place.trim();
-    if (placeTrim.length > 100) { setError("판매처는 100자 이내"); return; }
+    if (placeTrim.length > 100) { setError(t("errPlaceLen")); return; }
     const priceN = numOrNull(price);
     if (priceN !== null && (priceN <= 0 || priceN > 100_000_000)) {
-      setError("가격은 1 ~ 1억 사이");
+      setError(t("errPriceRange"));
       return;
     }
 
@@ -189,7 +192,7 @@ export default function NewBottling() {
       .single();
     if (insertError) {
       setSaving(false);
-      Alert.alert("등록 실패", insertError.message);
+      Alert.alert(t("alertRegisterFail"), insertError.message);
       return;
     }
     const newId = (data as unknown as { id: string } | null)?.id;
@@ -204,7 +207,7 @@ export default function NewBottling() {
         } as never);
       if (barcodeError && !/duplicate|unique/i.test(barcodeError.message)) {
         // 위스키 등록은 됐으니 진행하되 유저에게 알림
-        Alert.alert("바코드 등록 실패", `위스키는 등록됐지만 바코드 저장에 실패했어요: ${barcodeError.message}`);
+        Alert.alert(t("alertBarcodeFailTitle"), t("alertBarcodeFailMsg", { msg: barcodeError.message }));
       }
     }
     if (newId && (placeTrim || priceN !== null)) {
@@ -219,7 +222,7 @@ export default function NewBottling() {
           place: placeTrim || null,
         } as never);
       if (priceError) {
-        Alert.alert("판매처/가격 저장 실패", `위스키는 등록됐어요: ${priceError.message}`);
+        Alert.alert(t("alertPriceFailTitle"), t("alertPriceFailMsg", { msg: priceError.message }));
       }
     }
     setSaving(false);
@@ -228,20 +231,20 @@ export default function NewBottling() {
   }
 
   if (!session) {
-    return <View style={styles.center}><Text style={styles.muted}>로그인 후 이용 가능합니다.</Text></View>;
+    return <View style={styles.center}><Text style={styles.muted}>{t("loginRequired")}</Text></View>;
   }
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "#0a0a0a" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Stack.Screen options={{ title: "새 위스키 등록" }} />
+      <Stack.Screen options={{ title: t("title") }} />
       <KeyboardAwareScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled" enableOnAndroid extraScrollHeight={80}>
         {barcode && (
           <View style={{ gap: 8 }}>
             <View style={styles.barcodeCard}>
-              <Text style={styles.barcodeLabel}>스캔된 바코드</Text>
+              <Text style={styles.barcodeLabel}>{t("scannedLabel")}</Text>
               <Text style={styles.barcodeValue}>{barcode}</Text>
             </View>
-            <Text style={styles.label}>바코드 종류</Text>
+            <Text style={styles.label}>{t("scannedKindLabel")}</Text>
             <View style={styles.pillWrap}>
               {SOURCE_OPTIONS.map((opt) => (
                 <Pressable
@@ -255,18 +258,18 @@ export default function NewBottling() {
             </View>
           </View>
         )}
-        <Text style={styles.lead}>최소 정보만 입력해도 됩니다. 상세는 나중에 편집 가능.</Text>
+        <Text style={styles.lead}>{t("lead")}</Text>
 
         <View style={{ gap: 6 }}>
           <View style={styles.labelRow}>
-            <Text style={styles.label}>한글 이름 *</Text>
+            <Text style={styles.label}>{t("nameKrLabel")}</Text>
             {dupeChecking && <ActivityIndicator size="small" color="#737373" />}
           </View>
           <TextInput
             value={nameKr}
             onChangeText={(v) => { setNameKr(v); setDupeDismissed(false); }}
             maxLength={200}
-            placeholder="예: 맥켈란 12년 셰리 오크"
+            placeholder={t("nameKrPlaceholder")}
             placeholderTextColor="#525252" style={styles.input}
           />
           {!dupeDismissed && dupes.length > 0 && (
@@ -274,13 +277,13 @@ export default function NewBottling() {
               <View style={styles.dupeHead}>
                 <View style={styles.dupeHeadLeft}>
                   <Ionicons name="warning-outline" size={14} color="#fbbf24" />
-                  <Text style={styles.dupeTitle}>이미 등록된 위스키가 있어요</Text>
+                  <Text style={styles.dupeTitle}>{t("dupTitle")}</Text>
                 </View>
                 <Pressable onPress={() => setDupeDismissed(true)} hitSlop={8}>
-                  <Text style={styles.dupeDismiss}>무시</Text>
+                  <Text style={styles.dupeDismiss}>{t("dupDismiss")}</Text>
                 </Pressable>
               </View>
-              <Text style={styles.dupeHint}>중복 등록을 피해주세요. 탭하면 상세로 이동해요.</Text>
+              <Text style={styles.dupeHint}>{t("dupHint")}</Text>
               <View style={{ gap: 6 }}>
                 {dupes.map((d) => (
                   <Pressable
@@ -295,11 +298,11 @@ export default function NewBottling() {
                       </Text>
                       <Text style={styles.dupeName} numberOfLines={2}>
                         {d.name_kr ?? d.name}
-                        {d.age_years !== null ? ` · ${d.age_years}년` : ""}
+                        {d.age_years !== null ? ` · ${t("ageSuffix", { n: d.age_years })}` : ""}
                       </Text>
                     </View>
                     <View style={styles.dupeMetaCol}>
-                      <Text style={styles.dupeCount}>노트 {d.tasting_count}</Text>
+                      <Text style={styles.dupeCount}>{t("dupNoteCount", { count: d.tasting_count })}</Text>
                       <Ionicons name="chevron-forward" size={14} color="#525252" />
                     </View>
                   </Pressable>
@@ -310,27 +313,27 @@ export default function NewBottling() {
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>영문 이름</Text>
+          <Text style={styles.label}>{t("nameLabel")}</Text>
           <TextInput
             value={name} onChangeText={setName} maxLength={200}
-            placeholder="예: Macallan 12yo Sherry Oak"
+            placeholder={t("namePlaceholder")}
             placeholderTextColor="#525252" style={styles.input}
           />
         </View>
 
         <View style={styles.row}>
           <View style={{ flex: 1, gap: 6 }}>
-            <Text style={styles.label}>숙성 (년)</Text>
-            <TextInput value={ageYears} onChangeText={setAgeYears} keyboardType="number-pad" maxLength={3} placeholder="12" placeholderTextColor="#525252" style={styles.input} />
+            <Text style={styles.label}>{t("ageLabel")}</Text>
+            <TextInput value={ageYears} onChangeText={setAgeYears} keyboardType="number-pad" maxLength={3} placeholder={t("agePlaceholder")} placeholderTextColor="#525252" style={styles.input} />
           </View>
           <View style={{ flex: 1, gap: 6 }}>
-            <Text style={styles.label}>ABV (%)</Text>
-            <TextInput value={abv} onChangeText={setAbv} keyboardType="decimal-pad" maxLength={5} placeholder="40" placeholderTextColor="#525252" style={styles.input} />
+            <Text style={styles.label}>{t("abvLabel")}</Text>
+            <TextInput value={abv} onChangeText={setAbv} keyboardType="decimal-pad" maxLength={5} placeholder={t("abvPlaceholder")} placeholderTextColor="#525252" style={styles.input} />
           </View>
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>캐스크</Text>
+          <Text style={styles.label}>{t("caskLabel")}</Text>
           <View style={styles.pillWrap}>
             {CASKS.map((c) => (
               <Pressable key={c} onPress={() => setCaskType(c)} style={({ pressed }) => [styles.pill, caskType === c && styles.pillActive, pressed && { opacity: 0.7 }]}>
@@ -341,7 +344,7 @@ export default function NewBottling() {
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>병입</Text>
+          <Text style={styles.label}>{t("bottlerLabel")}</Text>
           <View style={styles.pillWrap}>
             {BOTTLERS.map((b) => (
               <Pressable key={b} onPress={() => setBottler(b)} style={({ pressed }) => [styles.pill, bottler === b && styles.pillActive, pressed && { opacity: 0.7 }]}>
@@ -352,13 +355,13 @@ export default function NewBottling() {
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>구매처 (선택)</Text>
+          <Text style={styles.label}>{t("placeLabel")}</Text>
           <TextInput
             value={place}
             onChangeText={(v) => { setPlace(v); setShowPlaceSuggestions(true); }}
             onFocus={() => setShowPlaceSuggestions(true)}
             maxLength={100}
-            placeholder="예: 봉주르 와인, 데일리샷, 신세계 L7"
+            placeholder={t("placePlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
             autoCapitalize="none"
@@ -366,7 +369,7 @@ export default function NewBottling() {
           />
           {showPlaceSuggestions && placeSuggestions.filter((s) => s !== place.trim()).length > 0 && (
             <View style={styles.suggestCard}>
-              <Text style={styles.suggestHint}>최근 다른 사용자가 등록한 곳 — 탭하면 입력</Text>
+              <Text style={styles.suggestHint}>{t("placeSuggestHint")}</Text>
               <View style={{ gap: 4 }}>
                 {placeSuggestions
                   .filter((s) => s !== place.trim())
@@ -387,13 +390,13 @@ export default function NewBottling() {
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>가격 (선택, KRW)</Text>
+          <Text style={styles.label}>{t("priceLabel")}</Text>
           <TextInput
             value={price}
             onChangeText={setPrice}
             keyboardType="number-pad"
             maxLength={10}
-            placeholder="예: 95000"
+            placeholder={t("pricePlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
           />
@@ -403,9 +406,9 @@ export default function NewBottling() {
 
         <Pressable onPress={submit} disabled={saving || !nameKr.trim()}
           style={({ pressed }) => [styles.submit, (saving || !nameKr.trim()) && { opacity: 0.5 }, pressed && { opacity: 0.85 }]}>
-          <Text style={styles.submitText}>{saving ? "등록 중…" : "등록"}</Text>
+          <Text style={styles.submitText}>{saving ? t("submitBusy") : t("submit")}</Text>
         </Pressable>
-        <Pressable onPress={() => router.back()}><Text style={styles.cancel}>취소</Text></Pressable>
+        <Pressable onPress={() => router.back()}><Text style={styles.cancel}>{t("cancel")}</Text></Pressable>
       </KeyboardAwareScrollView>
     </KeyboardAvoidingView>
   );

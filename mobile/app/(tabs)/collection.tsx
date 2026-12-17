@@ -11,6 +11,7 @@ import {
   COLLECTION_LABEL, COUNTRY_FLAG, formatAge, formatAbv,
 } from "@/lib/format";
 import { BottlingSearchPicker, type PickedBottling } from "@/components/whisky/bottling-search-picker";
+import { useTranslation } from "@/lib/i18n-context";
 import type { CollectionStatus, WhiskyCountry } from "@/types/database";
 
 type Item = {
@@ -28,16 +29,17 @@ type Item = {
 
 const TABS: (CollectionStatus | "all")[] = ["all", "owned", "opened", "finished", "wishlist"];
 
-const STATUS_OPTIONS: { v: CollectionStatus; label: string; icon: React.ComponentProps<typeof Ionicons>["name"] }[] = [
-  { v: "wishlist", label: "위시리스트", icon: "bookmark-outline" },
-  { v: "owned",    label: "소장",       icon: "cube-outline" },
-  { v: "opened",   label: "오픈됨",     icon: "wine-outline" },
-  { v: "finished", label: "비움",       icon: "checkmark-done-outline" },
-];
-
 export default function CollectionScreen() {
   const router = useRouter();
   const { session, loading: sessionLoading } = useSession();
+  const { t } = useTranslation("mobileCollection.list");
+  const { t: tLabels } = useTranslation("labels.collection");
+  const STATUS_OPTIONS: { v: CollectionStatus; label: string; icon: React.ComponentProps<typeof Ionicons>["name"] }[] = [
+    { v: "wishlist", label: tLabels("wishlist"), icon: "bookmark-outline" },
+    { v: "owned",    label: tLabels("owned"),    icon: "cube-outline" },
+    { v: "opened",   label: tLabels("opened"),   icon: "wine-outline" },
+    { v: "finished", label: tLabels("finished"), icon: "checkmark-done-outline" },
+  ];
   const [items, setItems] = useState<Item[]>([]);
   const [status, setStatus] = useState<CollectionStatus | "all">("all");
   const [loading, setLoading] = useState(true);
@@ -108,7 +110,7 @@ export default function CollectionScreen() {
         { onConflict: "user_id,bottling_id" },
       );
     setSaving(null);
-    if (error) return Alert.alert("저장 실패", error.message);
+    if (error) return Alert.alert(t("saveFail"), error.message);
     setPendingBottling(null);
     await load();
   }
@@ -119,7 +121,7 @@ export default function CollectionScreen() {
   if (!session) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>로그인 후 이용 가능합니다.</Text>
+        <Text style={styles.muted}>{t("loginRequired")}</Text>
       </View>
     );
   }
@@ -138,14 +140,14 @@ export default function CollectionScreen() {
   if (pendingBottling) {
     return (
       <View style={styles.stateContainer}>
-        <Text style={styles.stateLead}>어떤 상태로 등록할까요?</Text>
+        <Text style={styles.stateLead}>{t("stateLead")}</Text>
         <View style={styles.stateBottlingCard}>
           <Text style={styles.stateBottlingName} numberOfLines={2}>
             {pendingBottling.name_kr ?? pendingBottling.name}
           </Text>
           <Text style={styles.stateBottlingSub} numberOfLines={1}>
             {COUNTRY_FLAG[pendingBottling.country]}{" "}
-            {(pendingBottling.distillery_name_kr ?? pendingBottling.distillery_name) || "—"}
+            {(pendingBottling.distillery_name_kr ?? pendingBottling.distillery_name) || t("stateUnknown")}
           </Text>
         </View>
         <View style={styles.stateGrid}>
@@ -162,13 +164,13 @@ export default function CollectionScreen() {
             >
               <Ionicons name={s.icon} size={22} color="#fbbf24" />
               <Text style={styles.stateBtnText}>
-                {saving === s.v ? "저장 중…" : s.label}
+                {saving === s.v ? t("saving") : s.label}
               </Text>
             </Pressable>
           ))}
         </View>
         <Pressable onPress={() => setPendingBottling(null)} style={styles.stateCancel}>
-          <Text style={styles.stateCancelText}>취소</Text>
+          <Text style={styles.stateCancelText}>{t("cancel")}</Text>
         </Pressable>
       </View>
     );
@@ -189,7 +191,7 @@ export default function CollectionScreen() {
               ]}
             >
               <Text style={[styles.tabText, status === s && styles.tabTextActive]}>
-                {s === "all" ? "전체" : COLLECTION_LABEL[s]}
+                {s === "all" ? t("tabAll") : COLLECTION_LABEL[s]}
               </Text>
             </Pressable>
           ))}
@@ -199,7 +201,7 @@ export default function CollectionScreen() {
           style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.85 }]}
         >
           <Ionicons name="add" size={18} color="#0a0a0a" />
-          <Text style={styles.addBtnText}>추가</Text>
+          <Text style={styles.addBtnText}>{t("add")}</Text>
         </Pressable>
       </View>
 
@@ -209,10 +211,10 @@ export default function CollectionScreen() {
         <View style={styles.center}>
           <Ionicons name="bookmark-outline" size={40} color="#525252" />
           <Text style={styles.muted}>
-            {status === "all" ? "컬렉션이 비어있어요." : "이 상태의 항목이 없어요."}
+            {status === "all" ? t("emptyAll") : t("emptyFiltered")}
           </Text>
           <Pressable onPress={() => setPickerOpen(true)}>
-            <Text style={styles.link}>+ 위스키 추가하기</Text>
+            <Text style={styles.link}>{t("addLink")}</Text>
           </Pressable>
         </View>
       ) : (
@@ -240,7 +242,7 @@ export default function CollectionScreen() {
                 <Text style={styles.statusBadge}>{COLLECTION_LABEL[item.status]}</Text>
                 {item.purchase_price != null && (
                   <Text style={styles.price}>
-                    {Math.round(Number(item.purchase_price)).toLocaleString()}원
+                    {t("pricePostfix", { amount: Math.round(Number(item.purchase_price)).toLocaleString() })}
                   </Text>
                 )}
               </View>

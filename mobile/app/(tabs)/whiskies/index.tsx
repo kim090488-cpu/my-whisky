@@ -7,6 +7,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { COUNTRY_FLAG, formatAge, formatAbv } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n-context";
 import type { WhiskyCountry } from "@/types/database";
 
 type Bottling = {
@@ -30,6 +31,7 @@ const SELECT =
 export default function WhiskiesIndex() {
   const router = useRouter();
   const params = useLocalSearchParams<{ q?: string }>();
+  const { t } = useTranslation("mobileWhisky.list");
   const [items, setItems] = useState<Bottling[]>([]);
   const [q, setQ] = useState(params.q ?? "");
   const [loading, setLoading] = useState(true);
@@ -125,7 +127,7 @@ export default function WhiskiesIndex() {
           value={q}
           onChangeText={setQ}
           onSubmitEditing={() => reset(q)}
-          placeholder="이름으로 검색"
+          placeholder={t("searchPlaceholder")}
           placeholderTextColor="#525252"
           returnKeyType="search"
           autoCorrect={false}
@@ -138,21 +140,21 @@ export default function WhiskiesIndex() {
           style={({ pressed }) => [styles.actionBtn, styles.actionBtnPrimary, pressed && { opacity: 0.7 }]}
         >
           <Ionicons name="barcode-outline" size={18} color="#0a0a0a" />
-          <Text style={styles.actionBtnPrimaryText}>바코드 인식</Text>
+          <Text style={styles.actionBtnPrimaryText}>{t("scan")}</Text>
         </Pressable>
         <Pressable
           onPress={() => router.push("/(tabs)/whiskies/new" as never)}
           style={({ pressed }) => [styles.actionBtn, pressed && { opacity: 0.7 }]}
         >
           <Ionicons name="add" size={18} color="#fafafa" />
-          <Text style={styles.actionBtnText}>추가</Text>
+          <Text style={styles.actionBtnText}>{t("add")}</Text>
         </Pressable>
         <Pressable
           onPress={() => router.push("/whiskies/compare" as never)}
           style={({ pressed }) => [styles.actionBtn, pressed && { opacity: 0.7 }]}
         >
           <Ionicons name="git-compare-outline" size={16} color="#fafafa" />
-          <Text style={styles.actionBtnText}>비교</Text>
+          <Text style={styles.actionBtnText}>{t("compare")}</Text>
         </Pressable>
       </View>
 
@@ -175,7 +177,7 @@ export default function WhiskiesIndex() {
                   <Text style={styles.scoreCount}>({item.tasting_count})</Text>
                 </View>
               ) : (
-                <Text style={styles.noNote}>노트 없음</Text>
+                <Text style={styles.noNote}>{t("noNote")}</Text>
               )}
             </View>
             <Text style={styles.cardName} numberOfLines={2}>{item.name_kr ?? item.name}</Text>
@@ -200,10 +202,10 @@ export default function WhiskiesIndex() {
           ) : q ? (
             <View style={styles.emptyBlock}>
               <Text style={styles.empty}>
-                &quot;{q}&quot;에 대한 결과가 없어요.
+                {t("emptyQuery", { q })}
               </Text>
               <Text style={styles.emptyHint}>
-                카탈로그에 없는 위스키라면 직접 등록해보세요.
+                {t("emptyHint")}
               </Text>
               <Pressable
                 onPress={() =>
@@ -216,12 +218,12 @@ export default function WhiskiesIndex() {
               >
                 <Ionicons name="add" size={16} color="#0a0a0a" />
                 <Text style={styles.emptyCtaText}>
-                  &quot;{q.trim()}&quot; 새 위스키로 등록
+                  {t("registerAsNew", { q: q.trim() })}
                 </Text>
               </Pressable>
             </View>
           ) : (
-            <Text style={styles.empty}>보틀링이 없습니다.</Text>
+            <Text style={styles.empty}>{t("emptyNoFilter")}</Text>
           )
         }
         contentContainerStyle={{ padding: 12, gap: 8, paddingBottom: 24 }}

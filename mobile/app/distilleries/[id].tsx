@@ -10,6 +10,7 @@ import {
   COUNTRY_FLAG, COUNTRY_LABEL, CASK_LABEL, formatAge, formatAbv, formatPrice,
 } from "@/lib/format";
 import { isValidUuid } from "@/lib/params";
+import { useTranslation } from "@/lib/i18n-context";
 import type { WhiskyCountry, DistilleryStatus, CaskType } from "@/types/database";
 
 type Distillery = {
@@ -47,6 +48,7 @@ export default function DistilleryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileDistillery.detail");
   const [d, setD] = useState<Distillery | null>(null);
   const [bottlings, setBottlings] = useState<Bottling[]>([]);
   const [auction, setAuction] = useState<AuctionStat[]>([]);
@@ -100,7 +102,7 @@ export default function DistilleryDetailScreen() {
       <>
         <Stack.Screen options={{ title: "" }} />
         <View style={styles.center}>
-          <Text style={styles.muted}>증류소를 찾을 수 없어요.</Text>
+          <Text style={styles.muted}>{t("notFound")}</Text>
         </View>
       </>
     );
@@ -132,21 +134,21 @@ export default function DistilleryDetailScreen() {
           {d.name_kr && <Text style={styles.subtitle}>{d.name}</Text>}
 
           <View style={styles.metaRow}>
-            <Meta label="설립" value={d.founded_year?.toString() ?? "—"} />
+            <Meta label={t("metaFounded")} value={d.founded_year?.toString() ?? "—"} />
             <Meta
-              label="상태"
+              label={t("metaStatus")}
               value={
-                d.status === "active" ? "가동 중" :
-                d.status === "silent" ? "침묵" :
-                d.status === "closed" ? `폐쇄${d.closed_year ? ` (${d.closed_year})` : ""}` :
-                d.status === "demolished" ? "철거" :
-                d.status === "planned" ? "예정" : d.status
+                d.status === "active" ? t("statusActive") :
+                d.status === "silent" ? t("statusSilent") :
+                d.status === "closed" ? (d.closed_year ? t("statusClosedWithYear", { year: d.closed_year }) : t("statusClosed")) :
+                d.status === "demolished" ? t("statusDemolished") :
+                d.status === "planned" ? t("statusPlanned") : d.status
               }
             />
             {d.website && /^https?:\/\//i.test(d.website) && (
               <Pressable onPress={() => Linking.openURL(d.website!)} style={styles.metaBox}>
-                <Text style={styles.metaLabel}>웹사이트</Text>
-                <Text style={styles.metaLink}>↗ 열기</Text>
+                <Text style={styles.metaLabel}>{t("website")}</Text>
+                <Text style={styles.metaLink}>{t("websiteOpen")}</Text>
               </Pressable>
             )}
           </View>
@@ -159,25 +161,25 @@ export default function DistilleryDetailScreen() {
         {/* 옥션 시세 */}
         {auction.length > 0 && latest && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>옥션 시세 <Text style={styles.sectionHint}>· whiskyhunter</Text></Text>
+            <Text style={styles.sectionTitle}>{t("auctionTitle")} <Text style={styles.sectionHint}>{t("auctionSource")}</Text></Text>
             <View style={styles.auctionCard}>
               <Text style={styles.auctionDate}>{latest.dt}</Text>
               {latest.winning_bid_mean !== null && (
-                <Text style={styles.auctionMain}>평균 {formatPrice(latest.winning_bid_mean)}</Text>
+                <Text style={styles.auctionMain}>{t("auctionMean", { price: formatPrice(latest.winning_bid_mean) })}</Text>
               )}
               <View style={styles.auctionRow}>
                 {latest.winning_bid_min !== null && (
-                  <Text style={styles.auctionMeta}>최저 {formatPrice(latest.winning_bid_min)}</Text>
+                  <Text style={styles.auctionMeta}>{t("auctionMin", { price: formatPrice(latest.winning_bid_min) })}</Text>
                 )}
                 {latest.winning_bid_max !== null && (
-                  <Text style={styles.auctionMeta}>최고 {formatPrice(latest.winning_bid_max)}</Text>
+                  <Text style={styles.auctionMeta}>{t("auctionMax", { price: formatPrice(latest.winning_bid_max) })}</Text>
                 )}
                 {latest.lots_count !== null && (
-                  <Text style={styles.auctionMeta}>{latest.lots_count}건</Text>
+                  <Text style={styles.auctionMeta}>{t("auctionLots", { count: latest.lots_count })}</Text>
                 )}
               </View>
               {auction.length > 1 && (
-                <Text style={styles.auctionHistory}>최근 {auction.length}개월 데이터</Text>
+                <Text style={styles.auctionHistory}>{t("auctionHistory", { months: auction.length })}</Text>
               )}
             </View>
           </View>
@@ -186,10 +188,10 @@ export default function DistilleryDetailScreen() {
         {/* 보틀링 목록 */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>
-            보틀링 <Text style={styles.sectionHint}>({bottlings.length})</Text>
+            {t("bottlings")} <Text style={styles.sectionHint}>{t("bottlingsCount", { count: bottlings.length })}</Text>
           </Text>
           {bottlings.length === 0 ? (
-            <Text style={styles.empty}>등록된 보틀링이 없습니다.</Text>
+            <Text style={styles.empty}>{t("noBottlings")}</Text>
           ) : (
             <View style={{ marginTop: 10, gap: 6 }}>
               {bottlings.map((b) => (

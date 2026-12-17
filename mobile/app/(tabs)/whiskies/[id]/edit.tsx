@@ -8,6 +8,7 @@ import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/auth-context";
 import { CASK_LABEL, BOTTLER_LABEL } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n-context";
 import type { CaskType, BottlerKind } from "@/types/database";
 
 const CASKS: CaskType[] = ["bourbon", "sherry", "port", "wine", "rum", "virgin_oak", "refill", "mixed", "other", "unknown"];
@@ -15,18 +16,6 @@ const BOTTLERS: BottlerKind[] = ["official", "independent", "private"];
 const THIS_YEAR = new Date().getFullYear();
 
 type BarcodeSource = "manufacturer" | "importer" | "retailer" | "unknown";
-const SOURCE_OPTIONS: { key: BarcodeSource; label: string }[] = [
-  { key: "manufacturer", label: "제조사 원본" },
-  { key: "importer", label: "한글 수입 스티커" },
-  { key: "retailer", label: "유통사 부착" },
-  { key: "unknown", label: "모름" },
-];
-const SOURCE_SHORT: Record<BarcodeSource, string> = {
-  manufacturer: "제조사",
-  importer: "수입 스티커",
-  retailer: "유통사",
-  unknown: "종류 미지정",
-};
 
 type Barcode = { id: string; barcode: string; source: BarcodeSource };
 
@@ -51,6 +40,21 @@ export default function EditBottling() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileWhisky.edit");
+  const { t: tBarcode } = useTranslation("mobileWhisky.barcodeSource");
+  const { t: tBarcodeLong } = useTranslation("mobileWhisky.barcodeSourceLong");
+  const SOURCE_OPTIONS: { key: BarcodeSource; label: string }[] = [
+    { key: "manufacturer", label: tBarcodeLong("manufacturer") },
+    { key: "importer", label: tBarcodeLong("importer") },
+    { key: "retailer", label: tBarcodeLong("retailer") },
+    { key: "unknown", label: tBarcodeLong("unknown") },
+  ];
+  const SOURCE_SHORT: Record<BarcodeSource, string> = {
+    manufacturer: tBarcode("manufacturer"),
+    importer: tBarcode("importer"),
+    retailer: tBarcode("retailer"),
+    unknown: tBarcode("unknown"),
+  };
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -91,7 +95,7 @@ export default function EditBottling() {
       ]);
       const b = data as unknown as Bottling | null;
       if (!b) {
-        Alert.alert("찾을 수 없어요", "위스키 정보를 불러오지 못했어요.");
+        Alert.alert(t("alertNotFoundTitle"), t("alertNotFoundMsg"));
         router.back();
         return;
       }
@@ -116,9 +120,9 @@ export default function EditBottling() {
   async function addBarcode() {
     const value = newBarcode.trim();
     if (!value || !current || !session || barcodeBusy) return;
-    if (value.length > 64) { Alert.alert("바코드 길이", "바코드는 64자 이내로 입력해주세요."); return; }
+    if (value.length > 64) { Alert.alert(t("alertBarcodeLenTitle"), t("alertBarcodeLenMsg")); return; }
     if (barcodes.some((b) => b.barcode === value)) {
-      Alert.alert("이미 등록됨", "이 바코드는 이미 등록돼 있어요.");
+      Alert.alert(t("alertBarcodeDupTitle"), t("alertBarcodeDupMsg"));
       return;
     }
     setBarcodeBusy(true);
@@ -135,9 +139,9 @@ export default function EditBottling() {
     setBarcodeBusy(false);
     if (insertError) {
       const msg = /duplicate|unique/i.test(insertError.message)
-        ? "이 바코드는 이미 다른 위스키에 등록되어 있어요."
+        ? t("alertBarcodeDupCrossMsg")
         : insertError.message;
-      Alert.alert("바코드 추가 실패", msg);
+      Alert.alert(t("alertBarcodeAddFail"), msg);
       return;
     }
     const inserted = data as unknown as Barcode;
@@ -150,11 +154,11 @@ export default function EditBottling() {
     if (barcodeBusy) return;
     const confirmed = await new Promise<boolean>((resolve) => {
       Alert.alert(
-        "바코드 삭제",
-        "이 바코드를 삭제할까요? 다시 스캔해도 이 위스키와 연결되지 않아요.",
+        t("alertBarcodeDeleteTitle"),
+        t("alertBarcodeDeleteMsg"),
         [
-          { text: "취소", style: "cancel", onPress: () => resolve(false) },
-          { text: "삭제", style: "destructive", onPress: () => resolve(true) },
+          { text: t("cancel"), style: "cancel", onPress: () => resolve(false) },
+          { text: t("barcodeRemove"), style: "destructive", onPress: () => resolve(true) },
         ],
         { onDismiss: () => resolve(false) },
       );
@@ -167,7 +171,7 @@ export default function EditBottling() {
       .eq("id", barcodeId);
     setBarcodeBusy(false);
     if (deleteError) {
-      Alert.alert("삭제 실패", deleteError.message);
+      Alert.alert(t("alertDeleteFail"), deleteError.message);
       return;
     }
     setBarcodes((prev) => prev.filter((b) => b.id !== barcodeId));
@@ -192,30 +196,30 @@ export default function EditBottling() {
 
     const nameKrTrim = nameKr.trim();
     const nameTrim = name.trim();
-    if (!nameKrTrim) { setError("한글 이름을 입력해주세요."); return; }
-    if (nameKrTrim.length > 200) { setError("한글 이름은 200자 이내."); return; }
-    if (nameTrim.length > 200) { setError("영문 이름은 200자 이내."); return; }
+    if (!nameKrTrim) { setError(t("errNameKrRequired")); return; }
+    if (nameKrTrim.length > 200) { setError(t("errNameKrLen")); return; }
+    if (nameTrim.length > 200) { setError(t("errNameLen")); return; }
     const finalName = nameTrim.length > 0 ? nameTrim : nameKrTrim;
 
     const age = intOrNull(ageYears);
-    if (age !== null && (age < 0 || age > 100)) { setError("숙성 연수는 0~100."); return; }
+    if (age !== null && (age < 0 || age > 100)) { setError(t("errAgeRange")); return; }
 
     const abvN = numOrNull(abv);
-    if (abvN !== null && (abvN < 20 || abvN > 80)) { setError("ABV는 20~80%."); return; }
+    if (abvN !== null && (abvN < 20 || abvN > 80)) { setError(t("errAbvRange")); return; }
 
     const vintage = intOrNull(vintageYear);
-    if (vintage !== null && (vintage < 1900 || vintage > THIS_YEAR)) { setError(`빈티지 연도는 1900~${THIS_YEAR}.`); return; }
+    if (vintage !== null && (vintage < 1900 || vintage > THIS_YEAR)) { setError(t("errVintageRange", { max: THIS_YEAR })); return; }
 
     const bottlingY = intOrNull(bottlingYear);
-    if (bottlingY !== null && (bottlingY < 1900 || bottlingY > THIS_YEAR + 1)) { setError(`병입 연도는 1900~${THIS_YEAR + 1}.`); return; }
+    if (bottlingY !== null && (bottlingY < 1900 || bottlingY > THIS_YEAR + 1)) { setError(t("errBottlingYearRange", { max: THIS_YEAR + 1 })); return; }
 
     const size = intOrNull(bottleSizeMl);
-    if (size !== null && (size < 50 || size > 10000)) { setError("병 용량은 50~10000ml."); return; }
+    if (size !== null && (size < 50 || size > 10000)) { setError(t("errSizeRange")); return; }
 
     const total = intOrNull(totalBottles);
-    if (total !== null && total < 1) { setError("총 병수는 1 이상."); return; }
+    if (total !== null && total < 1) { setError(t("errTotalBottlesMin")); return; }
 
-    if (notes.trim().length > 2000) { setError("노트는 2000자 이내."); return; }
+    if (notes.trim().length > 2000) { setError(t("errNotesLen")); return; }
 
     setSaving(true);
     const { error: updateError } = await supabase
@@ -243,7 +247,7 @@ export default function EditBottling() {
   if (!session) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>로그인 후 수정할 수 있어요.</Text>
+        <Text style={styles.muted}>{t("loginRequired")}</Text>
       </View>
     );
   }
@@ -261,7 +265,7 @@ export default function EditBottling() {
       style={{ flex: 1, backgroundColor: "#0a0a0a" }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Stack.Screen options={{ title: "위스키 정보 수정" }} />
+      <Stack.Screen options={{ title: t("title") }} />
       <KeyboardAwareScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
@@ -269,26 +273,26 @@ export default function EditBottling() {
         extraScrollHeight={80}
       >
         <Text style={styles.lead}>
-          잘못된 정보를 발견하면 누구나 고칠 수 있어요. 신중히 작성해주세요.
+          {t("lead")}
         </Text>
 
-        <Field label="한글 이름 *">
+        <Field label={t("nameKrLabel")}>
           <TextInput
             value={nameKr}
             onChangeText={setNameKr}
             maxLength={200}
-            placeholder="예: 맥켈란 12년 셰리 오크"
+            placeholder={t("nameKrPlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
           />
         </Field>
 
-        <Field label="영문 이름">
+        <Field label={t("nameLabel")}>
           <TextInput
             value={name}
             onChangeText={setName}
             maxLength={200}
-            placeholder="예: Macallan 12yo Sherry Oak"
+            placeholder={t("namePlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
           />
@@ -296,26 +300,26 @@ export default function EditBottling() {
 
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
-            <Field label="숙성 (년)">
+            <Field label={t("ageLabel")}>
               <TextInput
                 value={ageYears}
                 onChangeText={setAgeYears}
                 keyboardType="number-pad"
                 maxLength={3}
-                placeholder="12"
+                placeholder={t("agePlaceholder")}
                 placeholderTextColor="#525252"
                 style={styles.input}
               />
             </Field>
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="ABV (%)">
+            <Field label={t("abvLabel")}>
               <TextInput
                 value={abv}
                 onChangeText={setAbv}
                 keyboardType="decimal-pad"
                 maxLength={5}
-                placeholder="40"
+                placeholder={t("abvPlaceholder")}
                 placeholderTextColor="#525252"
                 style={styles.input}
               />
@@ -325,26 +329,26 @@ export default function EditBottling() {
 
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
-            <Field label="빈티지 연도">
+            <Field label={t("vintageLabel")}>
               <TextInput
                 value={vintageYear}
                 onChangeText={setVintageYear}
                 keyboardType="number-pad"
                 maxLength={4}
-                placeholder="2010"
+                placeholder={t("vintagePlaceholder")}
                 placeholderTextColor="#525252"
                 style={styles.input}
               />
             </Field>
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="병입 연도">
+            <Field label={t("bottlingYearLabel")}>
               <TextInput
                 value={bottlingYear}
                 onChangeText={setBottlingYear}
                 keyboardType="number-pad"
                 maxLength={4}
-                placeholder="2024"
+                placeholder={t("bottlingYearPlaceholder")}
                 placeholderTextColor="#525252"
                 style={styles.input}
               />
@@ -352,7 +356,7 @@ export default function EditBottling() {
           </View>
         </View>
 
-        <Field label="캐스크 타입">
+        <Field label={t("caskLabel")}>
           <View style={styles.pillWrap}>
             {CASKS.map((c) => (
               <Pressable
@@ -372,7 +376,7 @@ export default function EditBottling() {
           </View>
         </Field>
 
-        <Field label="병입 종류">
+        <Field label={t("bottlerLabel")}>
           <View style={styles.pillWrap}>
             {BOTTLERS.map((b) => (
               <Pressable
@@ -392,12 +396,12 @@ export default function EditBottling() {
           </View>
         </Field>
 
-        <Field label="병입사 이름">
+        <Field label={t("bottlerNameLabel")}>
           <TextInput
             value={bottlerName}
             onChangeText={setBottlerName}
             maxLength={100}
-            placeholder="예: Signatory"
+            placeholder={t("bottlerNamePlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
           />
@@ -405,26 +409,26 @@ export default function EditBottling() {
 
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
-            <Field label="병 용량 (ml)">
+            <Field label={t("sizeLabel")}>
               <TextInput
                 value={bottleSizeMl}
                 onChangeText={setBottleSizeMl}
                 keyboardType="number-pad"
                 maxLength={5}
-                placeholder="700"
+                placeholder={t("sizePlaceholder")}
                 placeholderTextColor="#525252"
                 style={styles.input}
               />
             </Field>
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="총 병수">
+            <Field label={t("totalBottlesLabel")}>
               <TextInput
                 value={totalBottles}
                 onChangeText={setTotalBottles}
                 keyboardType="number-pad"
                 maxLength={7}
-                placeholder="12000"
+                placeholder={t("totalBottlesPlaceholder")}
                 placeholderTextColor="#525252"
                 style={styles.input}
               />
@@ -432,8 +436,8 @@ export default function EditBottling() {
           </View>
         </View>
 
-        <Field label="바코드">
-          <Text style={styles.hint}>한 위스키에 여러 바코드(제조사·수입 스티커·유통사) 등록 가능</Text>
+        <Field label={t("barcodeLabel")}>
+          <Text style={styles.hint}>{t("barcodeHint")}</Text>
 
           {barcodes.length > 0 && (
             <View style={{ gap: 6 }}>
@@ -448,7 +452,7 @@ export default function EditBottling() {
                     disabled={barcodeBusy}
                     style={({ pressed }) => [styles.removeBtn, pressed && { opacity: 0.7 }, barcodeBusy && { opacity: 0.5 }]}
                   >
-                    <Text style={styles.removeBtnText}>삭제</Text>
+                    <Text style={styles.removeBtnText}>{t("barcodeRemove")}</Text>
                   </Pressable>
                 </View>
               ))}
@@ -472,7 +476,7 @@ export default function EditBottling() {
                 value={newBarcode}
                 onChangeText={setNewBarcode}
                 maxLength={64}
-                placeholder="바코드 직접 입력 (스캔은 위스키 목록 화면에서)"
+                placeholder={t("barcodePlaceholder")}
                 placeholderTextColor="#525252"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -487,19 +491,19 @@ export default function EditBottling() {
                   pressed && { opacity: 0.85 },
                 ]}
               >
-                <Text style={styles.addBtnText}>추가</Text>
+                <Text style={styles.addBtnText}>{t("barcodeAdd")}</Text>
               </Pressable>
             </View>
           </View>
         </Field>
 
-        <Field label={`노트 (${notes.length}/2000)`}>
+        <Field label={t("notesLabel", { len: notes.length })}>
           <TextInput
             value={notes}
             onChangeText={setNotes}
             multiline
             maxLength={2000}
-            placeholder="이 위스키에 대한 공식/일반 노트"
+            placeholder={t("notesPlaceholder")}
             placeholderTextColor="#525252"
             style={[styles.input, styles.textareaTall]}
           />
@@ -516,11 +520,11 @@ export default function EditBottling() {
             pressed && { opacity: 0.85 },
           ]}
         >
-          <Text style={styles.submitText}>{saving ? "저장 중…" : "수정 저장"}</Text>
+          <Text style={styles.submitText}>{saving ? t("saving") : t("submit")}</Text>
         </Pressable>
 
         <Pressable onPress={() => router.back()}>
-          <Text style={styles.cancelText}>취소</Text>
+          <Text style={styles.cancelText}>{t("cancel")}</Text>
         </Pressable>
       </KeyboardAwareScrollView>
     </KeyboardAvoidingView>

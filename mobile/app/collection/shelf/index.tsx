@@ -10,6 +10,7 @@ import { useSession } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { bottlingImageUrl, collectionCutoutUrl } from "@/lib/uploads";
 import { SHELF_THEMES } from "@/lib/shelves/theme";
+import { useTranslation } from "@/lib/i18n-context";
 import type { CollectionStatus, ShelfTheme, WhiskyCountry } from "@/types/database";
 
 const BASE_SHELF_ID = "base";
@@ -39,6 +40,7 @@ type ShelfRow = {
 export default function ShelfListScreen() {
   const router = useRouter();
   const { session, loading: sessionLoading } = useSession();
+  const { t } = useTranslation("mobileCollection.shelfList");
   const [shelves, setShelves] = useState<ShelfRow[]>([]);
   const [totalBottles, setTotalBottles] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -111,7 +113,7 @@ export default function ShelfListScreen() {
     if (baseBottles.length > 0 || userShelves.length === 0) {
       next.push({
         id: BASE_SHELF_ID,
-        name: "기본",
+        name: t("baseName"),
         theme: "wood",
         bottles: baseBottles,
         count: baseBottles.length,
@@ -159,14 +161,14 @@ export default function ShelfListScreen() {
   if (!session) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>로그인 후 이용 가능합니다.</Text>
+        <Text style={styles.muted}>{t("loginRequired")}</Text>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: "내 선반장" }} />
+      <Stack.Screen options={{ title: t("title") }} />
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
@@ -182,9 +184,9 @@ export default function ShelfListScreen() {
         }
       >
         <View style={styles.header}>
-          <Text style={styles.title}>내 선반장</Text>
+          <Text style={styles.title}>{t("title")}</Text>
           <Text style={styles.subtitle}>
-            선반 {shelves.length}개 · 총 {totalBottles}병
+            {t("summary", { shelves: shelves.length, bottles: totalBottles })}
           </Text>
         </View>
 
@@ -203,6 +205,10 @@ export default function ShelfListScreen() {
                 count={s.count}
                 isPublic={s.isPublic}
                 onPress={() => router.push(`/collection/shelf/${s.id}` as never)}
+                badgePublic={t("badgePublic")}
+                badgePrivate={t("badgePrivate")}
+                empty={t("empty")}
+                countSuffix={t("countSuffix", { count: s.count })}
               />
             ))}
             <Pressable
@@ -212,7 +218,7 @@ export default function ShelfListScreen() {
               <View style={styles.newCircle}>
                 <Ionicons name="add" size={22} color="#a3a3a3" />
               </View>
-              <Text style={styles.newLabel}>새 선반 만들기</Text>
+              <Text style={styles.newLabel}>{t("createNew")}</Text>
             </Pressable>
           </View>
         )}
@@ -228,6 +234,10 @@ function ShelfThumbnail({
   count,
   isPublic,
   onPress,
+  badgePublic,
+  badgePrivate,
+  empty,
+  countSuffix,
 }: {
   bottles: ShelfBottle[];
   theme: ShelfTheme;
@@ -235,6 +245,10 @@ function ShelfThumbnail({
   count: number;
   isPublic: boolean | null;
   onPress: () => void;
+  badgePublic: string;
+  badgePrivate: string;
+  empty: string;
+  countSuffix: string;
 }) {
   const spec = SHELF_THEMES[theme];
   const row1 = bottles.slice(0, 4);
@@ -261,7 +275,7 @@ function ShelfThumbnail({
                 : styles.visibilityBadgeTextPrivate,
             ]}
           >
-            {isPublic ? "공개" : "비공개"}
+            {isPublic ? badgePublic : badgePrivate}
           </Text>
         </View>
       )}
@@ -276,7 +290,7 @@ function ShelfThumbnail({
                 <ThumbBottle key={b.itemId} bottle={b} />
               ))}
               {row.length === 0 && i === 0 && (
-                <Text style={styles.thumbEmpty}>비어있음</Text>
+                <Text style={styles.thumbEmpty}>{empty}</Text>
               )}
             </View>
             <LinearGradient colors={spec.plankGradient} style={styles.plank} />
@@ -290,7 +304,7 @@ function ShelfThumbnail({
           </Text>
           <Text style={styles.cardLabel}>{spec.label}</Text>
         </View>
-        <Text style={styles.cardCount}>{count}병</Text>
+        <Text style={styles.cardCount}>{countSuffix}</Text>
       </View>
     </Pressable>
   );

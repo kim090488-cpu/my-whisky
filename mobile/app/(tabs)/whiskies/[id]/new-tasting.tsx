@@ -11,24 +11,12 @@ import {
   pickAndUploadTastingPhoto, deleteTastingPhoto, tastingPhotoUrl,
 } from "@/lib/uploads";
 import { TagInput } from "@/components/tag-input";
+import { useTranslation } from "@/lib/i18n-context";
 import type { TastingVisibility } from "@/types/database";
 
 type RecommendedKind = "beginner" | "intermediate" | "expert" | "gift";
-const RECOMMENDED: readonly { k: RecommendedKind; l: string }[] = [
-  { k: "beginner",     l: "초보자" },
-  { k: "intermediate", l: "중급" },
-  { k: "expert",       l: "전문가" },
-  { k: "gift",         l: "선물용" },
-];
-const VALUE_LABELS = ["가격 아까움", "그저 그럼", "적정", "이 가격에 좋음", "가격 대비 최고"] as const;
 
 const MAX_PHOTOS = 3;
-
-const VISIBILITIES: { v: TastingVisibility; l: string }[] = [
-  { v: "public", l: "공개" },
-  { v: "followers", l: "팔로워만" },
-  { v: "private", l: "비공개" },
-];
 
 function todayLocal() {
   const d = new Date();
@@ -39,6 +27,20 @@ export default function NewTasting() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileTasting.form");
+
+  const RECOMMENDED: readonly { k: RecommendedKind; l: string }[] = [
+    { k: "beginner",     l: t("recommendedBeginner") },
+    { k: "intermediate", l: t("recommendedIntermediate") },
+    { k: "expert",       l: t("recommendedExpert") },
+    { k: "gift",         l: t("recommendedGift") },
+  ];
+  const VALUE_LABELS = [t("valueLabel1"), t("valueLabel2"), t("valueLabel3"), t("valueLabel4"), t("valueLabel5")] as const;
+  const VISIBILITIES: { v: TastingVisibility; l: string }[] = [
+    { v: "public", l: t("visibilityPublic") },
+    { v: "followers", l: t("visibilityFollowers") },
+    { v: "private", l: t("visibilityPrivate") },
+  ];
 
   const [score, setScore] = useState("");
   const [notes, setNotes] = useState("");
@@ -77,7 +79,7 @@ export default function NewTasting() {
       const path = await pickAndUploadTastingPhoto(session!.user.id);
       if (path) setPhotos((prev) => [...prev, path]);
     } catch (e) {
-      Alert.alert("사진 업로드 실패", e instanceof Error ? e.message : String(e));
+      Alert.alert(t("photoUploadFail"), e instanceof Error ? e.message : String(e));
     } finally {
       setPhotoBusy(false);
     }
@@ -92,7 +94,7 @@ export default function NewTasting() {
   if (!session) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>로그인 후 다시 시도해주세요.</Text>
+        <Text style={styles.muted}>{t("loginRequired")}</Text>
       </View>
     );
   }
@@ -102,14 +104,14 @@ export default function NewTasting() {
     if (score) {
       const n = Number(score);
       if (!Number.isFinite(n) || n < 0 || n > 100) {
-        Alert.alert("입력 오류", "점수는 0~100 사이의 숫자여야 해요.");
+        Alert.alert(t("errorTitle"), t("errorScoreRange"));
         return;
       }
     }
 
     const priceNum = purchasePrice.trim() ? Number(purchasePrice) : null;
     if (priceNum !== null && (!Number.isFinite(priceNum) || priceNum < 0)) {
-      Alert.alert("입력 오류", "구매가는 0 이상의 숫자여야 해요.");
+      Alert.alert(t("errorTitle"), t("errorPriceRange"));
       return;
     }
 
@@ -142,7 +144,7 @@ export default function NewTasting() {
     setPending(false);
 
     if (error) {
-      Alert.alert("저장 실패", error.message);
+      Alert.alert(t("saveFail"), error.message);
       return;
     }
     router.back();
@@ -159,23 +161,23 @@ export default function NewTasting() {
         enableOnAndroid
         extraScrollHeight={80}
       >
-        <Field label="점수 (0–100)">
+        <Field label={t("scoreLabel")}>
           <TextInput
             value={score}
             onChangeText={setScore}
             keyboardType="number-pad"
             maxLength={3}
-            placeholder="—"
+            placeholder={t("scorePlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
           />
         </Field>
 
-        <Field label="태그 (선택)">
+        <Field label={t("tagsLabel")}>
           <TagInput value={tags} onChange={setTags} />
         </Field>
 
-        <Field label="공개 범위">
+        <Field label={t("visibilityField")}>
           <View style={styles.pillRow}>
             {VISIBILITIES.map((v) => (
               <Pressable
@@ -195,22 +197,22 @@ export default function NewTasting() {
           </View>
         </Field>
 
-        <Field label="색">
+        <Field label={t("colorLabel")}>
           <TextInput
             value={color}
             onChangeText={setColor}
-            placeholder="예: 진한 호박색"
+            placeholder={t("colorPlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
           />
         </Field>
 
-        <Field label="노트">
+        <Field label={t("notesLabel")}>
           <TextInput
             value={notes}
             onChangeText={setNotes}
             multiline
-            placeholder="향·맛·피니시·총평을 자유롭게…"
+            placeholder={t("notesPlaceholder")}
             placeholderTextColor="#525252"
             style={[styles.input, styles.textareaTall]}
           />
@@ -218,13 +220,13 @@ export default function NewTasting() {
 
         {/* Verdict */}
         <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>총평</Text>
-          <Text style={styles.sectionHint}>선택 사항</Text>
+          <Text style={styles.sectionTitle}>{t("verdictTitle")}</Text>
+          <Text style={styles.sectionHint}>{t("verdictHint")}</Text>
         </View>
 
-        <Field label="다시 사시겠어요?">
+        <Field label={t("buyAgainLabel")}>
           <View style={styles.pillRow}>
-            {([[true, "예"], [false, "아니오"], [null, "미결정"]] as const).map(([v, l]) => (
+            {([[true, t("buyAgainYes")], [false, t("buyAgainNo")], [null, t("buyAgainUndecided")]] as const).map(([v, l]) => (
               <Pressable
                 key={String(v)}
                 onPress={() => setWouldBuyAgain(v)}
@@ -240,7 +242,7 @@ export default function NewTasting() {
           </View>
         </Field>
 
-        <Field label={`가성비 ${valueForMoney ? `(${VALUE_LABELS[valueForMoney - 1]})` : ""}`}>
+        <Field label={valueForMoney ? t("valueFieldLabelWithValue", { valueLabel: VALUE_LABELS[valueForMoney - 1] }) : t("valueFieldLabel")}>
           <View style={styles.valuePillRow}>
             {[1, 2, 3, 4, 5].map((n) => {
               const active = valueForMoney === n;
@@ -261,7 +263,7 @@ export default function NewTasting() {
           </View>
         </Field>
 
-        <Field label="누구에게 추천하시나요">
+        <Field label={t("recommendedLabel")}>
           <View style={styles.chipRow}>
             {RECOMMENDED.map(({ k, l }) => {
               const active = recommendedFor.includes(k);
@@ -288,29 +290,29 @@ export default function NewTasting() {
 
         {/* 향미 프로필 (1-10) */}
         <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>향미 프로필</Text>
-          <Text style={styles.sectionHint}>선택 · 탭해서 기록</Text>
+          <Text style={styles.sectionTitle}>{t("flavorTitle")}</Text>
+          <Text style={styles.sectionHint}>{t("flavorHintNew")}</Text>
         </View>
-        <FlavorAxis label="단맛" value={sweetness} onChange={setSweetness} />
-        <FlavorAxis label="스모키" value={smokiness} onChange={setSmokiness} />
-        <FlavorAxis label="스파이시" value={spiciness} onChange={setSpiciness} />
-        <FlavorAxis label="부드러움" value={smoothness} onChange={setSmoothness} />
-        <FlavorAxis label="복잡도" value={complexity} onChange={setComplexity} />
-        <FlavorAxis label="여운 길이" value={finishLength} onChange={setFinishLength} />
+        <FlavorAxis label={t("flavorSweet")} value={sweetness} onChange={setSweetness} recordText={t("axisRecord")} />
+        <FlavorAxis label={t("flavorSmoky")} value={smokiness} onChange={setSmokiness} recordText={t("axisRecord")} />
+        <FlavorAxis label={t("flavorSpicy")} value={spiciness} onChange={setSpiciness} recordText={t("axisRecord")} />
+        <FlavorAxis label={t("flavorSmooth")} value={smoothness} onChange={setSmoothness} recordText={t("axisRecord")} />
+        <FlavorAxis label={t("flavorComplex")} value={complexity} onChange={setComplexity} recordText={t("axisRecord")} />
+        <FlavorAxis label={t("flavorFinish")} value={finishLength} onChange={setFinishLength} recordText={t("axisRecord")} />
 
         {/* 구매 메타 */}
         <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>구매 정보</Text>
-          <Text style={styles.sectionHint}>선택 사항</Text>
+          <Text style={styles.sectionTitle}>{t("purchaseTitle")}</Text>
+          <Text style={styles.sectionHint}>{t("purchaseHint")}</Text>
         </View>
 
-        <Field label="구매가">
+        <Field label={t("priceLabel")}>
           <View style={styles.priceRow}>
             <TextInput
               value={purchasePrice}
               onChangeText={setPurchasePrice}
               keyboardType="number-pad"
-              placeholder="—"
+              placeholder={t("pricePlaceholder")}
               placeholderTextColor="#525252"
               style={[styles.input, { flex: 1 }]}
             />
@@ -335,27 +337,27 @@ export default function NewTasting() {
           </View>
         </Field>
 
-        <Field label="구매처">
+        <Field label={t("placeLabel")}>
           <TextInput
             value={purchasedAtPlace}
             onChangeText={setPurchasedAtPlace}
-            placeholder="예: 마트, 면세점, 온라인"
+            placeholder={t("placePlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
           />
         </Field>
 
-        <Field label="추천 페어링">
+        <Field label={t("pairingLabel")}>
           <TextInput
             value={foodPairing}
             onChangeText={setFoodPairing}
-            placeholder="예: 다크초콜릿, 견과류"
+            placeholder={t("pairingPlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
           />
         </Field>
 
-        <Field label={`사진 (${photos.length}/${MAX_PHOTOS})`}>
+        <Field label={t("photosLabel", { count: photos.length, max: MAX_PHOTOS })}>
           <View style={styles.photoRow}>
             {photos.map((p, i) => {
               const url = tastingPhotoUrl(p);
@@ -378,7 +380,7 @@ export default function NewTasting() {
                   photoBusy && { opacity: 0.5 },
                 ]}
               >
-                <Text style={styles.photoAddText}>{photoBusy ? "올리는 중…" : "+ 사진"}</Text>
+                <Text style={styles.photoAddText}>{photoBusy ? t("photoAddBusy") : t("photoAddText")}</Text>
               </Pressable>
             )}
           </View>
@@ -393,11 +395,11 @@ export default function NewTasting() {
             pressed && { opacity: 0.85 },
           ]}
         >
-          <Text style={styles.submitText}>{pending ? "저장 중…" : "노트 저장"}</Text>
+          <Text style={styles.submitText}>{pending ? t("pending") : t("submitCreate")}</Text>
         </Pressable>
 
         <Pressable onPress={() => router.back()}>
-          <Text style={styles.cancelText}>취소</Text>
+          <Text style={styles.cancelText}>{t("cancel")}</Text>
         </Pressable>
       </KeyboardAwareScrollView>
     </KeyboardAvoidingView>
@@ -414,11 +416,12 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function FlavorAxis({
-  label, value, onChange,
+  label, value, onChange, recordText,
 }: {
   label: string;
   value: number | null;
   onChange: (v: number | null) => void;
+  recordText: string;
 }) {
   const isSet = value !== null;
   return (
@@ -437,7 +440,7 @@ function FlavorAxis({
             onPress={() => onChange(5)}
             style={({ pressed }) => [styles.axisStart, pressed && { opacity: 0.7 }]}
           >
-            <Text style={styles.axisStartText}>+ 기록</Text>
+            <Text style={styles.axisStartText}>{recordText}</Text>
           </Pressable>
         )}
       </View>

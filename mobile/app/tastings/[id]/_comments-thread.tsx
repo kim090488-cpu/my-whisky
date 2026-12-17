@@ -5,6 +5,7 @@ import {
 import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { ReportButton } from "@/components/report-button";
+import { useTranslation } from "@/lib/i18n-context";
 
 export type Comment = {
   id: string;
@@ -31,6 +32,7 @@ export function CommentsThread({
   tastingId, initialCount, currentUserId, onCountChange,
 }: Props) {
   const router = useRouter();
+  const { t } = useTranslation("mobileTasting.comments");
   const [comments, setComments] = useState<Comment[]>([]);
   const [count, setCount] = useState(initialCount);
   const [loading, setLoading] = useState(true);
@@ -87,7 +89,7 @@ export function CommentsThread({
     const text = body.trim();
     if (!text || submitting) return;
     if (text.length > 1000) {
-      setError("1000자 이내로 작성해주세요.");
+      setError(t("errorTooLong"));
       return;
     }
     setSubmitting(true);
@@ -113,10 +115,10 @@ export function CommentsThread({
   }
 
   function requestDelete(commentId: string) {
-    Alert.alert("댓글 삭제", "이 댓글을 삭제할까요?", [
-      { text: "취소", style: "cancel" },
+    Alert.alert(t("alertDeleteTitle"), t("alertDeleteMsg"), [
+      { text: t("alertCancel"), style: "cancel" },
       {
-        text: "삭제",
+        text: t("alertDeleteConfirm"),
         style: "destructive",
         onPress: () => void doDelete(commentId),
       },
@@ -131,7 +133,7 @@ export function CommentsThread({
       .eq("id", commentId)
       .eq("user_id", currentUserId);
     if (delError) {
-      Alert.alert("삭제 실패", delError.message);
+      Alert.alert(t("alertDeleteFail"), delError.message);
       return;
     }
     await load();
@@ -150,7 +152,7 @@ export function CommentsThread({
           {replyTo && (
             <View style={styles.replyBadge}>
               <Text style={styles.replyBadgeText}>
-                {replyTo.profile?.display_name ?? replyTo.profile?.username ?? "사용자"} 님께 답글
+                {t("replyTo", { name: replyTo.profile?.display_name ?? replyTo.profile?.username ?? t("userFallback") })}
               </Text>
               <Pressable onPress={() => setReplyTo(null)} hitSlop={8}>
                 <Text style={styles.replyBadgeClose}>×</Text>
@@ -163,7 +165,7 @@ export function CommentsThread({
               onChangeText={setBody}
               multiline
               maxLength={1000}
-              placeholder={replyTo ? "답글 작성…" : "댓글 작성…"}
+              placeholder={replyTo ? t("composerPlaceholderReply") : t("composerPlaceholderNew")}
               placeholderTextColor="#525252"
               style={styles.textInput}
             />
@@ -177,7 +179,7 @@ export function CommentsThread({
               ]}
             >
               <Text style={styles.submitBtnText}>
-                {submitting ? "…" : "등록"}
+                {submitting ? t("submitBusy") : t("submit")}
               </Text>
             </Pressable>
           </View>
@@ -186,15 +188,15 @@ export function CommentsThread({
       ) : (
         <Pressable onPress={() => router.push("/login" as never)}>
           <Text style={styles.loginCta}>
-            <Text style={styles.loginCtaLink}>로그인</Text>
-            <Text> 후 댓글을 작성할 수 있어요.</Text>
+            <Text style={styles.loginCtaLink}>{t("loginCtaLink")}</Text>
+            <Text>{t("loginCtaAfter")}</Text>
           </Text>
         </Pressable>
       )}
 
       {/* Header */}
       <Text style={styles.header}>
-        댓글 <Text style={styles.headerCount}>{count}</Text>
+        {t("headerLabel")} <Text style={styles.headerCount}>{count}</Text>
       </Text>
 
       {/* List */}
@@ -203,7 +205,7 @@ export function CommentsThread({
           <ActivityIndicator color="#a3a3a3" size="small" />
         </View>
       ) : topLevel.length === 0 ? (
-        <Text style={styles.empty}>첫 댓글을 남겨보세요.</Text>
+        <Text style={styles.empty}>{t("empty")}</Text>
       ) : (
         <View style={{ gap: 14 }}>
           {topLevel.map((c) => (
@@ -215,6 +217,7 @@ export function CommentsThread({
                 onReply={currentUserId ? () => setReplyTo(c) : undefined}
                 currentUserId={currentUserId}
                 router={router}
+                t={t}
               />
               {repliesOf(c.id).length > 0 && (
                 <View style={styles.repliesWrap}>
@@ -226,6 +229,7 @@ export function CommentsThread({
                       onDelete={() => requestDelete(r.id)}
                       currentUserId={currentUserId}
                       router={router}
+                      t={t}
                     />
                   ))}
                 </View>
@@ -238,8 +242,10 @@ export function CommentsThread({
   );
 }
 
+type TFn = (key: string, params?: Record<string, unknown>) => string;
+
 function CommentItem({
-  c, isOwn, onDelete, onReply, currentUserId, router,
+  c, isOwn, onDelete, onReply, currentUserId, router, t,
 }: {
   c: Comment;
   isOwn: boolean;
@@ -247,8 +253,9 @@ function CommentItem({
   onReply?: () => void;
   currentUserId: string | null;
   router: ReturnType<typeof useRouter>;
+  t: TFn;
 }) {
-  const name = c.profile?.display_name ?? c.profile?.username ?? "익명";
+  const name = c.profile?.display_name ?? c.profile?.username ?? t("anonymous");
   const initial = name.trim().charAt(0).toUpperCase();
   const canPushProfile = !!c.profile?.username;
 
@@ -270,18 +277,18 @@ function CommentItem({
           >
             <Text style={styles.author}>{name}</Text>
           </Pressable>
-          <Text style={styles.time}>{formatTime(c.created_at)}</Text>
+          <Text style={styles.time}>{formatTime(c.created_at, t)}</Text>
         </View>
         <Text style={styles.body}>{c.body}</Text>
         <View style={styles.actions}>
           {onReply && (
             <Pressable onPress={onReply} hitSlop={4}>
-              <Text style={styles.actionText}>답글</Text>
+              <Text style={styles.actionText}>{t("replyAction")}</Text>
             </Pressable>
           )}
           {isOwn && (
             <Pressable onPress={onDelete} hitSlop={4}>
-              <Text style={[styles.actionText, styles.actionDelete]}>삭제</Text>
+              <Text style={[styles.actionText, styles.actionDelete]}>{t("deleteAction")}</Text>
             </Pressable>
           )}
           <ReportButton
@@ -296,13 +303,13 @@ function CommentItem({
   );
 }
 
-function formatTime(iso: string): string {
+function formatTime(iso: string, t: TFn): string {
   const d = new Date(iso);
   const diff = (Date.now() - d.getTime()) / 1000;
-  if (diff < 60) return "방금";
-  if (diff < 3600) return `${Math.floor(diff / 60)}분 전`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}시간 전`;
-  if (diff < 86400 * 7) return `${Math.floor(diff / 86400)}일 전`;
+  if (diff < 60) return t("timeNow");
+  if (diff < 3600) return t("timeMinutes", { n: Math.floor(diff / 60) });
+  if (diff < 86400) return t("timeHours", { n: Math.floor(diff / 3600) });
+  if (diff < 86400 * 7) return t("timeDays", { n: Math.floor(diff / 86400) });
   return d.toISOString().slice(0, 10);
 }
 

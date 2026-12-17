@@ -6,23 +6,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/auth-context";
+import { useTranslation } from "@/lib/i18n-context";
 
-const FIELD_LABEL: Record<string, string> = {
-  distillery_id: "증류소",
-  name: "영문 이름",
-  name_kr: "한글 이름",
-  age_years: "숙성",
-  abv: "ABV",
-  vintage_year: "빈티지",
-  bottling_year: "병입 연도",
-  cask_type: "캐스크",
-  bottler: "병입자",
-  bottler_name: "병입자 이름",
-  bottle_size_ml: "병 용량",
-  total_bottles: "총 병수",
-  notes: "노트",
-};
-const TRACKED = Object.keys(FIELD_LABEL);
+const TRACKED = [
+  "distillery_id", "name", "name_kr", "age_years", "abv", "vintage_year",
+  "bottling_year", "cask_type", "bottler", "bottler_name",
+  "bottle_size_ml", "total_bottles", "notes",
+];
 const STRONG_SIGNAL = 3;
 const REPORT_THRESHOLD = 3;
 
@@ -50,6 +40,22 @@ export default function BottlingHistory() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileWhisky.history");
+  const FIELD_LABEL: Record<string, string> = {
+    distillery_id: t("field.distillery_id"),
+    name: t("field.name"),
+    name_kr: t("field.name_kr"),
+    age_years: t("field.age_years"),
+    abv: t("field.abv"),
+    vintage_year: t("field.vintage_year"),
+    bottling_year: t("field.bottling_year"),
+    cask_type: t("field.cask_type"),
+    bottler: t("field.bottler"),
+    bottler_name: t("field.bottler_name"),
+    bottle_size_ml: t("field.bottle_size_ml"),
+    total_bottles: t("field.total_bottles"),
+    notes: t("field.notes"),
+  };
 
   const [rows, setRows] = useState<EditRow[]>([]);
   const [bottlingName, setBottlingName] = useState<string>("");
@@ -166,12 +172,12 @@ export default function BottlingHistory() {
   async function revertToBefore(row: EditRow) {
     if (!session || !id) return;
     Alert.alert(
-      "이 편집 전으로 되돌리기",
-      "이 편집 이전 상태로 위스키 정보를 복원합니다. 새 편집 이력이 남아요.",
+      t("alertRevertTitle"),
+      t("alertRevertMsg"),
       [
-        { text: "취소", style: "cancel" },
+        { text: t("alertRevertCancel"), style: "cancel" },
         {
-          text: "되돌리기",
+          text: t("alertRevertConfirm"),
           style: "destructive",
           onPress: async () => {
             const before = row.before;
@@ -181,7 +187,7 @@ export default function BottlingHistory() {
               .from("bottlings")
               .update(payload as never)
               .eq("id", id);
-            if (error) return Alert.alert("복원 실패", error.message);
+            if (error) return Alert.alert(t("alertRevertFail"), error.message);
             await load();
           },
         },
@@ -195,10 +201,10 @@ export default function BottlingHistory() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: "수정 이력" }} />
+      <Stack.Screen options={{ title: t("title") }} />
       <View style={styles.header}>
-        <Text style={styles.headerTitle} numberOfLines={1}>{bottlingName || "위스키"}</Text>
-        <Text style={styles.headerSub}>총 {rows.length}건 · 정확한 정정에 추천을 눌러주세요</Text>
+        <Text style={styles.headerTitle} numberOfLines={1}>{bottlingName || t("bottlingFallback")}</Text>
+        <Text style={styles.headerSub}>{t("countLine", { count: rows.length })}</Text>
       </View>
       <View style={styles.sortRow}>
         {(["recent", "liked"] as Sort[]).map((s) => (
@@ -208,7 +214,7 @@ export default function BottlingHistory() {
             style={({ pressed }) => [styles.sortPill, sort === s && styles.sortPillActive, pressed && { opacity: 0.7 }]}
           >
             <Text style={[styles.sortText, sort === s && styles.sortTextActive]}>
-              {s === "recent" ? "최근" : "추천순"}
+              {s === "recent" ? t("sortRecent") : t("sortLiked")}
             </Text>
           </Pressable>
         ))}
@@ -219,7 +225,7 @@ export default function BottlingHistory() {
       ) : sorted.length === 0 ? (
         <View style={styles.center}>
           <Ionicons name="document-text-outline" size={40} color="#525252" />
-          <Text style={styles.empty}>아직 수정 이력이 없어요.</Text>
+          <Text style={styles.empty}>{t("empty")}</Text>
         </View>
       ) : (
         <FlatList
@@ -234,7 +240,7 @@ export default function BottlingHistory() {
             const isOpen = expanded.has(r.id);
             const strong = r.like_count >= STRONG_SIGNAL;
             const flagged = r.report_count >= REPORT_THRESHOLD;
-            const name = r.editor?.display_name ?? r.editor?.username ?? "익명";
+            const name = r.editor?.display_name ?? r.editor?.username ?? t("anonymous");
             const time = r.edited_at.replace("T", " ").slice(0, 16);
             return (
               <View style={[styles.card, flagged ? styles.cardFlagged : strong && styles.cardStrong]}>
@@ -242,7 +248,7 @@ export default function BottlingHistory() {
                   <View style={styles.warningBar}>
                     <Ionicons name="warning-outline" size={14} color="#f43f5e" />
                     <Text style={styles.warningText}>
-                      신고 {r.report_count}건 — 잘못된 수정일 수 있어요
+                      {t("warning", { count: r.report_count })}
                     </Text>
                   </View>
                 )}
@@ -270,7 +276,7 @@ export default function BottlingHistory() {
                     </View>
                     <View style={styles.chipRow}>
                       {changes.length === 0 ? (
-                        <Text style={styles.chipMuted}>변경 없음</Text>
+                        <Text style={styles.chipMuted}>{t("noChange")}</Text>
                       ) : (
                         <>
                           {changes.slice(0, 4).map((f) => (
@@ -330,7 +336,7 @@ export default function BottlingHistory() {
                     style={({ pressed }) => [styles.revertBtn, pressed && { opacity: 0.7 }]}
                   >
                     <Ionicons name="arrow-undo-outline" size={14} color="#f43f5e" />
-                    <Text style={styles.revertBtnText}>이 편집 전으로 되돌리기</Text>
+                    <Text style={styles.revertBtnText}>{t("revert")}</Text>
                   </Pressable>
                 )}
 

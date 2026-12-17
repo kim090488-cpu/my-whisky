@@ -8,11 +8,13 @@ import { useRouter, Stack } from "expo-router";
 import { useSession } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { SHELF_THEMES, SHELF_THEME_LIST } from "@/lib/shelves/theme";
+import { useTranslation } from "@/lib/i18n-context";
 import type { ShelfTheme } from "@/types/database";
 
 export default function NewShelfScreen() {
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileCollection.shelfNew");
   const [name, setName] = useState("");
   const [theme, setTheme] = useState<ShelfTheme>("wood");
   const [isPublic, setIsPublic] = useState(true);
@@ -22,7 +24,7 @@ export default function NewShelfScreen() {
     const trimmed = name.trim().slice(0, 40);
     if (!session) return;
     if (trimmed.length === 0) {
-      Alert.alert("이름을 입력해주세요");
+      Alert.alert(t("alertNameRequired"));
       return;
     }
     setSaving(true);
@@ -33,7 +35,7 @@ export default function NewShelfScreen() {
       .single();
     setSaving(false);
     if (error || !data) {
-      Alert.alert("저장 실패", error?.message ?? "다시 시도해주세요");
+      Alert.alert(t("alertSaveFail"), error?.message ?? t("alertSaveFailFallback"));
       return;
     }
     router.replace(`/collection/shelf/${data.id}` as never);
@@ -44,16 +46,16 @@ export default function NewShelfScreen() {
       style={{ flex: 1, backgroundColor: "#0a0a0a" }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Stack.Screen options={{ title: "새 선반" }} />
+      <Stack.Screen options={{ title: t("title") }} />
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.title}>새 선반 만들기</Text>
+        <Text style={styles.title}>{t("heading")}</Text>
 
         <View style={styles.field}>
-          <Text style={styles.label}>선반 이름</Text>
+          <Text style={styles.label}>{t("nameLabel")}</Text>
           <TextInput
             value={name}
             onChangeText={setName}
-            placeholder="예: 홈바 · 위시리스트 · 숙성중"
+            placeholder={t("namePlaceholder")}
             placeholderTextColor="#525252"
             maxLength={40}
             style={styles.input}
@@ -61,7 +63,7 @@ export default function NewShelfScreen() {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>테마</Text>
+          <Text style={styles.label}>{t("themeLabel")}</Text>
           <View style={styles.themeGrid}>
             {SHELF_THEME_LIST.map((t) => (
               <ThemeOption
@@ -76,9 +78,9 @@ export default function NewShelfScreen() {
 
         <View style={styles.toggleCard}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.toggleLabel}>공개 선반</Text>
+            <Text style={styles.toggleLabel}>{t("publicLabel")}</Text>
             <Text style={styles.toggleHint}>
-              다른 유저가 내 프로필에서 볼 수 있어요
+              {t("publicHint")}
             </Text>
           </View>
           <Switch
@@ -99,7 +101,7 @@ export default function NewShelfScreen() {
           ]}
         >
           <Text style={styles.primaryBtnText}>
-            {saving ? "저장 중…" : "선반 만들기"}
+            {saving ? t("saving") : t("create")}
           </Text>
         </Pressable>
       </ScrollView>

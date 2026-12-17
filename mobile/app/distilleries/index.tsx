@@ -6,6 +6,7 @@ import { useRouter, Stack } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { COUNTRY_FLAG, COUNTRY_LABEL } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n-context";
 import type { WhiskyCountry, DistilleryStatus } from "@/types/database";
 
 type Distillery = {
@@ -20,6 +21,7 @@ type Distillery = {
 
 export default function DistilleriesScreen() {
   const router = useRouter();
+  const { t } = useTranslation("mobileDistillery.list");
   const [items, setItems] = useState<Distillery[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -40,7 +42,7 @@ export default function DistilleriesScreen() {
   if (loading) {
     return (
       <>
-        <Stack.Screen options={{ title: "증류소" }} />
+        <Stack.Screen options={{ title: t("title") }} />
         <View style={styles.center}><ActivityIndicator color="#fbbf24" /></View>
       </>
     );
@@ -57,7 +59,7 @@ export default function DistilleriesScreen() {
     <>
       <Stack.Screen
         options={{
-          title: "증류소",
+          title: t("title"),
           headerRight: () => (
             <Pressable onPress={() => router.push("/distilleries/new" as never)} hitSlop={10}>
               <Ionicons name="add" size={24} color="#fbbf24" />
@@ -67,8 +69,8 @@ export default function DistilleriesScreen() {
       />
       <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
         <View style={styles.header}>
-          <Text style={styles.h1}>증류소</Text>
-          <Text style={styles.lead}>{items.length}곳</Text>
+          <Text style={styles.h1}>{t("title")}</Text>
+          <Text style={styles.lead}>{t("countSuffix", { count: items.length })}</Text>
         </View>
 
         {[...grouped.entries()].map(([country, list]) => (
@@ -98,10 +100,10 @@ export default function DistilleriesScreen() {
                   </View>
                   {d.status !== "active" && (
                     <Text style={styles.statusBadge}>
-                      {d.status === "closed" ? "폐쇄" :
-                       d.status === "silent" ? "침묵" :
-                       d.status === "demolished" ? "철거" :
-                       d.status === "planned" ? "예정" : d.status}
+                      {d.status === "closed" ? t("statusClosed") :
+                       d.status === "silent" ? t("statusSilent") :
+                       d.status === "demolished" ? t("statusDemolished") :
+                       d.status === "planned" ? t("statusPlanned") : d.status}
                     </Text>
                   )}
                 </Pressable>

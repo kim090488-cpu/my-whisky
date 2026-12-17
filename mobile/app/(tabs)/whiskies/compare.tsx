@@ -7,6 +7,7 @@ import { useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { COUNTRY_FLAG, CASK_LABEL, BOTTLER_LABEL, formatAge, formatAbv } from "@/lib/format";
 import { BottlingSearchPicker, type PickedBottling } from "@/components/whisky/bottling-search-picker";
+import { useTranslation } from "@/lib/i18n-context";
 import type { WhiskyCountry, CaskType, BottlerKind } from "@/types/database";
 
 type BottlingFull = {
@@ -33,18 +34,18 @@ type FlavorAgg = {
   finish_length: number | null;
 };
 
-const FLAVOR_AXES: Array<{ k: keyof FlavorAgg; label: string }> = [
-  { k: "sweetness", label: "단맛" },
-  { k: "smokiness", label: "스모크" },
-  { k: "fruitiness", label: "과일" },
-  { k: "spiciness", label: "스파이스" },
-  { k: "smoothness", label: "부드러움" },
-  { k: "complexity", label: "복합미" },
-  { k: "finish_length", label: "여운" },
-];
-
 export default function CompareBottlings() {
   const router = useRouter();
+  const { t } = useTranslation("mobileWhisky.compare");
+  const FLAVOR_AXES: Array<{ k: keyof FlavorAgg; label: string }> = [
+    { k: "sweetness", label: t("flavorSweet") },
+    { k: "smokiness", label: t("flavorSmoky") },
+    { k: "fruitiness", label: t("flavorFruity") },
+    { k: "spiciness", label: t("flavorSpicy") },
+    { k: "smoothness", label: t("flavorSmooth") },
+    { k: "complexity", label: t("flavorComplex") },
+    { k: "finish_length", label: t("flavorFinish") },
+  ];
   const [aId, setAId] = useState<string | null>(null);
   const [bId, setBId] = useState<string | null>(null);
   const [a, setA] = useState<BottlingFull | null>(null);
@@ -104,15 +105,15 @@ export default function CompareBottlings() {
       <BottlingSearchPicker
         onSelect={(p) => onPick(pickerFor, p)}
         onCancel={() => setPickerFor(null)}
-        title="비교할 위스키 선택"
+        title={t("pickerTitle")}
       />
     );
   }
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: "#0a0a0a" }} contentContainerStyle={{ paddingBottom: 40 }}>
-      <Stack.Screen options={{ title: "위스키 비교" }} />
-      <Text style={styles.lead}>두 위스키를 선택하면 스펙·평점·향미가 나란히 비교됩니다.</Text>
+      <Stack.Screen options={{ title: t("title") }} />
+      <Text style={styles.lead}>{t("lead")}</Text>
       <View style={styles.pickerRow}>
         <SlotButton bottling={a} onPress={() => setPickerFor("a")} onClear={() => { setAId(null); setA(null); }} />
         <View style={styles.vsBadge}><Text style={styles.vsText}>VS</Text></View>
@@ -121,35 +122,35 @@ export default function CompareBottlings() {
 
       {(a || b) && (
         <View style={styles.section}>
-          <SectionTitle title="기본 스펙" />
-          <Row label="이름" a={a?.name_kr ?? a?.name} b={b?.name_kr ?? b?.name} />
-          <Row label="증류소" a={a?.distillery ? `${COUNTRY_FLAG[a.distillery.country]} ${a.distillery.name_kr ?? a.distillery.name}` : null}
+          <SectionTitle title={t("sectionSpecs")} />
+          <Row label={t("rowName")} a={a?.name_kr ?? a?.name} b={b?.name_kr ?? b?.name} />
+          <Row label={t("rowDistillery")} a={a?.distillery ? `${COUNTRY_FLAG[a.distillery.country]} ${a.distillery.name_kr ?? a.distillery.name}` : null}
                               b={b?.distillery ? `${COUNTRY_FLAG[b.distillery.country]} ${b.distillery.name_kr ?? b.distillery.name}` : null} />
-          <Row label="숙성" a={a ? formatAge(a.age_years) : null} b={b ? formatAge(b.age_years) : null} />
-          <Row label="ABV" a={a ? formatAbv(a.abv) : null} b={b ? formatAbv(b.abv) : null} />
-          <Row label="캐스크" a={a?.cask_type ? CASK_LABEL[a.cask_type] : null} b={b?.cask_type ? CASK_LABEL[b.cask_type] : null} />
-          <Row label="병입" a={a ? BOTTLER_LABEL[a.bottler] + (a.bottler_name ? ` · ${a.bottler_name}` : "") : null}
+          <Row label={t("rowAge")} a={a ? formatAge(a.age_years) : null} b={b ? formatAge(b.age_years) : null} />
+          <Row label={t("rowAbv")} a={a ? formatAbv(a.abv) : null} b={b ? formatAbv(b.abv) : null} />
+          <Row label={t("rowCask")} a={a?.cask_type ? CASK_LABEL[a.cask_type] : null} b={b?.cask_type ? CASK_LABEL[b.cask_type] : null} />
+          <Row label={t("rowBottler")} a={a ? BOTTLER_LABEL[a.bottler] + (a.bottler_name ? ` · ${a.bottler_name}` : "") : null}
                             b={b ? BOTTLER_LABEL[b.bottler] + (b.bottler_name ? ` · ${b.bottler_name}` : "") : null} />
-          <Row label="용량" a={a?.bottle_size_ml ? `${a.bottle_size_ml}ml` : null} b={b?.bottle_size_ml ? `${b.bottle_size_ml}ml` : null} />
+          <Row label={t("rowSize")} a={a?.bottle_size_ml ? `${a.bottle_size_ml}ml` : null} b={b?.bottle_size_ml ? `${b.bottle_size_ml}ml` : null} />
           {(a?.vintage_year != null || b?.vintage_year != null) && (
-            <Row label="빈티지" a={a?.vintage_year?.toString() ?? null} b={b?.vintage_year?.toString() ?? null} />
+            <Row label={t("rowVintage")} a={a?.vintage_year?.toString() ?? null} b={b?.vintage_year?.toString() ?? null} />
           )}
           {(a?.bottling_year != null || b?.bottling_year != null) && (
-            <Row label="병입연도" a={a?.bottling_year?.toString() ?? null} b={b?.bottling_year?.toString() ?? null} />
+            <Row label={t("rowBottlingYear")} a={a?.bottling_year?.toString() ?? null} b={b?.bottling_year?.toString() ?? null} />
           )}
         </View>
       )}
 
       {(a || b) && (
         <View style={styles.section}>
-          <SectionTitle title="커뮤니티 평점" />
-          <ScoreCompare a={a} b={b} />
+          <SectionTitle title={t("sectionScore")} />
+          <ScoreCompare a={a} b={b} notesCountFmt={(c) => t("notesCount", { count: c })} />
         </View>
       )}
 
       {(a?.flavor || b?.flavor) && (
         <View style={styles.section}>
-          <SectionTitle title="향미 프로필 (평균)" />
+          <SectionTitle title={t("sectionFlavor")} />
           {FLAVOR_AXES.map((ax) => (
             <FlavorRow key={ax.k} label={ax.label} a={a?.flavor?.[ax.k] ?? null} b={b?.flavor?.[ax.k] ?? null} />
           ))}
@@ -160,6 +161,7 @@ export default function CompareBottlings() {
 }
 
 function SlotButton({ bottling, onPress, onClear }: { bottling: BottlingFull | null; onPress: () => void; onClear: () => void }) {
+  const { t } = useTranslation("mobileWhisky.compare");
   return (
     <View style={{ flex: 1 }}>
       {bottling ? (
@@ -171,14 +173,14 @@ function SlotButton({ bottling, onPress, onClear }: { bottling: BottlingFull | n
             </Text>
           )}
           <View style={styles.slotActions}>
-            <Pressable onPress={onPress} hitSlop={4}><Text style={styles.slotAction}>변경</Text></Pressable>
-            <Pressable onPress={onClear} hitSlop={4}><Text style={[styles.slotAction, { color: "#fca5a5" }]}>제거</Text></Pressable>
+            <Pressable onPress={onPress} hitSlop={4}><Text style={styles.slotAction}>{t("change")}</Text></Pressable>
+            <Pressable onPress={onClear} hitSlop={4}><Text style={[styles.slotAction, { color: "#fca5a5" }]}>{t("remove")}</Text></Pressable>
           </View>
         </View>
       ) : (
         <Pressable onPress={onPress} style={({ pressed }) => [styles.slotEmpty, pressed && { opacity: 0.7 }]}>
           <Ionicons name="add" size={22} color="#fbbf24" />
-          <Text style={styles.slotEmptyText}>위스키 선택</Text>
+          <Text style={styles.slotEmptyText}>{t("pickCta")}</Text>
         </Pressable>
       )}
     </View>
@@ -201,16 +203,16 @@ function Row({ label, a, b }: { label: string; a?: string | null; b?: string | n
   );
 }
 
-function ScoreCompare({ a, b }: { a: BottlingFull | null; b: BottlingFull | null }) {
+function ScoreCompare({ a, b, notesCountFmt }: { a: BottlingFull | null; b: BottlingFull | null; notesCountFmt: (c: number) => string }) {
   return (
     <View style={styles.scoreRow}>
       <View style={styles.scoreCol}>
         <Text style={styles.scoreBig}>{a?.avg_score ?? "—"}</Text>
-        <Text style={styles.scoreSub}>{a ? `${a.tasting_count}개 노트` : ""}</Text>
+        <Text style={styles.scoreSub}>{a ? notesCountFmt(a.tasting_count) : ""}</Text>
       </View>
       <View style={styles.scoreCol}>
         <Text style={styles.scoreBig}>{b?.avg_score ?? "—"}</Text>
-        <Text style={styles.scoreSub}>{b ? `${b.tasting_count}개 노트` : ""}</Text>
+        <Text style={styles.scoreSub}>{b ? notesCountFmt(b.tasting_count) : ""}</Text>
       </View>
     </View>
   );

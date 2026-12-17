@@ -14,6 +14,7 @@ import {
 import { bottlingImageUrl, tastingPhotoUrl } from "@/lib/uploads";
 import { isEdited } from "@/lib/format";
 import { isValidUuid } from "@/lib/params";
+import { useTranslation } from "@/lib/i18n-context";
 import type { WhiskyCountry, CaskType, TastingVisibility } from "@/types/database";
 import { FlavorRadar } from "./_flavor-radar";
 import { CommentsThread } from "./_comments-thread";
@@ -72,6 +73,7 @@ export default function TastingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { session } = useSession();
+  const { t: tr } = useTranslation("mobileTasting.detail");
 
   const [t, setT] = useState<Tasting | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -189,12 +191,12 @@ export default function TastingDetail() {
   if (notFound || !t) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>노트를 찾을 수 없어요.</Text>
+        <Text style={styles.muted}>{tr("notFound")}</Text>
       </View>
     );
   }
 
-  const authorName = profile?.display_name ?? profile?.username ?? "익명";
+  const authorName = profile?.display_name ?? profile?.username ?? tr("anonymous");
   const initial = authorName.trim().charAt(0).toUpperCase();
   const d = bottling?.distillery ?? null;
   const bottlingThumb = bottling ? bottlingImageUrl(bottling.label_image_url) : null;
@@ -207,7 +209,7 @@ export default function TastingDetail() {
       enableOnAndroid
       extraScrollHeight={80}
     >
-      <Stack.Screen options={{ title: "노트" }} />
+      <Stack.Screen options={{ title: tr("title") }} />
 
       {/* 작성자 헤더 */}
       <View style={styles.header}>
@@ -228,12 +230,12 @@ export default function TastingDetail() {
           <View style={styles.metaRow}>
             <Text style={styles.metaText}>{t.tasted_at}</Text>
             {isEdited(t.created_at, t.updated_at) && (
-              <Text style={styles.editedBadge}>수정됨</Text>
+              <Text style={styles.editedBadge}>{tr("editedBadge")}</Text>
             )}
             {t.visibility !== "public" && (
               <View style={styles.visibilityPill}>
                 <Text style={styles.visibilityText}>
-                  {t.visibility === "private" ? "비공개" : "팔로워만"}
+                  {t.visibility === "private" ? tr("visibilityPrivate") : tr("visibilityFollowers")}
                 </Text>
               </View>
             )}
@@ -251,7 +253,7 @@ export default function TastingDetail() {
             {bottlingThumb ? (
               <Image source={{ uri: bottlingThumb }} style={styles.bottlingImage} resizeMode="contain" />
             ) : (
-              <Text style={styles.bottlingThumbEmpty}>사진 없음</Text>
+              <Text style={styles.bottlingThumbEmpty}>{tr("noPhoto")}</Text>
             )}
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -286,7 +288,7 @@ export default function TastingDetail() {
         t.spiciness !== null || t.smoothness !== null || t.complexity !== null ||
         t.finish_length !== null) && (
         <View style={styles.flavorCard}>
-          <Text style={styles.flavorLabel}>향미 프로필</Text>
+          <Text style={styles.flavorLabel}>{tr("flavorProfile")}</Text>
           <FlavorRadar
             values={{
               sweetness: t.sweetness,
@@ -305,18 +307,18 @@ export default function TastingDetail() {
       <View style={styles.bodySection}>
         {t.color && (
           <View style={styles.block}>
-            <Text style={styles.blockLabel}>색</Text>
+            <Text style={styles.blockLabel}>{tr("blockColor")}</Text>
             <Text style={styles.blockText}>{t.color}</Text>
           </View>
         )}
         {t.notes && (
           <View style={styles.block}>
-            <Text style={styles.blockLabel}>후기</Text>
+            <Text style={styles.blockLabel}>{tr("blockNotes")}</Text>
             <Text style={[styles.blockText, styles.blockNotes]}>{t.notes}</Text>
           </View>
         )}
         {!t.color && !t.notes && (
-          <Text style={styles.muted}>본문 없는 노트.</Text>
+          <Text style={styles.muted}>{tr("emptyBody")}</Text>
         )}
 
         {t.tags && t.tags.length > 0 && (
@@ -371,7 +373,7 @@ export default function TastingDetail() {
             onPress={() => router.push(`/tastings/${t.id}/edit` as never)}
             hitSlop={4}
           >
-            <Text style={styles.editLink}>수정</Text>
+            <Text style={styles.editLink}>{tr("editLink")}</Text>
           </Pressable>
         ) : (
           <ReportButton

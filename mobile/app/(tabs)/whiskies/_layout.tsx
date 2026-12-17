@@ -1,6 +1,10 @@
 import { Stack } from "expo-router";
+import { useTranslation } from "@/lib/i18n-context";
 
 export default function WhiskiesStackLayout() {
+  const { t: tc } = useTranslation("common");
+  const { t: tw } = useTranslation("mobileWhisky");
+  const { t: tt } = useTranslation("mobileTasting.form");
   return (
     <Stack
       initialRouteName="index"
@@ -9,27 +13,27 @@ export default function WhiskiesStackLayout() {
         headerTintColor: "#f5f5f5",
         headerTitleStyle: { fontWeight: "600" },
         contentStyle: { backgroundColor: "#0a0a0a" },
-        headerBackTitle: "뒤로",
+        headerBackTitle: tc("back"),
       }}
     >
-      <Stack.Screen name="index" options={{ title: "위스키" }} />
+      <Stack.Screen name="index" options={{ title: tw("list.title") }} />
       <Stack.Screen name="[id]/index" options={{ title: "" }} />
       <Stack.Screen
         name="[id]/new-tasting"
-        options={{ title: "테이스팅 작성", presentation: "modal" }}
+        options={{ title: tt("titleNew"), presentation: "modal" }}
       />
       <Stack.Screen
         name="[id]/edit"
-        options={{ title: "위스키 정보 수정", presentation: "modal" }}
+        options={{ title: tw("edit.title"), presentation: "modal" }}
       />
-      <Stack.Screen name="[id]/history" options={{ title: "수정 이력" }} />
+      <Stack.Screen name="[id]/history" options={{ title: tw("history.title") }} />
       <Stack.Screen
         name="scan"
-        options={{ title: "바코드 스캔", presentation: "modal" }}
+        options={{ title: tw("scan.title"), presentation: "modal" }}
       />
-      <Stack.Screen name="new" options={{ title: "새 위스키 등록", presentation: "modal" }} />
-      <Stack.Screen name="link-barcode" options={{ title: "바코드 연결", presentation: "modal" }} />
-      <Stack.Screen name="compare" options={{ title: "위스키 비교" }} />
+      <Stack.Screen name="new" options={{ title: tw("new.title"), presentation: "modal" }} />
+      <Stack.Screen name="link-barcode" options={{ title: tw("link.title"), presentation: "modal" }} />
+      <Stack.Screen name="compare" options={{ title: tw("compare.title") }} />
     </Stack>
   );
 }

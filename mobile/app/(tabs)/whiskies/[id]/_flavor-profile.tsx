@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet } from "react-native";
 import Svg, { Polygon, Line, Circle, G, Text as SvgText } from "react-native-svg";
+import { useTranslation } from "@/lib/i18n-context";
 
 export type FlavorProfileData = {
   avg_sweetness: number | null;
@@ -12,13 +13,13 @@ export type FlavorProfileData = {
   total_reviews?: number;
 };
 
-const AXES = [
-  { key: "avg_sweetness",     label: "단맛" },
-  { key: "avg_smokiness",     label: "스모키" },
-  { key: "avg_spiciness",     label: "스파이시" },
-  { key: "avg_finish_length", label: "여운" },
-  { key: "avg_complexity",    label: "복잡도" },
-  { key: "avg_smoothness",    label: "부드러움" },
+const AXIS_KEYS = [
+  { key: "avg_sweetness",     i18n: "axisSweetness" },
+  { key: "avg_smokiness",     i18n: "axisSmokiness" },
+  { key: "avg_spiciness",     i18n: "axisSpiciness" },
+  { key: "avg_finish_length", i18n: "axisFinishLength" },
+  { key: "avg_complexity",    i18n: "axisComplexity" },
+  { key: "avg_smoothness",    i18n: "axisSmoothness" },
 ] as const;
 
 const MAX = 10;
@@ -36,8 +37,10 @@ function polar(angle: number, distance: number): [number, number] {
 }
 
 export function FlavorProfile({ data }: { data: FlavorProfileData }) {
-  const values = AXES.map((axis) => data[axis.key]);
-  const hasAny = values.some((v) => v !== null);
+  const { t } = useTranslation("mobileWhisky.flavorProfile");
+  const AXES = AXIS_KEYS.map((a) => ({ key: a.key, label: t(a.i18n) }));
+  const values = AXES.map((axis) => data[axis.key as keyof FlavorProfileData] as number | null | undefined);
+  const hasAny = values.some((v) => v !== null && v !== undefined);
   const reviews = data.total_reviews ?? 0;
   const lowSample = hasAny && reviews > 0 && reviews < 3;
 
@@ -53,14 +56,14 @@ export function FlavorProfile({ data }: { data: FlavorProfileData }) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Flavor profile</Text>
+      <Text style={styles.title}>{t("title")}</Text>
       <Text style={styles.subtitle}>
         {hasAny
-          ? `공개 후기 ${reviews.toLocaleString()}명 기준 평균 · 1~10`
-          : "후기에서 맛 프로필이 입력되면 채워져요 · 1~10"}
+          ? t("withReviews", { reviews: reviews.toLocaleString() })
+          : t("withoutReviews")}
       </Text>
       {lowSample && (
-        <Text style={styles.lowSample}>참고용 · 더 많은 후기가 모이면 정확도 ↑</Text>
+        <Text style={styles.lowSample}>{t("lowSample")}</Text>
       )}
 
       <View style={styles.chartWrap}>
@@ -114,7 +117,7 @@ export function FlavorProfile({ data }: { data: FlavorProfileData }) {
 
           {/* 데이터 포인트 */}
           {values.map((v, i) => {
-            if (v === null) return null;
+            if (v === null || v === undefined) return null;
             const distance = (v / MAX) * RADIUS;
             const [x, y] = polar(angleFor(i), distance);
             return <Circle key={i} cx={x} cy={y} r={3} fill="#fbbf24" />;
@@ -142,7 +145,7 @@ export function FlavorProfile({ data }: { data: FlavorProfileData }) {
                 >
                   {axis.label}
                 </SvgText>
-                {value !== null && (
+                {value !== null && value !== undefined && (
                   <SvgText
                     x={x}
                     y={y + yOffset + 12}
@@ -166,8 +169,8 @@ export function FlavorProfile({ data }: { data: FlavorProfileData }) {
           return (
             <View key={axis.key} style={styles.row}>
               <Text style={styles.rowLabel}>{axis.label}</Text>
-              <Text style={[styles.rowValue, v === null && styles.rowValueEmpty]}>
-                {v === null ? "—" : v.toFixed(1)}
+              <Text style={[styles.rowValue, (v === null || v === undefined) && styles.rowValueEmpty]}>
+                {v === null || v === undefined ? "—" : v.toFixed(1)}
               </Text>
             </View>
           );

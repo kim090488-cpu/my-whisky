@@ -5,9 +5,11 @@ import {
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { useTranslation } from "@/lib/i18n-context";
 
 export default function ScanScreen() {
   const router = useRouter();
+  const { t } = useTranslation("mobileWhisky.scan");
   const [permission, requestPermission] = useCameraPermissions();
   const [scanning, setScanning] = useState(true);
   const [lookup, setLookup] = useState(false);
@@ -24,13 +26,13 @@ export default function ScanScreen() {
   if (!permission.granted) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: "바코드 스캔" }} />
-        <Text style={styles.message}>카메라 권한이 필요해요.</Text>
+        <Stack.Screen options={{ title: t("title") }} />
+        <Text style={styles.message}>{t("permissionMsg")}</Text>
         <Pressable
           onPress={requestPermission}
           style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.85 }]}
         >
-          <Text style={styles.primaryBtnText}>권한 허용</Text>
+          <Text style={styles.primaryBtnText}>{t("permissionGrant")}</Text>
         </Pressable>
       </View>
     );
@@ -58,16 +60,16 @@ export default function ScanScreen() {
 
     const resumeScanning = () => { lastCodeRef.current = null; setScanning(true); };
     Alert.alert(
-      "미등록 바코드",
-      `바코드: ${data}\n\n이미 카탈로그에 있는 위스키라면 "기존 위스키에 연결"을,\n처음 등록하는 위스키라면 "새 위스키로 등록"을 선택하세요.`,
+      t("unknownTitle"),
+      t("unknownBody", { code: data }),
       [
-        { text: "다시 스캔", onPress: resumeScanning },
+        { text: t("unknownRetry"), onPress: resumeScanning },
         {
-          text: "기존 위스키에 연결",
+          text: t("unknownLink"),
           onPress: () => router.replace(`/(tabs)/whiskies/link-barcode?barcode=${encodeURIComponent(data)}` as never),
         },
         {
-          text: "새 위스키로 등록",
+          text: t("unknownNew"),
           onPress: () => router.replace(`/(tabs)/whiskies/new?barcode=${encodeURIComponent(data)}` as never),
         },
       ],
@@ -77,7 +79,7 @@ export default function ScanScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#000" }}>
-      <Stack.Screen options={{ title: "바코드 스캔" }} />
+      <Stack.Screen options={{ title: t("title") }} />
       <CameraView
         style={{ flex: 1 }}
         facing="back"
@@ -89,7 +91,7 @@ export default function ScanScreen() {
         <View style={styles.overlay}>
           <View style={styles.reticle} />
           <Text style={styles.hintText}>
-            {lookup ? "조회 중…" : "병 바코드를 사각형 안에 맞춰주세요"}
+            {lookup ? t("hintLookup") : t("hintIdle")}
           </Text>
         </View>
       </CameraView>
@@ -97,7 +99,7 @@ export default function ScanScreen() {
         onPress={() => router.back()}
         style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.7 }]}
       >
-        <Text style={styles.closeBtnText}>닫기</Text>
+        <Text style={styles.closeBtnText}>{t("close")}</Text>
       </Pressable>
     </View>
   );

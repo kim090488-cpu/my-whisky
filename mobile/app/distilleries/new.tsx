@@ -9,6 +9,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/auth-context";
 import { COUNTRY_FLAG, COUNTRY_LABEL } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n-context";
 import type { WhiskyCountry, DistilleryStatus } from "@/types/database";
 
 type DuplicateHit = {
@@ -25,19 +26,19 @@ const COUNTRIES: WhiskyCountry[] = [
   "taiwan", "australia", "france", "sweden", "germany", "south_korea", "other",
 ];
 
-const STATUSES: { v: DistilleryStatus; l: string }[] = [
-  { v: "active", l: "가동 중" },
-  { v: "silent", l: "침묵" },
-  { v: "closed", l: "폐쇄" },
-  { v: "demolished", l: "철거" },
-  { v: "planned", l: "예정" },
-];
-
 const THIS_YEAR = new Date().getFullYear();
 
 export default function NewDistillery() {
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileDistillery.new");
+  const STATUSES: { v: DistilleryStatus; l: string }[] = [
+    { v: "active", l: t("statusActive") },
+    { v: "silent", l: t("statusSilent") },
+    { v: "closed", l: t("statusClosed") },
+    { v: "demolished", l: t("statusDemolished") },
+    { v: "planned", l: t("statusPlanned") },
+  ];
 
   const [name, setName] = useState("");
   const [nameKr, setNameKr] = useState("");
@@ -96,13 +97,13 @@ export default function NewDistillery() {
     setError(null);
     const n = name.trim();
     const nk = nameKr.trim();
-    if (!n) { setError("영문 이름은 필수예요."); return; }
-    if (n.length > 100) { setError("영문 이름 100자 이내"); return; }
-    if (nk.length > 100) { setError("한글 이름 100자 이내"); return; }
+    if (!n) { setError(t("errNameRequired")); return; }
+    if (n.length > 100) { setError(t("errNameLen")); return; }
+    if (nk.length > 100) { setError(t("errNameKrLen")); return; }
 
     const founded = intOrNull(foundedYear);
     if (founded !== null && (founded < 1500 || founded > THIS_YEAR + 1)) {
-      setError(`설립 연도 1500~${THIS_YEAR + 1}`);
+      setError(t("errFoundedRange", { max: THIS_YEAR + 1 }));
       return;
     }
 
@@ -111,17 +112,17 @@ export default function NewDistillery() {
       try {
         const u = new URL(web);
         if (u.protocol !== "http:" && u.protocol !== "https:") {
-          setError("웹사이트는 http/https 만 가능");
+          setError(t("errWebsiteProtocol"));
           return;
         }
       } catch {
-        setError("웹사이트 URL 형식이 잘못됐어요");
+        setError(t("errWebsiteFormat"));
         return;
       }
     }
 
     const desc = description.trim();
-    if (desc.length > 2000) { setError("소개는 2000자 이내"); return; }
+    if (desc.length > 2000) { setError(t("errDescLen")); return; }
 
     setSaving(true);
     const { data, error: insertError } = await supabase
@@ -142,9 +143,9 @@ export default function NewDistillery() {
     setSaving(false);
     if (insertError) {
       if (/duplicate|unique/i.test(insertError.message)) {
-        Alert.alert("중복", "같은 국가에 동일 이름의 증류소가 이미 있어요.");
+        Alert.alert(t("alertDupTitle"), t("alertDupMsg"));
       } else {
-        Alert.alert("등록 실패", insertError.message);
+        Alert.alert(t("alertFail"), insertError.message);
       }
       return;
     }
@@ -154,25 +155,25 @@ export default function NewDistillery() {
   }
 
   if (!session) {
-    return <View style={styles.center}><Text style={styles.muted}>로그인 후 이용 가능합니다.</Text></View>;
+    return <View style={styles.center}><Text style={styles.muted}>{t("loginRequired")}</Text></View>;
   }
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "#0a0a0a" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Stack.Screen options={{ title: "새 증류소 등록" }} />
+      <Stack.Screen options={{ title: t("title") }} />
       <KeyboardAwareScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled" enableOnAndroid extraScrollHeight={80}>
-        <Text style={styles.lead}>최소 영문 이름 + 국가만 입력하면 됩니다. 나머지는 나중에 수정 가능.</Text>
+        <Text style={styles.lead}>{t("lead")}</Text>
 
         <View style={{ gap: 6 }}>
           <View style={styles.labelRow}>
-            <Text style={styles.label}>영문 이름 *</Text>
+            <Text style={styles.label}>{t("nameLabel")}</Text>
             {dupeChecking && <ActivityIndicator size="small" color="#737373" />}
           </View>
           <TextInput
             value={name}
             onChangeText={(v) => { setName(v); setDupeDismissed(false); }}
             maxLength={100}
-            placeholder="예: Glenfiddich"
+            placeholder={t("namePlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
             autoCapitalize="words"
@@ -183,13 +184,13 @@ export default function NewDistillery() {
               <View style={styles.dupeHead}>
                 <View style={styles.dupeHeadLeft}>
                   <Ionicons name="warning-outline" size={14} color="#fbbf24" />
-                  <Text style={styles.dupeTitle}>이미 등록된 증류소가 있어요</Text>
+                  <Text style={styles.dupeTitle}>{t("dupTitle")}</Text>
                 </View>
                 <Pressable onPress={() => setDupeDismissed(true)} hitSlop={8}>
-                  <Text style={styles.dupeDismiss}>무시</Text>
+                  <Text style={styles.dupeDismiss}>{t("dupDismiss")}</Text>
                 </Pressable>
               </View>
-              <Text style={styles.dupeHint}>중복 등록을 피해주세요. 탭하면 상세로 이동해요.</Text>
+              <Text style={styles.dupeHint}>{t("dupHint")}</Text>
               <View style={{ gap: 6 }}>
                 {dupes.map((d) => (
                   <Pressable
@@ -216,19 +217,19 @@ export default function NewDistillery() {
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>한글 이름</Text>
+          <Text style={styles.label}>{t("nameKrLabel")}</Text>
           <TextInput
             value={nameKr}
             onChangeText={setNameKr}
             maxLength={100}
-            placeholder="예: 글렌피딕"
+            placeholder={t("nameKrPlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
           />
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>국가 *</Text>
+          <Text style={styles.label}>{t("countryLabel")}</Text>
           <View style={styles.pillWrap}>
             {COUNTRIES.map((c) => (
               <Pressable
@@ -245,19 +246,19 @@ export default function NewDistillery() {
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>지역</Text>
+          <Text style={styles.label}>{t("regionLabel")}</Text>
           <TextInput
             value={region}
             onChangeText={setRegion}
             maxLength={50}
-            placeholder="예: Speyside, Islay, Kentucky"
+            placeholder={t("regionPlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
           />
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>상태</Text>
+          <Text style={styles.label}>{t("statusLabel")}</Text>
           <View style={styles.pillWrap}>
             {STATUSES.map((s) => (
               <Pressable
@@ -273,13 +274,13 @@ export default function NewDistillery() {
 
         <View style={styles.row}>
           <View style={{ flex: 1, gap: 6 }}>
-            <Text style={styles.label}>설립 연도</Text>
+            <Text style={styles.label}>{t("foundedLabel")}</Text>
             <TextInput
               value={foundedYear}
               onChangeText={setFoundedYear}
               keyboardType="number-pad"
               maxLength={4}
-              placeholder="예: 1887"
+              placeholder={t("foundedPlaceholder")}
               placeholderTextColor="#525252"
               style={styles.input}
             />
@@ -287,28 +288,28 @@ export default function NewDistillery() {
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>웹사이트</Text>
+          <Text style={styles.label}>{t("websiteLabel")}</Text>
           <TextInput
             value={website}
             onChangeText={setWebsite}
             keyboardType="url"
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder="https://..."
+            placeholder={t("websitePlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
           />
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>소개</Text>
+          <Text style={styles.label}>{t("descLabel")}</Text>
           <TextInput
             value={description}
             onChangeText={setDescription}
             maxLength={2000}
             multiline
             numberOfLines={5}
-            placeholder="2000자 이내 (선택)"
+            placeholder={t("descPlaceholder")}
             placeholderTextColor="#525252"
             style={[styles.input, { minHeight: 100, textAlignVertical: "top" }]}
           />
@@ -321,9 +322,9 @@ export default function NewDistillery() {
           disabled={saving || !name.trim()}
           style={({ pressed }) => [styles.submit, (saving || !name.trim()) && { opacity: 0.5 }, pressed && { opacity: 0.85 }]}
         >
-          <Text style={styles.submitText}>{saving ? "등록 중…" : "등록"}</Text>
+          <Text style={styles.submitText}>{saving ? t("submitBusy") : t("submit")}</Text>
         </Pressable>
-        <Pressable onPress={() => router.back()}><Text style={styles.cancel}>취소</Text></Pressable>
+        <Pressable onPress={() => router.back()}><Text style={styles.cancel}>{t("cancel")}</Text></Pressable>
       </KeyboardAwareScrollView>
     </KeyboardAvoidingView>
   );

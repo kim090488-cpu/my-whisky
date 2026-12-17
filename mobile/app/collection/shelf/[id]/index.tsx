@@ -11,6 +11,7 @@ import { useSession } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { bottlingImageUrl, collectionCutoutUrl } from "@/lib/uploads";
 import { SHELF_THEMES } from "@/lib/shelves/theme";
+import { useTranslation } from "@/lib/i18n-context";
 import type { CollectionStatus, ShelfTheme, WhiskyCountry } from "@/types/database";
 
 const BASE_SHELF_ID = "base";
@@ -44,6 +45,7 @@ export default function ShelfDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, loading: sessionLoading } = useSession();
+  const { t } = useTranslation("mobileCollection.shelfDetail");
 
   const [meta, setMeta] = useState<ShelfMeta | null>(null);
   const [bottles, setBottles] = useState<ShelfBottle[]>([]);
@@ -63,7 +65,7 @@ export default function ShelfDetailScreen() {
 
     if (isBase) {
       nextMeta = {
-        name: "기본",
+        name: t("baseName"),
         theme: "wood",
         isBase: true,
         isPublic: false,
@@ -169,7 +171,7 @@ export default function ShelfDetailScreen() {
       .eq("id", id)
       .eq("user_id", session.user.id);
     if (error) {
-      Alert.alert("변경 실패", "공개 설정을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.");
+      Alert.alert(t("alertVisibilityFailTitle"), t("alertVisibilityFailMsg"));
       return;
     }
     setMeta({ ...meta, isPublic: next });
@@ -179,15 +181,15 @@ export default function ShelfDetailScreen() {
     if (!meta || meta.isBase || !username) return;
     if (!meta.isPublic) {
       Alert.alert(
-        "비공개 선반",
-        "이 선반은 비공개라 공유할 수 없어요. 편집에서 '공개'로 바꾸면 공유 가능해집니다.",
+        t("alertPrivateTitle"),
+        t("alertPrivateMsg"),
       );
       return;
     }
     const url = `${PUBLIC_WEB_BASE}/profile/${username}/shelf/${id}`;
     try {
       await Share.share({
-        message: `${meta.name} · ds.whiskey 선반장\n${url}`,
+        message: t("shareMessage", { name: meta.name, url }),
         url,
         title: meta.name,
       });
@@ -207,7 +209,7 @@ export default function ShelfDetailScreen() {
   if (!session) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>로그인 후 이용 가능합니다.</Text>
+        <Text style={styles.muted}>{t("loginRequired")}</Text>
       </View>
     );
   }
@@ -216,9 +218,9 @@ export default function ShelfDetailScreen() {
       <View style={styles.center}>
         <Stack.Screen options={{ title: "" }} />
         <Ionicons name="alert-circle-outline" size={40} color="#737373" />
-        <Text style={styles.muted}>선반을 찾을 수 없어요.</Text>
+        <Text style={styles.muted}>{t("notFound")}</Text>
         <Pressable onPress={() => router.replace("/collection/shelf" as never)}>
-          <Text style={styles.link}>선반 목록으로</Text>
+          <Text style={styles.link}>{t("backToList")}</Text>
         </Pressable>
       </View>
     );
@@ -274,7 +276,7 @@ export default function ShelfDetailScreen() {
             {spec.emoji}  {meta.name}
           </Text>
           <Text style={styles.subtitle}>
-            {spec.label} · {bottles.length}병
+            {t("subtitle", { theme: spec.label, count: bottles.length })}
           </Text>
         </View>
 
@@ -287,7 +289,7 @@ export default function ShelfDetailScreen() {
           style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.85 }]}
         >
           <Ionicons name="camera-outline" size={16} color="#0a0a0a" />
-          <Text style={styles.addBtnText}>사진 올리기</Text>
+          <Text style={styles.addBtnText}>{t("addPhoto")}</Text>
         </Pressable>
 
         {!meta.isBase && (
@@ -319,19 +321,19 @@ export default function ShelfDetailScreen() {
                         : styles.visibilityPillTextPrivate,
                     ]}
                   >
-                    {meta.isPublic ? "공개" : "비공개"}
+                    {meta.isPublic ? t("badgePublic") : t("badgePrivate")}
                   </Text>
                 </View>
                 <Text style={styles.visibilityHeadText}>
                   {meta.isPublic
-                    ? "커뮤니티에서 볼 수 있어요"
-                    : "나만 볼 수 있어요"}
+                    ? t("publicLineOn")
+                    : t("publicLineOff")}
                 </Text>
               </View>
               <Text style={styles.visibilityDesc}>
                 {meta.isPublic
-                  ? "눌러서 비공개로 전환"
-                  : "눌러서 공개 선반장에 올리기"}
+                  ? t("publicDescOn")
+                  : t("publicDescOff")}
               </Text>
             </View>
             <Ionicons
@@ -355,7 +357,7 @@ export default function ShelfDetailScreen() {
           {isEmpty && (
             <View style={styles.emptyOverlay} pointerEvents="box-none">
               <View style={styles.emptyCard}>
-                <Text style={styles.emptyText}>선반이 비어있어요.</Text>
+                <Text style={styles.emptyText}>{t("emptyShelf")}</Text>
                 <Pressable
                   onPress={() =>
                     router.push(
@@ -363,7 +365,7 @@ export default function ShelfDetailScreen() {
                     )
                   }
                 >
-                  <Text style={styles.emptyLink}>📷 이 선반에 사진으로 올리기 →</Text>
+                  <Text style={styles.emptyLink}>{t("emptyShelfCta")}</Text>
                 </Pressable>
               </View>
             </View>

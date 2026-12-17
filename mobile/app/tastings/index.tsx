@@ -7,15 +7,10 @@ import { useSession } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { COUNTRY_FLAG, formatScore } from "@/lib/format";
 import { tastingPhotoUrl } from "@/lib/uploads";
+import { useTranslation } from "@/lib/i18n-context";
 import type { WhiskyCountry, TastingVisibility } from "@/types/database";
 
 type Sort = "recent" | "score" | "likes";
-
-const SORTS: { value: Sort; label: string }[] = [
-  { value: "recent", label: "최근" },
-  { value: "score", label: "점수" },
-  { value: "likes", label: "좋아요" },
-];
 
 const PAGE = 20;
 
@@ -46,6 +41,12 @@ type Item = {
 export default function TastingsScreen() {
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileTasting.list");
+  const SORTS: { value: Sort; label: string }[] = [
+    { value: "recent", label: t("sortRecent") },
+    { value: "score", label: t("sortScore") },
+    { value: "likes", label: t("sortLikes") },
+  ];
   const [items, setItems] = useState<Item[]>([]);
   const [sort, setSort] = useState<Sort>("recent");
   const [loading, setLoading] = useState(true);
@@ -137,7 +138,7 @@ export default function TastingsScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: "테이스팅 노트" }} />
+      <Stack.Screen options={{ title: t("title") }} />
       <View style={styles.container}>
         <View style={styles.sortRow}>
           {SORTS.map((s) => (
@@ -175,13 +176,13 @@ export default function TastingsScreen() {
             loading ? (
               <ActivityIndicator color="#fbbf24" style={{ marginTop: 40 }} />
             ) : (
-              <Text style={styles.empty}>아직 공개된 노트가 없어요.</Text>
+              <Text style={styles.empty}>{t("empty")}</Text>
             )
           }
           renderItem={({ item }) => {
             const p = item.profile;
             const b = item.bottling;
-            const name = p?.display_name ?? p?.username ?? "익명";
+            const name = p?.display_name ?? p?.username ?? t("authorAnonymous");
             const photoUrl = item.photos?.[0] ? tastingPhotoUrl(item.photos[0]) : null;
             return (
               <Pressable
@@ -202,7 +203,7 @@ export default function TastingsScreen() {
                         <Text style={styles.authorName} numberOfLines={1}>
                           {name}
                           {item.user_id === session?.user.id && (
-                            <Text style={styles.selfBadge}>  · 내 노트</Text>
+                            <Text style={styles.selfBadge}>{t("selfBadge")}</Text>
                           )}
                         </Text>
                       </Pressable>
@@ -224,13 +225,13 @@ export default function TastingsScreen() {
                     <Text style={styles.score}>{formatScore(item.score)}</Text>
                   )}
                   {item.would_buy_again === true && (
-                    <Text style={styles.tagPos}>✓ 다시 살래요</Text>
+                    <Text style={styles.tagPos}>{t("buyAgainYes")}</Text>
                   )}
                   {item.would_buy_again === false && (
-                    <Text style={styles.tagNeg}>✗ 안 살래요</Text>
+                    <Text style={styles.tagNeg}>{t("buyAgainNo")}</Text>
                   )}
                   {item.value_for_money !== null && (
-                    <Text style={styles.tagMuted}>가성비 {item.value_for_money}/5</Text>
+                    <Text style={styles.tagMuted}>{t("valueForMoney", { value: item.value_for_money })}</Text>
                   )}
                 </View>
 
@@ -248,7 +249,7 @@ export default function TastingsScreen() {
 
                 <View style={styles.footer}>
                   <Text style={styles.footerText}>
-                    ♡ {item.like_count} · 💬 {item.comment_count}
+                    {t("footerCounts", { likes: item.like_count, comments: item.comment_count })}
                   </Text>
                 </View>
               </Pressable>

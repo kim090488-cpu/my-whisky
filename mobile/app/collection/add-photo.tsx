@@ -11,6 +11,7 @@ import { useSession } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { COLLECTION_CUTOUTS_BUCKET } from "@/lib/uploads";
 import { SHELF_THEMES } from "@/lib/shelves/theme";
+import { useTranslation } from "@/lib/i18n-context";
 import type { ShelfTheme } from "@/types/database";
 
 const API_BASE = process.env.EXPO_PUBLIC_API_BASE ?? "https://dswhiskey.com";
@@ -37,6 +38,7 @@ export default function AddPhotoScreen() {
   const router = useRouter();
   const { shelf_id } = useLocalSearchParams<{ shelf_id?: string }>();
   const { session } = useSession();
+  const { t } = useTranslation("mobileCollection.addPhoto");
 
   const [shelves, setShelves] = useState<ShelfOption[]>([]);
   const [shelfId, setShelfId] = useState<string>(shelf_id ?? "base");
@@ -92,7 +94,7 @@ export default function AddPhotoScreen() {
   async function pickFromCamera() {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert("카메라 권한이 필요해요");
+      Alert.alert(t("alertCameraPerm"));
       return;
     }
     const picked = await ImagePicker.launchCameraAsync({
@@ -107,7 +109,7 @@ export default function AddPhotoScreen() {
   async function pickFromLibrary() {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert("사진 라이브러리 권한이 필요해요");
+      Alert.alert(t("alertLibraryPerm"));
       return;
     }
     const picked = await ImagePicker.launchImageLibraryAsync({
@@ -139,7 +141,7 @@ export default function AddPhotoScreen() {
       // 세션 토큰 — API route가 Bearer로 유저 확인
       const { data: { session: s } } = await supabase.auth.getSession();
       const accessToken = s?.access_token;
-      if (!accessToken) throw new Error("세션 만료 — 다시 로그인해주세요");
+      if (!accessToken) throw new Error(t("errSessionExpired"));
 
       const resp = await fetch(`${API_BASE}/api/shelf/remove-background`, {
         method: "POST",
@@ -166,7 +168,7 @@ export default function AddPhotoScreen() {
       setCutoutUri(`data:image/png;base64,${uint8ToBase64(u8)}`);
       setStage("removed");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "배경 제거 실패");
+      setError(e instanceof Error ? e.message : t("errBgRemovalFail"));
       setStage("picker");
     }
   }
@@ -198,7 +200,7 @@ export default function AddPhotoScreen() {
 
       router.replace(`/collection/shelf/${shelfId}` as never);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "저장 실패");
+      setError(e instanceof Error ? e.message : t("errSaveFail"));
       setStage("removed");
     }
   }
@@ -216,7 +218,7 @@ export default function AddPhotoScreen() {
   if (!session) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>로그인 후 이용 가능합니다.</Text>
+        <Text style={styles.muted}>{t("loginRequired")}</Text>
       </View>
     );
   }
@@ -226,11 +228,11 @@ export default function AddPhotoScreen() {
       style={{ flex: 1, backgroundColor: "#0a0a0a" }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Stack.Screen options={{ title: "사진 올리기" }} />
+      <Stack.Screen options={{ title: t("title") }} />
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.title}>보틀 사진 올리기</Text>
+        <Text style={styles.title}>{t("heading")}</Text>
         <Text style={styles.subtitle}>
-          사진 선택 → AI 자동 배경 제거 → 선반에 추가
+          {t("subtitle")}
         </Text>
 
         {/* 미리보기 영역 */}
@@ -238,15 +240,15 @@ export default function AddPhotoScreen() {
           {stage === "picker" && (
             <View style={styles.previewEmpty}>
               <Ionicons name="image-outline" size={48} color="#404040" />
-              <Text style={styles.muted}>사진을 선택해주세요</Text>
+              <Text style={styles.muted}>{t("pickPrompt")}</Text>
             </View>
           )}
           {stage === "removing" && (
             <View style={styles.previewEmpty}>
               <ActivityIndicator color="#fbbf24" size="large" />
-              <Text style={styles.muted}>AI 배경 제거 중…</Text>
+              <Text style={styles.muted}>{t("removing")}</Text>
               <Text style={styles.hint}>
-                보통 5~15초 걸려요
+                {t("removingHint")}
               </Text>
             </View>
           )}
@@ -261,7 +263,7 @@ export default function AddPhotoScreen() {
               {stage === "saving" && (
                 <View style={styles.previewOverlay}>
                   <ActivityIndicator color="#fbbf24" />
-                  <Text style={{ color: "#fafafa", marginTop: 6 }}>저장 중…</Text>
+                  <Text style={{ color: "#fafafa", marginTop: 6 }}>{t("saving")}</Text>
                 </View>
               )}
             </>
@@ -282,14 +284,14 @@ export default function AddPhotoScreen() {
               style={({ pressed }) => [styles.actionBtn, styles.primaryAction, pressed && { opacity: 0.85 }]}
             >
               <Ionicons name="camera" size={18} color="#0a0a0a" />
-              <Text style={styles.primaryActionText}>촬영</Text>
+              <Text style={styles.primaryActionText}>{t("shoot")}</Text>
             </Pressable>
             <Pressable
               onPress={pickFromLibrary}
               style={({ pressed }) => [styles.actionBtn, styles.secondaryAction, pressed && { opacity: 0.85 }]}
             >
               <Ionicons name="images-outline" size={18} color="#fafafa" />
-              <Text style={styles.secondaryActionText}>갤러리</Text>
+              <Text style={styles.secondaryActionText}>{t("gallery")}</Text>
             </Pressable>
           </View>
         )}
@@ -301,15 +303,15 @@ export default function AddPhotoScreen() {
               style={({ pressed }) => [styles.retakeBtn, pressed && { opacity: 0.7 }]}
             >
               <Ionicons name="refresh" size={14} color="#a3a3a3" />
-              <Text style={styles.retakeText}>다시 선택</Text>
+              <Text style={styles.retakeText}>{t("retake")}</Text>
             </Pressable>
 
             {/* 선반 선택 */}
             <View style={styles.formCard}>
-              <Text style={styles.label}>어느 선반에 올릴까요?</Text>
+              <Text style={styles.label}>{t("chooseShelfLabel")}</Text>
               <View style={styles.chipRow}>
                 <ShelfChip
-                  label="🪵 기본"
+                  label={t("baseShelfChip")}
                   selected={shelfId === "base"}
                   onPress={() => setShelfId("base")}
                 />
@@ -328,26 +330,26 @@ export default function AddPhotoScreen() {
                   onPress={() => router.push("/collection/shelf/new" as never)}
                   style={({ pressed }) => [styles.chip, styles.chipDashed, pressed && { opacity: 0.7 }]}
                 >
-                  <Text style={styles.chipDashedText}>+ 새 선반</Text>
+                  <Text style={styles.chipDashedText}>{t("newShelfChip")}</Text>
                 </Pressable>
               </View>
             </View>
 
             {/* 보틀링 검색 */}
             <View style={styles.formCard}>
-              <Text style={styles.label}>어느 보틀링인가요?</Text>
+              <Text style={styles.label}>{t("chooseBottlingLabel")}</Text>
               <TextInput
                 value={query}
-                onChangeText={(t) => {
-                  setQuery(t);
+                onChangeText={(txt) => {
+                  setQuery(txt);
                   setSelectedBottling(null);
                 }}
-                placeholder="맥캘란 12년..."
+                placeholder={t("bottlingPlaceholder")}
                 placeholderTextColor="#525252"
                 style={styles.input}
               />
               {searching && (
-                <Text style={styles.hint}>검색 중...</Text>
+                <Text style={styles.hint}>{t("searching")}</Text>
               )}
               {!selectedBottling && bottlings.length > 0 && (
                 <View style={styles.searchResults}>
@@ -366,7 +368,7 @@ export default function AddPhotoScreen() {
                     >
                       <Text style={styles.searchName}>{b.name_kr ?? b.name}</Text>
                       <Text style={styles.searchDist}>
-                        {b.distillery_name_kr ?? b.distillery_name ?? "증류소 미상"}
+                        {b.distillery_name_kr ?? b.distillery_name ?? t("distilleryUnknown")}
                       </Text>
                     </Pressable>
                   ))}
@@ -374,7 +376,7 @@ export default function AddPhotoScreen() {
               )}
               {query.trim().length > 0 && !searching && bottlings.length === 0 && !selectedBottling && (
                 <Text style={styles.hint}>
-                  결과 없음 — 보틀링을 먼저 등록해주세요
+                  {t("emptyResults")}
                 </Text>
               )}
             </View>
@@ -389,7 +391,7 @@ export default function AddPhotoScreen() {
               ]}
             >
               <Ionicons name="checkmark" size={18} color="#0a0a0a" />
-              <Text style={styles.saveBtnText}>선반에 올리기</Text>
+              <Text style={styles.saveBtnText}>{t("putOnShelf")}</Text>
             </Pressable>
           </>
         )}

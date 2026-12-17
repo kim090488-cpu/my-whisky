@@ -7,6 +7,7 @@ import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/auth-context";
 import { COUNTRY_FLAG, formatAge, formatAbv } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n-context";
 import type { WhiskyCountry } from "@/types/database";
 
 type Bottling = {
@@ -27,17 +28,19 @@ const SELECT =
   "id, name, name_kr, age_years, abv, distillery_name, distillery_name_kr, country, region, avg_score, tasting_count";
 
 type BarcodeSource = "manufacturer" | "importer" | "retailer" | "unknown";
-const SOURCE_OPTIONS: { key: BarcodeSource; label: string }[] = [
-  { key: "manufacturer", label: "제조사 원본" },
-  { key: "importer", label: "한글 수입 스티커" },
-  { key: "retailer", label: "유통사 부착" },
-  { key: "unknown", label: "모름" },
-];
 
 export default function LinkBarcode() {
   const { barcode } = useLocalSearchParams<{ barcode?: string }>();
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileWhisky.link");
+  const { t: tBarcodeLong } = useTranslation("mobileWhisky.barcodeSourceLong");
+  const SOURCE_OPTIONS: { key: BarcodeSource; label: string }[] = [
+    { key: "manufacturer", label: tBarcodeLong("manufacturer") },
+    { key: "importer", label: tBarcodeLong("importer") },
+    { key: "retailer", label: tBarcodeLong("retailer") },
+    { key: "unknown", label: tBarcodeLong("unknown") },
+  ];
 
   const [q, setQ] = useState("");
   const [items, setItems] = useState<Bottling[]>([]);
@@ -110,10 +113,10 @@ export default function LinkBarcode() {
           router.replace(`/whiskies/${bottlingId}` as never);
           return;
         }
-        Alert.alert("연결 실패", "이 바코드는 이미 다른 위스키에 등록되어 있어요.");
+        Alert.alert(t("alertLinkFailTitle"), t("alertLinkFailMsgDup"));
         return;
       }
-      Alert.alert("연결 실패", insertError.message);
+      Alert.alert(t("alertLinkFailTitle"), insertError.message);
       return;
     }
     router.replace(`/whiskies/${bottlingId}` as never);
@@ -122,21 +125,21 @@ export default function LinkBarcode() {
   if (!session) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: "바코드 연결" }} />
-        <Text style={styles.muted}>로그인 후 이용 가능합니다.</Text>
+        <Stack.Screen options={{ title: t("title") }} />
+        <Text style={styles.muted}>{t("loginRequired")}</Text>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: "바코드 연결" }} />
+      <Stack.Screen options={{ title: t("title") }} />
       <View style={styles.barcodeCard}>
-        <Text style={styles.barcodeLabel}>연결할 바코드</Text>
-        <Text style={styles.barcodeValue}>{barcode ?? "(없음)"}</Text>
+        <Text style={styles.barcodeLabel}>{t("labelConnect")}</Text>
+        <Text style={styles.barcodeValue}>{barcode ?? t("barcodeFallback")}</Text>
       </View>
 
-      <Text style={styles.sourceLabel}>바코드 종류</Text>
+      <Text style={styles.sourceLabel}>{t("labelKind")}</Text>
       <View style={styles.sourceRow}>
         {SOURCE_OPTIONS.map((opt) => (
           <Pressable
@@ -155,12 +158,12 @@ export default function LinkBarcode() {
         ))}
       </View>
 
-      <Text style={styles.lead}>기존 카탈로그에서 이 병에 해당하는 위스키를 찾아 선택하면 바코드가 연결돼요.</Text>
+      <Text style={styles.lead}>{t("lead")}</Text>
 
       <TextInput
         value={q}
         onChangeText={setQ}
-        placeholder="위스키 이름·증류소로 검색"
+        placeholder={t("searchPlaceholder")}
         placeholderTextColor="#525252"
         returnKeyType="search"
         autoCorrect={false}
@@ -190,13 +193,13 @@ export default function LinkBarcode() {
                     <Text style={styles.scoreCount}>({item.tasting_count})</Text>
                   </View>
                 ) : (
-                  <Text style={styles.noNote}>노트 없음</Text>
+                  <Text style={styles.noNote}>{t("noNote")}</Text>
                 )}
               </View>
               <Text style={styles.cardName} numberOfLines={2}>{item.name_kr ?? item.name}</Text>
               <Text style={styles.cardMeta}>
                 {formatAge(item.age_years)} · {formatAbv(item.abv)}
-                {isLinking ? "  ·  연결 중…" : ""}
+                {isLinking ? t("linking") : ""}
               </Text>
             </Pressable>
           );
@@ -205,9 +208,9 @@ export default function LinkBarcode() {
           loading ? (
             <ActivityIndicator color="#fbbf24" style={{ marginTop: 40 }} />
           ) : q.trim() ? (
-            <Text style={styles.empty}>"{q}"에 대한 결과가 없어요.{"\n"}아래 버튼으로 새 위스키를 등록하세요.</Text>
+            <Text style={styles.empty}>{t("emptyWithQuery", { q })}</Text>
           ) : (
-            <Text style={styles.empty}>검색어를 입력하세요.</Text>
+            <Text style={styles.empty}>{t("emptyNoQuery")}</Text>
           )
         }
         contentContainerStyle={{ padding: 12, gap: 8, paddingBottom: 100 }}
@@ -219,7 +222,7 @@ export default function LinkBarcode() {
           onPress={() => router.replace(`/(tabs)/whiskies/new?barcode=${encodeURIComponent(barcode ?? "")}` as never)}
           style={({ pressed }) => [styles.registerBtn, pressed && { opacity: 0.85 }]}
         >
-          <Text style={styles.registerBtnText}>+ 새 위스키로 등록</Text>
+          <Text style={styles.registerBtnText}>{t("registerNew")}</Text>
         </Pressable>
       </View>
     </View>
