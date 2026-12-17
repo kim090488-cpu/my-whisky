@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { createTasting, updateTasting, deleteTasting } from "@/lib/tastings/actions";
 import { TastingPhotoPicker } from "@/components/upload/tasting-photo-picker";
 import { TagInput } from "@/components/tag-input";
@@ -94,6 +95,7 @@ export function TastingFormFull({
   tagSuggestions?: string[];
 }) {
   const router = useRouter();
+  const t = useTranslations("tasting.form");
   const isEdit = !!edit;
   const [state, setState] = useState<FormState>(() =>
     edit ? { ...blankState(), ...edit.initial } : blankState(),
@@ -131,14 +133,14 @@ export function TastingFormFull({
   // draft autosave (create 모드만)
   useEffect(() => {
     if (isEdit) return;
-    const t = setInterval(() => {
+    const iv = setInterval(() => {
       try {
         localStorage.setItem(draftKey, JSON.stringify(state));
       } catch {
         // ignore
       }
     }, DRAFT_INTERVAL_MS);
-    return () => clearInterval(t);
+    return () => clearInterval(iv);
   }, [state, draftKey, isEdit]);
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) =>
@@ -194,10 +196,10 @@ export function TastingFormFull({
     setError(null);
 
     // 클라이언트 필수 체크 (서버에서도 다시 체크되지만 빠른 피드백)
-    if (!state.score) return setError("종합 점수를 입력해주세요.");
-    if (!state.notes.trim()) return setError("한 줄이라도 후기를 적어주세요.");
-    if (!state.would_buy_again) return setError("다시 살지 여부를 선택해주세요.");
-    if (!state.value_for_money) return setError("가성비를 선택해주세요.");
+    if (!state.score) return setError(t("errorScoreRequired"));
+    if (!state.notes.trim()) return setError(t("errorNotesRequired"));
+    if (!state.would_buy_again) return setError(t("errorBuyAgainRequired"));
+    if (!state.value_for_money) return setError(t("errorValueRequired"));
 
     const fd = new FormData();
     fd.set("bottling_id", bottlingId);
@@ -264,27 +266,31 @@ export function TastingFormFull({
     <form onSubmit={handleSubmit} className="space-y-8">
       {draftRestored ? (
         <div className="flex items-center justify-between rounded-md border border-amber-700/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
-          <span>저장됐던 작성 중인 노트를 불러왔어요.</span>
+          <span>{t("draftRestored")}</span>
           <button
             type="button"
             onClick={discardDraft}
             className="rounded px-2 py-0.5 text-amber-300 hover:bg-amber-400/20"
           >
-            새로 작성
+            {t("draftStartFresh")}
           </button>
         </div>
       ) : !isEdit ? (
         <div className="rounded-md border border-border bg-card/40 px-3 py-2 text-xs text-muted-foreground">
           <span aria-hidden className="mr-1.5">✎</span>
-          작성 중인 내용은 5초마다 자동 저장돼요. 실수로 창을 닫아도 다시 이어서 쓸 수 있어요.
+          {t("draftAutosaveHint")}
         </div>
       ) : null}
 
       <StepIndicator
+        ariaLabel={t("stepIndicatorLabel")}
+        stepDoneLabel={t("stepDone")}
+        stepProgressTpl={(filled, total) => t("stepProgress", { filled, total })}
+        stepOptionalLabel={t("stepOptional")}
         steps={[
           {
             id: "step-required",
-            label: "살까 말까",
+            label: t("stepRequired"),
             filled: requiredFilled,
             total: requiredTotal,
             done: requiredDone,
@@ -292,7 +298,7 @@ export function TastingFormFull({
           },
           {
             id: "step-meta",
-            label: "세부",
+            label: t("stepMeta"),
             filled: metaFilled,
             total: metaTotal,
             done: false,
@@ -300,12 +306,15 @@ export function TastingFormFull({
           },
           {
             id: "step-advanced",
-            label: "더 자세히",
+            label: t("stepAdvanced"),
             filled: optionalFilled,
             total: 0,
             done: false,
             required: false,
-            hint: optionalFilled > 0 ? `${optionalFilled}개 채움` : "옵션",
+            hint:
+              optionalFilled > 0
+                ? t("stepOptionalFilled", { count: optionalFilled })
+                : t("stepOptional"),
           },
         ]}
       />
@@ -315,10 +324,10 @@ export function TastingFormFull({
         id="step-required"
         className="space-y-6 scroll-mt-4 rounded-xl border border-border bg-card/40 p-6"
       >
-        <SectionHeader title="이 위스키, 살까 말까?" subtitle="다른 사람들의 결정에 도움이 됩니다" />
+        <SectionHeader title={t("sectionRequiredTitle")} subtitle={t("sectionRequiredSubtitle")} />
 
         {/* 1. 종합 점수 */}
-        <Field label="종합 점수" required>
+        <Field label={t("scoreLabel")} required>
           <div className="flex items-center gap-3">
             <input
               type="number"
@@ -326,52 +335,52 @@ export function TastingFormFull({
               max={100}
               value={state.score}
               onChange={(e) => set("score", e.target.value)}
-              placeholder="0–100"
+              placeholder={t("scorePlaceholder")}
               className="w-28 rounded-md border border-border bg-background px-3 py-2 text-lg font-medium focus:border-amber-400 focus:outline-none"
             />
-            <span className="text-xs text-muted-foreground">예: 80 = 좋음, 90+ = 매우 좋음</span>
+            <span className="text-xs text-muted-foreground">{t("scoreHint")}</span>
           </div>
         </Field>
 
         {/* 2. 후기 */}
-        <Field label="후기" required hint="향·맛·여운·총평 자유롭게">
+        <Field label={t("notesLabel")} required hint={t("notesHint")}>
           <textarea
             rows={6}
             value={state.notes}
             onChange={(e) => set("notes", e.target.value)}
-            placeholder="첫 향, 입에 머금었을 때, 삼킨 후 여운, 누구에게 추천하고 싶은지…"
+            placeholder={t("notesPlaceholder")}
             className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm leading-relaxed focus:border-amber-400 focus:outline-none"
           />
         </Field>
 
         {/* 3. 다시 살래요? */}
-        <Field label="다시 살래요?" required>
+        <Field label={t("buyAgainLabel")} required>
           <div className="flex gap-2">
             <SegBtn
               active={state.would_buy_again === "true"}
               onClick={() => set("would_buy_again", "true")}
             >
-              네, 또 살래요
+              {t("buyAgainYes")}
             </SegBtn>
             <SegBtn
               active={state.would_buy_again === "false"}
               onClick={() => set("would_buy_again", "false")}
             >
-              아니요
+              {t("buyAgainNo")}
             </SegBtn>
           </div>
         </Field>
 
         {/* 4. 가성비 1-5 */}
-        <Field label="가성비" required hint="가격 대비 만족도">
+        <Field label={t("valueLabel")} required hint={t("valueHint")}>
           <div className="flex flex-wrap gap-2">
             {(
               [
-                [1, "별로"],
-                [2, "그저"],
-                [3, "적정"],
-                [4, "좋음"],
-                [5, "최고"],
+                [1, t("value1")],
+                [2, t("value2")],
+                [3, t("value3")],
+                [4, t("value4")],
+                [5, t("value5")],
               ] as const
             ).map(([n, label]) => {
               const active = state.value_for_money === String(n);
@@ -403,20 +412,20 @@ export function TastingFormFull({
         </Field>
 
         {/* 5. 누구에게 추천 (선택) */}
-        <Field label="누구에게 추천하시나요" hint="중복 선택 · 모르겠으면 비워두세요">
+        <Field label={t("recommendedForLabel")} hint={t("recommendedForHint")}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {(
               [
-                ["beginner",     "초보자"],
-                ["intermediate", "중급"],
-                ["expert",       "전문가"],
-                ["gift",         "선물용"],
+                ["beginner", t("recommendedBeginner")],
+                ["intermediate", t("recommendedIntermediate")],
+                ["expert", t("recommendedExpert")],
+                ["gift", t("recommendedGift")],
               ] as const
             ).map(([kind, label]) => (
               <ChipBtn
                 key={kind}
-                active={state.recommended_for.includes(kind)}
-                onClick={() => toggleRecommendedFor(kind)}
+                active={state.recommended_for.includes(kind as RecommendedForKind)}
+                onClick={() => toggleRecommendedFor(kind as RecommendedForKind)}
               >
                 {label}
               </ChipBtn>
@@ -428,7 +437,7 @@ export function TastingFormFull({
       {/* ════ 메타 ═══════════════════════════════════════════════════════ */}
       <section id="step-meta" className="scroll-mt-4 space-y-6">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Field label="테이스팅 날짜">
+        <Field label={t("tastedAtLabel")}>
           <input
             type="date"
             value={state.tasted_at}
@@ -436,41 +445,41 @@ export function TastingFormFull({
             className={fieldCls}
           />
         </Field>
-        <Field label="색상" hint="기본 색감 또는 자유 입력">
+        <Field label={t("colorLabel")} hint={t("colorHint")}>
           <input
             type="text"
             list="whisky-colors"
             value={state.color}
             onChange={(e) => set("color", e.target.value)}
-            placeholder="옅은 황금"
+            placeholder={t("colorPlaceholder")}
             className={fieldCls}
           />
           <datalist id="whisky-colors">
-            <option value="옅은 황금" />
-            <option value="황금" />
-            <option value="짙은 황금" />
-            <option value="호박" />
-            <option value="짙은 호박" />
-            <option value="구릿빛" />
-            <option value="마호가니" />
-            <option value="짙은 적갈색" />
+            <option value={t("colorOpt1")} />
+            <option value={t("colorOpt2")} />
+            <option value={t("colorOpt3")} />
+            <option value={t("colorOpt4")} />
+            <option value={t("colorOpt5")} />
+            <option value={t("colorOpt6")} />
+            <option value={t("colorOpt7")} />
+            <option value={t("colorOpt8")} />
           </datalist>
         </Field>
-        <Field label="공개 범위">
+        <Field label={t("visibilityLabel")}>
           <select
             value={state.visibility}
             onChange={(e) => set("visibility", e.target.value as TastingVisibility)}
             className={fieldCls}
           >
-            <option value="public">공개</option>
-            <option value="followers">팔로워만</option>
-            <option value="private">비공개</option>
+            <option value="public">{t("visibilityPublic")}</option>
+            <option value="followers">{t("visibilityFollowers")}</option>
+            <option value="private">{t("visibilityPrivate")}</option>
           </select>
         </Field>
       </div>
 
       {/* 사진 */}
-      <Field label="사진" hint="최대 3장, 15MB 이하">
+      <Field label={t("photosLabel")} hint={t("photosHint")}>
         <TastingPhotoPicker
           userId={userId}
           paths={state.photos}
@@ -479,7 +488,7 @@ export function TastingFormFull({
       </Field>
 
       {/* 자유 태그 */}
-      <Field label="태그" hint="자유롭게 · 예: #피트, #입문, #선물용 · 최대 10개">
+      <Field label={t("tagsLabel")} hint={t("tagsHint")}>
         <TagInput
           value={state.tags}
           onChange={(next) => set("tags", next)}
@@ -495,8 +504,8 @@ export function TastingFormFull({
           onChange={(e) => set("bottle_owned_verified", e.target.checked)}
           className="size-4 accent-amber-400"
         />
-        <span className="text-foreground">이 보틀을 직접 보유하고 있어요</span>
-        <span className="text-[10px] text-muted-foreground/70">— 다른 사용자에게 신뢰 신호로 표시돼요</span>
+        <span className="text-foreground">{t("ownedLabel")}</span>
+        <span className="text-[10px] text-muted-foreground/70">{t("ownedHint")}</span>
       </label>
       </section>
 
@@ -507,7 +516,7 @@ export function TastingFormFull({
           onClick={() => setShowAdvanced((v) => !v)}
           className="flex w-full items-center justify-between rounded-md border border-border px-4 py-3 text-sm font-medium hover:border-foreground/30"
         >
-          <span>더 자세히 (옵션) — flavor wheel · 구매 정보 · 페어링</span>
+          <span>{t("advancedToggle")}</span>
           <ChevronDown className={`size-4 transition-transform ${showAdvanced ? "rotate-180" : ""}`} />
         </button>
 
@@ -516,31 +525,73 @@ export function TastingFormFull({
             {/* Flavor wheel */}
             <div>
               <div className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Flavor wheel · 1~10
+                {t("flavorWheelTitle")}
               </div>
               <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-                <Slider10 label="단맛" value={state.sweetness}
-                  onChange={(v) => set("sweetness", v)} />
-                <Slider10 label="스모키" value={state.smokiness}
-                  onChange={(v) => set("smokiness", v)} />
-                <Slider10 label="스파이시" value={state.spiciness}
-                  onChange={(v) => set("spiciness", v)} />
-                <Slider10 label="부드러움" value={state.smoothness}
-                  onChange={(v) => set("smoothness", v)} />
-                <Slider10 label="복잡도" value={state.complexity}
-                  onChange={(v) => set("complexity", v)} />
-                <Slider10 label="여운 길이" value={state.finish_length}
-                  onChange={(v) => set("finish_length", v)} />
+                <Slider10
+                  label={t("flavorSweet")}
+                  value={state.sweetness}
+                  onChange={(v) => set("sweetness", v)}
+                  clearAria={t("sliderClear", { label: t("flavorSweet") })}
+                  startTitle={t("sliderStart", { label: t("flavorSweet") })}
+                  startLabel={t("sliderStartLabel")}
+                  ariaLabel={t("sliderAria", { label: t("flavorSweet") })}
+                />
+                <Slider10
+                  label={t("flavorSmoky")}
+                  value={state.smokiness}
+                  onChange={(v) => set("smokiness", v)}
+                  clearAria={t("sliderClear", { label: t("flavorSmoky") })}
+                  startTitle={t("sliderStart", { label: t("flavorSmoky") })}
+                  startLabel={t("sliderStartLabel")}
+                  ariaLabel={t("sliderAria", { label: t("flavorSmoky") })}
+                />
+                <Slider10
+                  label={t("flavorSpicy")}
+                  value={state.spiciness}
+                  onChange={(v) => set("spiciness", v)}
+                  clearAria={t("sliderClear", { label: t("flavorSpicy") })}
+                  startTitle={t("sliderStart", { label: t("flavorSpicy") })}
+                  startLabel={t("sliderStartLabel")}
+                  ariaLabel={t("sliderAria", { label: t("flavorSpicy") })}
+                />
+                <Slider10
+                  label={t("flavorSmooth")}
+                  value={state.smoothness}
+                  onChange={(v) => set("smoothness", v)}
+                  clearAria={t("sliderClear", { label: t("flavorSmooth") })}
+                  startTitle={t("sliderStart", { label: t("flavorSmooth") })}
+                  startLabel={t("sliderStartLabel")}
+                  ariaLabel={t("sliderAria", { label: t("flavorSmooth") })}
+                />
+                <Slider10
+                  label={t("flavorComplex")}
+                  value={state.complexity}
+                  onChange={(v) => set("complexity", v)}
+                  clearAria={t("sliderClear", { label: t("flavorComplex") })}
+                  startTitle={t("sliderStart", { label: t("flavorComplex") })}
+                  startLabel={t("sliderStartLabel")}
+                  ariaLabel={t("sliderAria", { label: t("flavorComplex") })}
+                />
+                <Slider10
+                  label={t("flavorFinish")}
+                  value={state.finish_length}
+                  onChange={(v) => set("finish_length", v)}
+                  clearAria={t("sliderClear", { label: t("flavorFinish") })}
+                  startTitle={t("sliderStart", { label: t("flavorFinish") })}
+                  startLabel={t("sliderStartLabel")}
+                  ariaLabel={t("sliderAria", { label: t("flavorFinish") })}
+                />
               </div>
             </div>
 
             {/* 구매 정보 */}
             <div>
               <div className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                구매 정보
+                {t("purchaseInfoTitle")}
               </div>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <Field label="구매가">
+                <Field label={t("purchasePriceLabel")}>
                   <input
                     type="number"
                     min={0}
@@ -551,7 +602,7 @@ export function TastingFormFull({
                     className={fieldCls}
                   />
                 </Field>
-                <Field label="통화">
+                <Field label={t("purchaseCurrencyLabel")}>
                   <select
                     value={state.purchase_currency}
                     onChange={(e) => set("purchase_currency", e.target.value)}
@@ -571,36 +622,36 @@ export function TastingFormFull({
                     <option value="TWD">TWD</option>
                   </select>
                 </Field>
-                <Field label="구매 국가">
+                <Field label={t("purchaseCountryLabel")}>
                   <input
                     type="text"
                     list="purchase-countries"
                     value={state.purchase_country}
                     onChange={(e) => set("purchase_country", e.target.value)}
-                    placeholder="한국"
+                    placeholder={t("purchaseCountryPlaceholder")}
                     className={fieldCls}
                   />
                   <datalist id="purchase-countries">
-                    <option value="한국" />
-                    <option value="일본" />
-                    <option value="미국" />
-                    <option value="영국" />
-                    <option value="독일" />
-                    <option value="프랑스" />
-                    <option value="홍콩" />
-                    <option value="싱가포르" />
-                    <option value="대만" />
-                    <option value="호주" />
-                    <option value="캐나다" />
-                    <option value="스위스" />
+                    <option value={t("purchaseCountryOpt1")} />
+                    <option value={t("purchaseCountryOpt2")} />
+                    <option value={t("purchaseCountryOpt3")} />
+                    <option value={t("purchaseCountryOpt4")} />
+                    <option value={t("purchaseCountryOpt5")} />
+                    <option value={t("purchaseCountryOpt6")} />
+                    <option value={t("purchaseCountryOpt7")} />
+                    <option value={t("purchaseCountryOpt8")} />
+                    <option value={t("purchaseCountryOpt9")} />
+                    <option value={t("purchaseCountryOpt10")} />
+                    <option value={t("purchaseCountryOpt11")} />
+                    <option value={t("purchaseCountryOpt12")} />
                   </datalist>
                 </Field>
-                <Field label="구매처">
+                <Field label={t("purchasePlaceLabel")}>
                   <input
                     type="text"
                     value={state.purchased_at_place}
                     onChange={(e) => set("purchased_at_place", e.target.value)}
-                    placeholder="롯데마트, 바틀샵 …"
+                    placeholder={t("purchasePlacePlaceholder")}
                     className={fieldCls}
                   />
                 </Field>
@@ -608,24 +659,24 @@ export function TastingFormFull({
             </div>
 
             {/* 페어링 */}
-            <Field label="잘 어울리는 음식" hint="여러 개면 쉼표로 — 예: 다크초콜릿, 치즈케이크">
+            <Field label={t("pairingLabel")} hint={t("pairingHint")}>
               <input
                 type="text"
                 list="food-pairings"
                 value={state.food_pairing}
                 onChange={(e) => set("food_pairing", e.target.value)}
-                placeholder="다크초콜릿, 견과류"
+                placeholder={t("pairingPlaceholder")}
                 className={fieldCls}
               />
               <datalist id="food-pairings">
-                <option value="다크초콜릿" />
-                <option value="견과류" />
-                <option value="치즈" />
-                <option value="치즈케이크" />
-                <option value="시가" />
-                <option value="훈제연어" />
-                <option value="스테이크" />
-                <option value="과일" />
+                <option value={t("pairingOpt1")} />
+                <option value={t("pairingOpt2")} />
+                <option value={t("pairingOpt3")} />
+                <option value={t("pairingOpt4")} />
+                <option value={t("pairingOpt5")} />
+                <option value={t("pairingOpt6")} />
+                <option value={t("pairingOpt7")} />
+                <option value={t("pairingOpt8")} />
               </datalist>
             </Field>
           </div>
@@ -644,11 +695,11 @@ export function TastingFormFull({
           disabled={pending}
           className="rounded-md bg-amber-400 px-5 py-2 text-sm font-medium text-neutral-950 hover:bg-amber-300 disabled:opacity-50"
         >
-          {pending ? "저장 중…" : isEdit ? "수정 저장" : "노트 저장"}
+          {pending ? t("savePending") : isEdit ? t("submitEdit") : t("submitCreate")}
         </button>
         {!requiredDone && !pending && (
           <span className="text-xs text-muted-foreground">
-            필수 {requiredTotal - requiredFilled}개 남음 · 살까 말까 섹션을 확인해주세요
+            {t("requiredRemaining", { count: requiredTotal - requiredFilled })}
           </span>
         )}
         <button
@@ -658,26 +709,26 @@ export function TastingFormFull({
           }
           className="rounded-md border border-border px-5 py-2 text-sm text-muted-foreground hover:border-foreground/30 hover:text-foreground"
         >
-          취소
+          {t("cancel")}
         </button>
         {isEdit &&
           (confirmDelete ? (
             <span className="ml-auto flex items-center gap-2 text-xs">
-              <span className="text-rose-300">정말 삭제할까요?</span>
+              <span className="text-rose-300">{t("confirmDeletePrompt")}</span>
               <button
                 type="button"
                 onClick={handleDelete}
                 disabled={pending}
                 className="rounded-md border border-rose-700 bg-rose-900/30 px-3 py-1.5 text-xs text-rose-200 hover:bg-rose-900/50 disabled:opacity-50"
               >
-                {pending ? "삭제 중…" : "삭제"}
+                {pending ? t("deletePending") : t("deleteConfirm")}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
                 className="rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground hover:border-foreground/30 hover:text-foreground"
               >
-                취소
+                {t("deleteCancel")}
               </button>
             </span>
           ) : (
@@ -687,7 +738,7 @@ export function TastingFormFull({
               className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-rose-700/40 px-3 py-1.5 text-xs text-rose-300/80 hover:border-rose-500/60 hover:text-rose-300"
             >
               <Trash2 className="size-3.5" />
-              노트 삭제
+              {t("deleteButton")}
             </button>
           ))}
       </div>
@@ -710,14 +761,26 @@ type Step = {
   hint?: string;
 };
 
-function StepIndicator({ steps }: { steps: Step[] }) {
+function StepIndicator({
+  steps,
+  ariaLabel,
+  stepDoneLabel,
+  stepProgressTpl,
+  stepOptionalLabel,
+}: {
+  steps: Step[];
+  ariaLabel: string;
+  stepDoneLabel: string;
+  stepProgressTpl: (filled: number, total: number) => string;
+  stepOptionalLabel: string;
+}) {
   const scrollTo = (id: string) => {
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   return (
     <nav
-      aria-label="작성 진행"
+      aria-label={ariaLabel}
       className="sticky top-14 z-30 flex items-stretch gap-2 rounded-lg border border-border bg-card/90 p-1.5 text-xs backdrop-blur supports-[backdrop-filter]:bg-card/70"
     >
       {steps.map((s, i) => {
@@ -755,10 +818,10 @@ function StepIndicator({ steps }: { steps: Step[] }) {
               <span className="block truncate text-[10px] text-muted-foreground/80">
                 {s.required
                   ? s.done
-                    ? "완료"
-                    : `${s.filled}/${s.total} 채움`
+                    ? stepDoneLabel
+                    : stepProgressTpl(s.filled, s.total)
                   : s.hint ??
-                    (s.total > 0 ? `${s.filled}/${s.total}` : "옵션")}
+                    (s.total > 0 ? `${s.filled}/${s.total}` : stepOptionalLabel)}
               </span>
             </span>
           </button>
@@ -849,10 +912,15 @@ function ChipBtn({
 
 function Slider10({
   label, value, onChange,
+  clearAria, startTitle, startLabel, ariaLabel,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
+  clearAria: string;
+  startTitle: string;
+  startLabel: string;
+  ariaLabel: string;
 }) {
   const set = value !== "";
   return (
@@ -866,7 +934,7 @@ function Slider10({
               type="button"
               onClick={() => onChange("")}
               className="text-[10px] text-muted-foreground hover:text-foreground"
-              aria-label={`${label} 입력 취소`}
+              aria-label={clearAria}
             >
               ✕
             </button>
@@ -875,10 +943,10 @@ function Slider10({
           <button
             type="button"
             onClick={() => onChange("5")}
-            title={`${label} 기록 시작`}
+            title={startTitle}
             className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground/80 hover:border-foreground/30 hover:text-foreground"
           >
-            <span aria-hidden>+</span> 기록
+            <span aria-hidden>+</span> {startLabel}
           </button>
         )}
       </div>
@@ -890,7 +958,7 @@ function Slider10({
         value={set ? value : "5"}
         onChange={(e) => onChange(e.target.value)}
         disabled={!set}
-        aria-label={`${label} 점수`}
+        aria-label={ariaLabel}
         className={`w-full accent-amber-400 transition-opacity ${
           set ? "" : "cursor-not-allowed opacity-25"
         }`}

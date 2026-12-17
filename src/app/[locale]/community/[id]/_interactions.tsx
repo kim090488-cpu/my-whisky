@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   toggleCommunityLike,
   addCommunityComment,
@@ -69,6 +70,7 @@ export function CommunityCommentForm({
   loginHref: string;
 }) {
   const router = useRouter();
+  const t = useTranslations("community.comment");
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -77,9 +79,9 @@ export function CommunityCommentForm({
     return (
       <p className="text-xs text-muted-foreground">
         <Link href={loginHref} className="text-amber-300 hover:underline">
-          로그인
-        </Link>{" "}
-        후 댓글을 작성할 수 있어요.
+          {t("loginIntro")}
+        </Link>
+        {t("loginAfter")}
       </p>
     );
   }
@@ -111,7 +113,7 @@ export function CommunityCommentForm({
           onChange={(e) => setBody(e.target.value)}
           rows={2}
           maxLength={2000}
-          placeholder="댓글 작성…"
+          placeholder={t("placeholder")}
           className="flex-1 resize-none rounded-md border border-border bg-card px-2.5 py-1.5 text-sm focus:border-amber-400 focus:outline-none"
         />
         <button
@@ -119,7 +121,7 @@ export function CommunityCommentForm({
           disabled={pending || !body.trim()}
           className="rounded-md bg-amber-400 px-3 py-1.5 text-xs font-medium text-neutral-950 hover:bg-amber-300 disabled:opacity-50"
         >
-          {pending ? "…" : "등록"}
+          {pending ? t("pending") : t("submit")}
         </button>
       </div>
       {error && <p className="text-xs text-red-300">{error}</p>}
@@ -134,10 +136,11 @@ export function DeleteCommunityCommentButton({
   postId: string;
 }) {
   const router = useRouter();
+  const t = useTranslations("community.detail");
   const [pending, startTransition] = useTransition();
 
   function handleClick() {
-    if (!confirm("이 댓글을 삭제할까요?")) return;
+    if (!confirm(t("confirmDeleteComment"))) return;
     startTransition(async () => {
       const fd = new FormData();
       fd.set("comment_id", commentId);
@@ -155,16 +158,17 @@ export function DeleteCommunityCommentButton({
       disabled={pending}
       className="text-[10px] text-muted-foreground/70 hover:text-rose-400"
     >
-      삭제
+      {t("deleteCommentButton")}
     </button>
   );
 }
 
 export function DeleteCommunityPostButton({ postId }: { postId: string }) {
+  const t = useTranslations("community.detail");
   const [pending, startTransition] = useTransition();
 
   function handleClick() {
-    if (!confirm("이 게시글을 삭제할까요?")) return;
+    if (!confirm(t("confirmDeletePost"))) return;
     startTransition(async () => {
       const fd = new FormData();
       fd.set("post_id", postId);
@@ -181,7 +185,7 @@ export function DeleteCommunityPostButton({ postId }: { postId: string }) {
       disabled={pending}
       className="text-rose-400 hover:text-rose-300"
     >
-      삭제
+      {t("deletePost")}
     </button>
   );
 }

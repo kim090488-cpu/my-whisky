@@ -1,31 +1,12 @@
 "use client";
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { COUNTRY_LABEL } from "@/lib/format";
 import type { WhiskyCountry } from "@/types/database";
 import { FLAVOR_TAGS, type FlavorTag } from "@/lib/tastings/flavor-filters";
 
 const COUNTRY_KEYS = Object.keys(COUNTRY_LABEL) as WhiskyCountry[];
-
-const SORTS = [
-  { value: "recent", label: "최근" },
-  { value: "score",  label: "점수" },
-  { value: "likes",  label: "좋아요" },
-] as const;
-
-const MIN_SCORES = [
-  { value: "",   label: "전체" },
-  { value: "80", label: "80+" },
-  { value: "85", label: "85+" },
-  { value: "90", label: "90+" },
-] as const;
-
-const VISIBILITIES = [
-  { value: "",          label: "전체" },
-  { value: "public",    label: "공개" },
-  { value: "followers", label: "팔로워만" },
-  { value: "private",   label: "비공개" },
-] as const;
 
 export function FilterBar({
   sort,
@@ -48,6 +29,27 @@ export function FilterBar({
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
+  const t = useTranslations("tasting.filter");
+
+  const SORTS = [
+    { value: "recent", label: t("sortRecent") },
+    { value: "score", label: t("sortScore") },
+    { value: "likes", label: t("sortLikes") },
+  ] as const;
+
+  const MIN_SCORES = [
+    { value: "", label: t("scoreAll") },
+    { value: "80", label: "80+" },
+    { value: "85", label: "85+" },
+    { value: "90", label: "90+" },
+  ] as const;
+
+  const VISIBILITIES = [
+    { value: "", label: t("visibilityAll") },
+    { value: "public", label: t("visibilityPublic") },
+    { value: "followers", label: t("visibilityFollowers") },
+    { value: "private", label: t("visibilityPrivate") },
+  ] as const;
 
   function update(patch: Record<string, string | null>) {
     const next = new URLSearchParams(sp?.toString() ?? "");
@@ -85,13 +87,13 @@ export function FilterBar({
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <label className="inline-flex items-center gap-1.5 text-muted-foreground">
-          <span>국가</span>
+          <span>{t("countryLabel")}</span>
           <select
             value={country ?? ""}
             onChange={(e) => update({ country: e.target.value || null })}
             className="rounded-md border border-border bg-transparent px-2 py-1 text-foreground focus:outline-none focus:border-foreground/40"
           >
-            <option value="">전체</option>
+            <option value="">{t("countryAll")}</option>
             {COUNTRY_KEYS.map((c) => (
               <option key={c} value={c}>
                 {COUNTRY_LABEL[c]}
@@ -135,7 +137,7 @@ export function FilterBar({
             onChange={(e) => update({ buyback: e.target.checked ? "1" : null })}
             className="size-3 accent-emerald-400"
           />
-          <span>다시 살래요만</span>
+          <span>{t("buybackOnly")}</span>
         </label>
 
         {showVisibility && (
@@ -163,17 +165,17 @@ export function FilterBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
-        <span className="text-muted-foreground">향미</span>
-        {FLAVOR_TAGS.map((t) => {
-          const active = flavorSet.has(t.value);
+        <span className="text-muted-foreground">{t("flavorLabel")}</span>
+        {FLAVOR_TAGS.map((tag) => {
+          const active = flavorSet.has(tag.value);
           return (
             <button
-              key={t.value}
+              key={tag.value}
               type="button"
               onClick={() => {
                 const next = new Set(flavorSet);
-                if (active) next.delete(t.value);
-                else next.add(t.value);
+                if (active) next.delete(tag.value);
+                else next.add(tag.value);
                 const list = FLAVOR_TAGS.filter((x) => next.has(x.value)).map((x) => x.value);
                 update({ flavors: list.length > 0 ? list.join(",") : null });
               }}
@@ -183,9 +185,9 @@ export function FilterBar({
                   ? "border-amber-400/60 bg-amber-400/10 text-amber-300"
                   : "border-border text-muted-foreground hover:text-foreground",
               ].join(" ")}
-              title={`${t.label} 향미가 두드러진 노트 (7/10 이상)`}
+              title={t("flavorPromMinTitle", { label: tag.label })}
             >
-              {t.label}
+              {tag.label}
             </button>
           );
         })}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Search, PlusCircle } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { COUNTRY_FLAG, formatAge, formatAbv } from "@/lib/format";
 import type { WhiskyCountry } from "@/types/database";
 
@@ -25,6 +26,7 @@ export function BottlingPicker({ onSelect }: { onSelect: (b: BottlingHit) => voi
   const [items, setItems] = useState<BottlingHit[]>([]);
   const [loading, setLoading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const t = useTranslations("tasting.picker");
 
   useEffect(() => {
     const term = q.trim();
@@ -62,7 +64,7 @@ export function BottlingPicker({ onSelect }: { onSelect: (b: BottlingHit) => voi
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="위스키 이름·증류소 검색 (예: 글렌피딕, 라가불린 16)"
+          placeholder={t("placeholder")}
           autoComplete="off"
           autoFocus
           className="w-full rounded-md border border-neutral-800 bg-neutral-950 py-3 pl-10 pr-3 text-sm placeholder:text-neutral-600 focus:border-amber-400 focus:outline-none"
@@ -71,23 +73,23 @@ export function BottlingPicker({ onSelect }: { onSelect: (b: BottlingHit) => voi
 
       {q.trim() === "" ? (
         <p className="px-1 text-xs text-neutral-600">
-          어떤 위스키에 대한 노트인가요? 위에서 검색해서 골라주세요.
+          {t("hint")}
         </p>
       ) : loading && items.length === 0 ? (
-        <p className="px-1 text-xs text-neutral-500">검색 중…</p>
+        <p className="px-1 text-xs text-neutral-500">{t("searching")}</p>
       ) : items.length === 0 ? (
         <div className="rounded-md border border-neutral-800 bg-neutral-950/50 p-5 text-center">
           <p className="text-sm text-neutral-400">
-            &ldquo;{q}&rdquo;에 대한 결과가 없어요.
+            {t("emptyTitle", { q })}
           </p>
           <p className="mt-1 text-xs text-neutral-600">
-            카탈로그에 없는 위스키라면 직접 등록할 수 있어요.
+            {t("emptyDesc")}
           </p>
           <Link
             href="/contribute/bottling/new"
             className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-amber-400 px-3 py-1.5 text-xs font-medium text-neutral-950 transition-colors hover:bg-amber-300"
           >
-            <PlusCircle className="size-3.5" />새 위스키 등록
+            <PlusCircle className="size-3.5" />{t("registerNew")}
           </Link>
         </div>
       ) : (
@@ -122,7 +124,7 @@ export function BottlingPicker({ onSelect }: { onSelect: (b: BottlingHit) => voi
             className="inline-flex items-center gap-1 px-1 text-[11px] text-muted-foreground transition-colors hover:text-amber-300"
           >
             <PlusCircle className="size-3" />
-            찾는 위스키가 없나요? 새로 등록
+            {t("registerNewInline")}
           </Link>
         </>
       )}

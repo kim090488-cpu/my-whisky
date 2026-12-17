@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ChevronLeft, Lock, MapPin, Users } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/avatar";
 import { postPhotoSignedUrls } from "@/lib/uploads/storage";
@@ -14,28 +15,29 @@ import type { WhiskyCountry } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
-type Params = Promise<{ id: string }>;
+type Params = Promise<{ id: string; locale: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { id } = await params;
+  const { id, locale } = await params;
+  const t = await getTranslations({ locale, namespace: "post.detail" });
   const supabase = await createClient();
   const { data: p } = await supabase
     .from("posts")
     .select("body, user_id")
     .eq("id", id)
     .maybeSingle();
-  if (!p) return { title: "모먼트를 찾을 수 없어요 · my-whisky" };
+  if (!p) return { title: t("notFoundMetaTitle") };
   const { data: prof } = await supabase
     .from("profiles")
     .select("username, display_name")
     .eq("id", p.user_id)
     .maybeSingle();
-  const author = prof?.display_name ?? prof?.username ?? "익명";
-  const desc = (p.body ?? "").slice(0, 140) || `${author}의 모먼트`;
+  const author = prof?.display_name ?? prof?.username ?? t("anonymous");
+  const desc = (p.body ?? "").slice(0, 140) || t("metaDescFallback", { author });
   return {
-    title: `${author}의 모먼트 · my-whisky`,
+    title: t("metaTitle", { author }),
     description: desc,
-    openGraph: { title: `${author}의 모먼트`, description: desc, type: "article" },
+    openGraph: { title: t("metaOgTitle", { author }), description: desc, type: "article" },
   };
 }
 
@@ -110,16 +112,17 @@ export default async function PostDetailPage({ params }: { params: Params }) {
       .from("profiles")
       .select("id, username, display_name, avatar_url")
       .in("id", commentUserIds);
-    for (const p of profs ?? []) {
-      commentProfilesById.set(p.id, {
-        username: p.username,
-        display_name: p.display_name,
-        avatar_url: p.avatar_url,
+    for (const pp of profs ?? []) {
+      commentProfilesById.set(pp.id, {
+        username: pp.username,
+        display_name: pp.display_name,
+        avatar_url: pp.avatar_url,
       });
     }
   }
 
-  const authorName = profile?.display_name ?? profile?.username ?? "익명";
+  const t = await getTranslations("post.detail");
+  const authorName = profile?.display_name ?? profile?.username ?? t("anonymous");
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
@@ -128,7 +131,7 @@ export default async function PostDetailPage({ params }: { params: Params }) {
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft className="size-3.5" />
-        뒤로
+        {t("back")}
       </Link>
 
       {/* author */}
@@ -147,7 +150,7 @@ export default async function PostDetailPage({ params }: { params: Params }) {
             {post.visibility !== "public" && (
               <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[10px]">
                 {post.visibility === "private" ? <Lock className="size-2.5" /> : <Users className="size-2.5" />}
-                {post.visibility === "private" ? "비공개" : "팔로워만"}
+                {post.visibility === "private" ? t("visibilityPrivate") : t("visibilityFollowers")}
               </span>
             )}
           </div>
@@ -213,8 +216,8 @@ export default async function PostDetailPage({ params }: { params: Params }) {
         </span>
         <div className="ml-auto">
           <ShareButton
-            title={`${authorName}의 모먼트 | ds.whiskey`}
-            text={post.body ? post.body.slice(0, 120) : `${authorName}의 위스키 모먼트`}
+            title={t("shareTitle", { author: authorName })}
+            text={post.body ? post.body.slice(0, 120) : t("shareTextFallback", { author: authorName })}
             url={`/posts/${post.id}`}
           />
         </div>
@@ -229,19 +232,19 @@ export default async function PostDetailPage({ params }: { params: Params }) {
         />
 
         {comments.length === 0 ? (
-          <p className="text-xs text-neutral-600">첫 댓글을 남겨보세요.</p>
+          <p className="text-xs text-neutral-600">{t("emptyComments")}</p>
         ) : (
           <ul className="space-y-3">
             {comments.map((c) => {
-              const p = commentProfilesById.get(c.user_id);
-              const name = p?.display_name ?? p?.username ?? "익명";
+              const pp = commentProfilesById.get(c.user_id);
+              const name = pp?.display_name ?? pp?.username ?? t("anonymous");
               return (
                 <li key={c.id} className="flex gap-2">
-                  <Avatar name={name} avatarUrl={p?.avatar_url ?? null} size={28} />
+                  <Avatar name={name} avatarUrl={pp?.avatar_url ?? null} size={28} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2 text-xs">
-                      {p?.username ? (
-                        <Link href={`/profile/${p.username}`} className="font-medium hover:text-amber-300">
+                      {pp?.username ? (
+                        <Link href={`/profile/${pp.username}`} className="font-medium hover:text-amber-300">
                           {name}
                         </Link>
                       ) : (

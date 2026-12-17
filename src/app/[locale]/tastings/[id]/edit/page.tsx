@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   TastingFormFull,
@@ -65,6 +66,8 @@ export default async function EditTastingPage({ params }: { params: Params }) {
     tags: (t.tags ?? []) as string[],
   };
 
+  const tr = await getTranslations("tasting.edit");
+
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
       <Link
@@ -72,11 +75,11 @@ export default async function EditTastingPage({ params }: { params: Params }) {
         className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ChevronLeft className="size-3.5" />
-        노트로
+        {tr("backToNote")}
       </Link>
 
       <header className="mt-4 mb-8">
-        <h1 className="font-serif text-3xl tracking-tight">노트 수정</h1>
+        <h1 className="font-serif text-3xl tracking-tight">{tr("heading")}</h1>
         {b && (
           <p className="mt-1 text-sm text-muted-foreground">{b.name_kr ?? b.name}</p>
         )}

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/avatar";
 import {
   COUNTRY_FLAG, COUNTRY_LABEL, CASK_LABEL,
-  formatAge, formatAbv, formatScore,
+  formatAge, formatAbv,
 } from "@/lib/format";
 import { LikeButton } from "@/components/social/like-button";
 import { CommentsThread } from "@/components/social/comments-thread";
@@ -19,29 +20,32 @@ import type { WhiskyCountry } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
-type Params = Promise<{ id: string }>;
+type Params = Promise<{ id: string; locale: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { id } = await params;
+  const { id, locale } = await params;
+  const t = await getTranslations({ locale, namespace: "tasting.detail" });
   const supabase = await createClient();
-  const { data: t } = await supabase
+  const { data: tn } = await supabase
     .from("tastings")
     .select("score, notes, bottling_id, user_id, visibility")
     .eq("id", id)
     .maybeSingle();
-  if (!t) return { title: "노트를 찾을 수 없어요 · my-whisky" };
+  if (!tn) return { title: t("notFoundMetaTitle") };
 
   const [bRes, pRes] = await Promise.all([
-    supabase.from("bottling_card_stats").select("name, name_kr, distillery_name, distillery_name_kr").eq("id", t.bottling_id).maybeSingle(),
-    supabase.from("profiles").select("username, display_name").eq("id", t.user_id).maybeSingle(),
+    supabase.from("bottling_card_stats").select("name, name_kr, distillery_name, distillery_name_kr").eq("id", tn.bottling_id).maybeSingle(),
+    supabase.from("profiles").select("username, display_name").eq("id", tn.user_id).maybeSingle(),
   ]);
   const b = bRes.data;
   const p = pRes.data;
-  const author = p?.display_name ?? p?.username ?? "익명";
-  const titleParts = b ? [`${b.distillery_name_kr ?? b.distillery_name} ${b.name_kr ?? b.name}`] : ["테이스팅 노트"];
-  if (t.score !== null) titleParts.push(`${t.score}점`);
-  const title = `${titleParts.join(" · ")} — my-whisky`;
-  const desc = (t.notes ?? "").slice(0, 140) || `${author}의 테이스팅 노트`;
+  const author = p?.display_name ?? p?.username ?? t("anonymous");
+  const titleParts = b
+    ? [`${b.distillery_name_kr ?? b.distillery_name} ${b.name_kr ?? b.name}`]
+    : [t("metaTitleFallback")];
+  if (tn.score !== null) titleParts.push(t("metaScoreSuffix", { score: tn.score }));
+  const title = `${titleParts.join(" · ")} ${t("metaTitleSuffix")}`;
+  const desc = (tn.notes ?? "").slice(0, 140) || t("metaDescFallback", { author });
 
   return {
     title,
@@ -64,14 +68,14 @@ export default async function TastingDetailPage({ params }: { params: Params }) 
   const supabase = await createClient();
 
   // RLS — 권한 없으면 null 반환
-  const { data: t } = await supabase
+  const { data: tn } = await supabase
     .from("tastings")
     .select(
       "id, tasted_at, score, notes, color, photos, visibility, user_id, bottling_id, like_count, comment_count, created_at, would_buy_again, value_for_money, recommended_for, sweetness, smokiness, fruitiness, spiciness, smoothness, complexity, finish_length, purchase_price, purchase_currency, purchased_at_place, food_pairing, tags",
     )
     .eq("id", id)
     .maybeSingle();
-  if (!t) notFound();
+  if (!tn) notFound();
 
   const {
     data: { user },
@@ -81,14 +85,14 @@ export default async function TastingDetailPage({ params }: { params: Params }) 
     supabase
       .from("profiles")
       .select("id, username, display_name, avatar_url")
-      .eq("id", t.user_id)
+      .eq("id", tn.user_id)
       .maybeSingle(),
     supabase
       .from("bottlings")
       .select(
         "id, name, name_kr, age_years, abv, cask_type, label_image_url, distillery:distilleries(id, name, name_kr, country, region)",
       )
-      .eq("id", t.bottling_id)
+      .eq("id", tn.bottling_id)
       .maybeSingle(),
     user
       ? supabase
@@ -105,7 +109,8 @@ export default async function TastingDetailPage({ params }: { params: Params }) 
   const d = b && (Array.isArray(b.distillery) ? b.distillery[0] : b.distillery);
   const myLiked = !!myLikeRes.data;
 
-  const authorName = profile?.display_name ?? profile?.username ?? "익명";
+  const t = await getTranslations("tasting.detail");
+  const authorName = profile?.display_name ?? profile?.username ?? t("anonymous");
   const bottlingThumbUrl = b ? bottlingImageUrl(b.label_image_url) : null;
 
   return (
@@ -128,10 +133,10 @@ export default async function TastingDetailPage({ params }: { params: Params }) 
             <span className="font-medium">{authorName}</span>
           )}
           <div className="text-xs text-neutral-500">
-            {t.tasted_at}
-            {t.visibility !== "public" && (
+            {tn.tasted_at}
+            {tn.visibility !== "public" && (
               <span className="ml-2 rounded bg-neutral-800 px-1.5 py-0.5 text-[10px] text-neutral-400">
-                {t.visibility === "private" ? "비공개" : "팔로워만"}
+                {tn.visibility === "private" ? t("visibilityPrivate") : t("visibilityFollowers")}
               </span>
             )}
           </div>
@@ -149,7 +154,7 @@ export default async function TastingDetailPage({ params }: { params: Params }) 
               // eslint-disable-next-line @next/next/no-img-element
               <img src={bottlingThumbUrl} alt={b.name} className="h-full w-full object-contain" />
             ) : (
-              <span className="text-[10px] text-muted-foreground/60">사진 없음</span>
+              <span className="text-[10px] text-muted-foreground/60">{t("noPhoto")}</span>
             )}
           </div>
           <div className="min-w-0 flex-1">
@@ -169,9 +174,9 @@ export default async function TastingDetailPage({ params }: { params: Params }) 
               {b.cask_type && b.cask_type !== "unknown" && ` · ${CASK_LABEL[b.cask_type]}`}
             </div>
           </div>
-          {t.score !== null && (
+          {tn.score !== null && (
             <div className="shrink-0 text-right">
-              <div className="text-3xl font-semibold text-amber-300 leading-none">{t.score}</div>
+              <div className="text-3xl font-semibold text-amber-300 leading-none">{tn.score}</div>
               <div className="text-[10px] text-neutral-500">/ 100</div>
             </div>
           )}
@@ -179,22 +184,22 @@ export default async function TastingDetailPage({ params }: { params: Params }) 
       )}
 
       {/* 향미 프로필 */}
-      {(t.sweetness !== null || t.smokiness !== null || t.fruitiness !== null ||
-        t.spiciness !== null || t.smoothness !== null || t.complexity !== null ||
-        t.finish_length !== null) && (
+      {(tn.sweetness !== null || tn.smokiness !== null || tn.fruitiness !== null ||
+        tn.spiciness !== null || tn.smoothness !== null || tn.complexity !== null ||
+        tn.finish_length !== null) && (
         <div className="mt-4 rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
           <div className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">
-            향미 프로필
+            {t("flavorProfile")}
           </div>
           <FlavorRadar
             values={{
-              sweetness: t.sweetness,
-              smokiness: t.smokiness,
-              fruitiness: t.fruitiness,
-              spiciness: t.spiciness,
-              smoothness: t.smoothness,
-              complexity: t.complexity,
-              finish_length: t.finish_length,
+              sweetness: tn.sweetness,
+              smokiness: tn.smokiness,
+              fruitiness: tn.fruitiness,
+              spiciness: tn.spiciness,
+              smoothness: tn.smoothness,
+              complexity: tn.complexity,
+              finish_length: tn.finish_length,
             }}
           />
         </div>
@@ -202,71 +207,84 @@ export default async function TastingDetailPage({ params }: { params: Params }) 
 
       {/* 노트 본문 */}
       <section className="mt-8 space-y-4">
-        {t.color && (
-          <Block label="색">
-            <p className="text-sm text-neutral-200">{t.color}</p>
+        {tn.color && (
+          <Block label={t("blockColor")}>
+            <p className="text-sm text-neutral-200">{tn.color}</p>
           </Block>
         )}
-        {t.notes && (
-          <Block label="후기">
-            <p className="whitespace-pre-wrap text-base leading-relaxed text-neutral-100">{t.notes}</p>
+        {tn.notes && (
+          <Block label={t("blockNotes")}>
+            <p className="whitespace-pre-wrap text-base leading-relaxed text-neutral-100">{tn.notes}</p>
           </Block>
         )}
 
-        {t.photos && t.photos.length > 0 && (
-          <PhotoGallery urls={t.photos.map((p) => tastingPhotoUrl(p))} />
+        {tn.photos && tn.photos.length > 0 && (
+          <PhotoGallery urls={tn.photos.map((p) => tastingPhotoUrl(p))} />
         )}
 
-        {!t.color && !t.notes && (
-          <p className="text-sm text-neutral-500">본문 없는 노트.</p>
+        {!tn.color && !tn.notes && (
+          <p className="text-sm text-neutral-500">{t("emptyBody")}</p>
         )}
 
-        {(t.tags?.length ?? 0) > 0 && (
-          <TagChips tags={t.tags as string[]} />
+        {(tn.tags?.length ?? 0) > 0 && (
+          <TagChips tags={tn.tags as string[]} />
         )}
       </section>
 
       {/* 좋아요 + 댓글 (default open) */}
       <section className="mt-10 border-t border-neutral-900 pt-6">
         <div className="mb-4 flex items-center justify-end gap-4">
-          {user?.id === t.user_id && (
+          {user?.id === tn.user_id && (
             <Link
-              href={`/tastings/${t.id}/edit`}
+              href={`/tastings/${tn.id}/edit`}
               className="text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
-              수정
+              {t("edit")}
             </Link>
           )}
           <ShareButton
-            title={b ? `${b.name_kr ?? b.name} 테이스팅 노트 | ds.whiskey` : "테이스팅 노트 | ds.whiskey"}
+            title={
+              b
+                ? t("shareTitleWithBottling", { bottling: b.name_kr ?? b.name })
+                : t("shareTitleFallback")
+            }
             text={
               b
-                ? `${authorName}의 ${b.name_kr ?? b.name} 테이스팅 노트${t.score ? ` (${t.score}점)` : ""}`
-                : `${authorName}의 테이스팅 노트`
+                ? tn.score !== null
+                  ? t("shareTextWithBottlingAndScore", {
+                      author: authorName,
+                      bottling: b.name_kr ?? b.name,
+                      score: tn.score,
+                    })
+                  : t("shareTextWithBottling", {
+                      author: authorName,
+                      bottling: b.name_kr ?? b.name,
+                    })
+                : t("shareTextFallback", { author: authorName })
             }
-            url={`/tastings/${t.id}`}
+            url={`/tastings/${tn.id}`}
             className="text-xs text-muted-foreground transition-colors hover:text-foreground inline-flex items-center gap-1"
           />
           <ReportButton
             targetTable="tasting"
-            targetId={t.id}
-            ownerId={t.user_id}
+            targetId={tn.id}
+            ownerId={tn.user_id}
             currentUserId={user?.id ?? null}
-            loginHref={`/login?next=/tastings/${t.id}`}
+            loginHref={`/login?next=/tastings/${tn.id}`}
           />
           <LikeButton
-            tastingId={t.id}
+            tastingId={tn.id}
             initialLiked={myLiked}
-            initialCount={t.like_count}
+            initialCount={tn.like_count}
             currentUserId={user?.id ?? null}
-            loginHref={`/login?next=/tastings/${t.id}`}
+            loginHref={`/login?next=/tastings/${tn.id}`}
           />
         </div>
         <CommentsThread
-          tastingId={t.id}
-          initialCount={t.comment_count}
+          tastingId={tn.id}
+          initialCount={tn.comment_count}
           currentUserId={user?.id ?? null}
-          loginHref={`/login?next=/tastings/${t.id}`}
+          loginHref={`/login?next=/tastings/${tn.id}`}
           defaultOpen
         />
       </section>

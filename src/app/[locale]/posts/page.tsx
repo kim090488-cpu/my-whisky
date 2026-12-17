@@ -1,5 +1,7 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { MapPin, Lock, Users, Plus } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/avatar";
 import { postPhotoSignedUrls } from "@/lib/uploads/storage";
@@ -11,10 +13,18 @@ import type { WhiskyCountry } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "모먼트 · my-whisky",
-  description: "위스키와 함께한 순간들 — 사진과 짧은 글로 남긴 모먼트 피드.",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "post.list" });
+  return {
+    title: t("metaTitle"),
+    description: t("metaDesc"),
+  };
+}
 
 const PAGE_SIZE = 12;
 
@@ -111,13 +121,15 @@ export default async function PostsPage({ searchParams }: { searchParams: Search
 
   const total = count ?? 0;
 
+  const t = await getTranslations("post.list");
+
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:py-14">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-4xl tracking-tight">모먼트</h1>
+          <h1 className="font-serif text-4xl tracking-tight">{t("heading")}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            마신 순간, 받은 선물, 바 방문 — {total.toLocaleString()}개
+            {t("subtitle", { count: total.toLocaleString() })}
           </p>
         </div>
         {user && (
@@ -126,20 +138,20 @@ export default async function PostsPage({ searchParams }: { searchParams: Search
             className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-400 px-3 py-1.5 text-xs font-medium text-neutral-950 transition-colors hover:bg-amber-300"
           >
             <Plus className="size-3.5" />
-            모먼트
+            {t("newMoment")}
           </Link>
         )}
       </header>
 
       {posts.length === 0 ? (
         <div className="rounded-xl border border-border bg-card/40 p-12 text-center text-sm text-muted-foreground">
-          아직 공개된 모먼트가 없어요.
+          {t("empty")}
         </div>
       ) : (
         <ul className="space-y-5">
           {posts.map((p) => {
             const prof = profilesById.get(p.user_id);
-            const authorName = prof?.display_name ?? prof?.username ?? "익명";
+            const authorName = prof?.display_name ?? prof?.username ?? t("anonymous");
             const bottling = p.bottling_id ? bottlingsById.get(p.bottling_id) ?? null : null;
             const liked = myLikedIds.has(p.id);
             return (
@@ -169,7 +181,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Search
                       </Link>
                       {p.user_id === user?.id && (
                         <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-medium text-primary">
-                          내 모먼트
+                          {t("myMoment")}
                         </span>
                       )}
                       {p.visibility !== "public" && (
@@ -179,7 +191,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Search
                           ) : (
                             <Users className="size-2.5" />
                           )}
-                          {p.visibility === "private" ? "비공개" : "팔로워만"}
+                          {p.visibility === "private" ? t("visibilityPrivate") : t("visibilityFollowers")}
                         </span>
                       )}
                     </div>

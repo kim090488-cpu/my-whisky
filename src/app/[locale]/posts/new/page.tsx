@@ -1,13 +1,21 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { ChevronLeft } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { PostForm } from "./post-form";
 import { loadTopTags } from "@/lib/tags/load-top-tags";
 
-export const metadata = {
-  title: "새 모먼트 · my-whisky",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "post.new" });
+  return { title: t("metaTitle") };
+}
 
 type SearchParams = Promise<{ bottling?: string }>;
 
@@ -39,6 +47,8 @@ export default async function NewPostPage({ searchParams }: { searchParams: Sear
   }
   const tagSuggestions = await tagSuggestionsPromise;
 
+  const t = await getTranslations("post.new");
+
   return (
     <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
       <Link
@@ -46,12 +56,12 @@ export default async function NewPostPage({ searchParams }: { searchParams: Sear
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft className="size-3.5" />
-        내 페이지
+        {t("backToMe")}
       </Link>
 
-      <h1 className="mt-6 font-serif text-3xl tracking-tight">새 모먼트</h1>
+      <h1 className="mt-6 font-serif text-3xl tracking-tight">{t("heading")}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        지금 마시는 한 잔, 바에 갔던 순간 — 정식 후기는 아니지만 남기고 싶은 기억.
+        {t("subtitle")}
       </p>
 
       <div className="mt-8 rounded-xl border border-border bg-card/40 p-6">

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { createPost } from "@/lib/posts/actions";
 import { PostPhotoPicker } from "@/components/upload/post-photo-picker";
 import { TagInput } from "@/components/tag-input";
@@ -24,6 +25,7 @@ type Props = {
 
 export function PostForm({ userId, prefillBottling, tagSuggestions }: Props) {
   const router = useRouter();
+  const t = useTranslations("post.form");
   const [photos, setPhotos] = useState<string[]>([]);
   const [body, setBody] = useState("");
   const [visibility, setVisibility] = useState<PostVisibility>("public");
@@ -37,7 +39,7 @@ export function PostForm({ userId, prefillBottling, tagSuggestions }: Props) {
     e.preventDefault();
     setError(null);
     if (photos.length === 0) {
-      setError("사진을 한 장 이상 올려주세요.");
+      setError(t("errorPhotoRequired"));
       return;
     }
 
@@ -60,7 +62,7 @@ export function PostForm({ userId, prefillBottling, tagSuggestions }: Props) {
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* 사진 */}
       <div>
-        <Label>사진 (최대 10장)</Label>
+        <Label>{t("photosLabel")}</Label>
         <div className="mt-2">
           <PostPhotoPicker userId={userId} paths={photos} onChange={setPhotos} />
         </div>
@@ -68,23 +70,23 @@ export function PostForm({ userId, prefillBottling, tagSuggestions }: Props) {
 
       {/* 캡션 */}
       <div>
-        <Label>캡션</Label>
+        <Label>{t("captionLabel")}</Label>
         <textarea
           rows={5}
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="이 순간에 대해 한 줄… (선택)"
+          placeholder={t("captionPlaceholder")}
           maxLength={2000}
           className="mt-2 w-full rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none"
         />
         <p className="mt-1 text-right text-[10px] text-neutral-600">
-          {body.length} / 2000
+          {t("captionCount", { count: body.length })}
         </p>
       </div>
 
       {/* 보틀 태그 */}
       <div>
-        <Label>위스키 태그 (선택)</Label>
+        <Label>{t("bottlingLabel")}</Label>
         {bottling ? (
           <div className="mt-2 flex items-center justify-between rounded-md border border-amber-700/40 bg-amber-400/5 px-3 py-2 text-sm">
             <span>
@@ -97,21 +99,21 @@ export function PostForm({ userId, prefillBottling, tagSuggestions }: Props) {
               type="button"
               onClick={() => setBottling(null)}
               className="rounded p-1 text-muted-foreground hover:text-foreground"
-              aria-label="태그 제거"
+              aria-label={t("bottlingRemoveAria")}
             >
               <X className="size-3.5" />
             </button>
           </div>
         ) : (
           <p className="mt-2 text-xs text-muted-foreground">
-            보틀 페이지에서 "+ 모먼트" 누르고 들어오면 자동 태그 됩니다.
+            {t("bottlingHint")}
           </p>
         )}
       </div>
 
       {/* 태그 */}
       <div>
-        <Label>태그 (선택)</Label>
+        <Label>{t("tagsLabel")}</Label>
         <div className="mt-2">
           <TagInput value={tags} onChange={setTags} suggestions={tagSuggestions} />
         </div>
@@ -119,12 +121,12 @@ export function PostForm({ userId, prefillBottling, tagSuggestions }: Props) {
 
       {/* 장소 */}
       <div>
-        <Label>장소 (선택)</Label>
+        <Label>{t("locationLabel")}</Label>
         <input
           type="text"
           value={locationName}
           onChange={(e) => setLocationName(e.target.value)}
-          placeholder="예: 강남 OO 바, 집"
+          placeholder={t("locationPlaceholder")}
           maxLength={100}
           className="mt-2 w-full rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none"
         />
@@ -132,15 +134,15 @@ export function PostForm({ userId, prefillBottling, tagSuggestions }: Props) {
 
       {/* 공개 범위 */}
       <div>
-        <Label>공개 범위</Label>
+        <Label>{t("visibilityLabel")}</Label>
         <select
           value={visibility}
           onChange={(e) => setVisibility(e.target.value as PostVisibility)}
           className="mt-2 w-full rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none"
         >
-          <option value="public">공개</option>
-          <option value="followers">팔로워만</option>
-          <option value="private">비공개</option>
+          <option value="public">{t("visibilityPublic")}</option>
+          <option value="followers">{t("visibilityFollowers")}</option>
+          <option value="private">{t("visibilityPrivate")}</option>
         </select>
       </div>
 
@@ -156,14 +158,14 @@ export function PostForm({ userId, prefillBottling, tagSuggestions }: Props) {
           disabled={pending}
           className="rounded-md bg-amber-400 px-5 py-2 text-sm font-medium text-neutral-950 hover:bg-amber-300 disabled:opacity-50"
         >
-          {pending ? "올리는 중…" : "공유하기"}
+          {pending ? t("submitPending") : t("submit")}
         </button>
         <button
           type="button"
           onClick={() => router.back()}
           className="rounded-md border border-neutral-700 px-5 py-2 text-sm hover:border-neutral-500"
         >
-          취소
+          {t("cancel")}
         </button>
       </div>
     </form>

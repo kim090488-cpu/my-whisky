@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, MessageCircle } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import type { CommunityCategory } from "@/lib/community/actions";
 import {
@@ -12,16 +13,9 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type Params = Promise<{ id: string }>;
+type Params = Promise<{ id: string; locale: string }>;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const CATEGORY_META: Record<CommunityCategory, { label: string; badgeClass: string }> = {
-  question: { label: "질문", badgeClass: "bg-blue-500/15 text-blue-300 border-blue-500/30" },
-  recommendation: { label: "추천", badgeClass: "bg-amber-400/15 text-amber-200 border-amber-400/30" },
-  tip: { label: "팁", badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
-  free: { label: "잡담", badgeClass: "bg-neutral-500/15 text-neutral-300 border-neutral-500/30" },
-};
 
 function isEdited(created: string, updated: string) {
   return new Date(updated).getTime() - new Date(created).getTime() > 5_000;
@@ -48,8 +42,9 @@ type CommentRow = {
 };
 
 export async function generateMetadata({ params }: { params: Params }) {
-  const { id } = await params;
-  if (!UUID_RE.test(id)) return { title: "게시글 · my-whisky" };
+  const { id, locale } = await params;
+  const t = await getTranslations({ locale, namespace: "community.detail" });
+  if (!UUID_RE.test(id)) return { title: t("metaPlainTitle") };
   const supabase = await createClient();
   const { data } = await supabase
     .from("community_posts")
@@ -57,7 +52,7 @@ export async function generateMetadata({ params }: { params: Params }) {
     .eq("id", id)
     .maybeSingle();
   const title = (data as unknown as { title: string } | null)?.title;
-  return { title: title ? `${title} · 커뮤니티 · my-whisky` : "커뮤니티 · my-whisky" };
+  return { title: title ? t("metaPostTitle", { title }) : t("metaFallbackTitle") };
 }
 
 export default async function CommunityPostDetailPage({ params }: { params: Params }) {
@@ -112,7 +107,17 @@ export default async function CommunityPostDetailPage({ params }: { params: Para
     for (const a of (data ?? []) as Author[]) commentAuthorById.set(a.id, a);
   }
 
-  const authorName = author?.display_name ?? author?.username ?? "익명";
+  const t = await getTranslations("community.detail");
+  const tCat = await getTranslations("community.category");
+
+  const CATEGORY_META: Record<CommunityCategory, { label: string; badgeClass: string }> = {
+    question: { label: tCat("question"), badgeClass: "bg-blue-500/15 text-blue-300 border-blue-500/30" },
+    recommendation: { label: tCat("recommendation"), badgeClass: "bg-amber-400/15 text-amber-200 border-amber-400/30" },
+    tip: { label: tCat("tip"), badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
+    free: { label: tCat("free"), badgeClass: "bg-neutral-500/15 text-neutral-300 border-neutral-500/30" },
+  };
+
+  const authorName = author?.display_name ?? author?.username ?? t("anonymous");
   const isOwn = !!user && post.user_id === user.id;
   const meta = CATEGORY_META[post.category];
   const loginHref = `/login?next=/community/${post.id}`;
@@ -124,7 +129,7 @@ export default async function CommunityPostDetailPage({ params }: { params: Para
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft className="size-3.5" />
-        커뮤니티
+        {t("backToList")}
       </Link>
 
       <article className="mt-6">
@@ -142,7 +147,7 @@ export default async function CommunityPostDetailPage({ params }: { params: Para
                 href={`/community/new?edit=${post.id}`}
                 className="text-muted-foreground hover:text-foreground"
               >
-                수정
+                {t("editPost")}
               </Link>
               <DeleteCommunityPostButton postId={post.id} />
             </div>
@@ -162,7 +167,7 @@ export default async function CommunityPostDetailPage({ params }: { params: Para
           <span>·</span>
           <span>{post.created_at.slice(0, 10)}</span>
           {isEdited(post.created_at, post.updated_at) && (
-            <span className="italic text-muted-foreground/70">수정됨</span>
+            <span className="italic text-muted-foreground/70">{t("edited")}</span>
           )}
         </div>
 
@@ -187,20 +192,20 @@ export default async function CommunityPostDetailPage({ params }: { params: Para
 
       <section className="mt-8">
         <h2 className="mb-3 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-          댓글 {post.comment_count}
+          {t("commentsHeading", { count: post.comment_count })}
         </h2>
 
         <CommunityCommentForm postId={post.id} currentUserId={user?.id ?? null} loginHref={loginHref} />
 
         {comments.length === 0 ? (
           <p className="mt-4 text-center text-xs text-muted-foreground/70 py-6">
-            첫 댓글을 남겨보세요.
+            {t("emptyComments")}
           </p>
         ) : (
           <ul className="mt-4 space-y-2">
             {comments.map((c) => {
               const a = commentAuthorById.get(c.user_id);
-              const name = a?.display_name ?? a?.username ?? "익명";
+              const name = a?.display_name ?? a?.username ?? t("anonymous");
               const canDelete = user?.id === c.user_id;
               return (
                 <li
@@ -220,7 +225,7 @@ export default async function CommunityPostDetailPage({ params }: { params: Para
                     )}
                     <span className="text-muted-foreground/70">{c.created_at.slice(0, 10)}</span>
                     {isEdited(c.created_at, c.updated_at) && (
-                      <span className="italic text-muted-foreground/70">수정됨</span>
+                      <span className="italic text-muted-foreground/70">{t("edited")}</span>
                     )}
                     {canDelete && (
                       <span className="ml-auto">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { COUNTRY_FLAG } from "@/lib/format";
 import { TastingFormFull } from "./tasting-form-full";
@@ -31,10 +32,12 @@ export default async function NewTastingPage({ params }: { params: Params }) {
 
   const d = Array.isArray(b.distillery) ? b.distillery[0] : b.distillery;
 
+  const t = await getTranslations("tasting.new");
+
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
       <Link href={`/whiskies/${b.id}`} className="text-sm text-neutral-500 hover:text-neutral-300">
-        ← 보틀링으로
+        ← {t("backToBottling")}
       </Link>
 
       <div className="mt-4 mb-8">
@@ -48,7 +51,7 @@ export default async function NewTastingPage({ params }: { params: Params }) {
         {b.name_kr && b.name_kr !== b.name && (
           <p className="mt-0.5 text-xs text-neutral-500">{b.name}</p>
         )}
-        <p className="mt-1 text-xs text-neutral-500">테이스팅 노트 작성</p>
+        <p className="mt-1 text-xs text-neutral-500">{t("subheading")}</p>
       </div>
 
       <TastingFormFull bottlingId={b.id} userId={user.id} tagSuggestions={tagSuggestions} />

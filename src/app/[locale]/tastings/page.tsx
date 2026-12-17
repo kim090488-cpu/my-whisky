@@ -1,5 +1,7 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { Plus } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { Pagination } from "@/components/pagination";
 import { TastingTile, type TastingTileData } from "@/components/social/tasting-tile";
@@ -16,10 +18,18 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "테이스팅 노트 · my-whisky",
-  description: "공개된 위스키 테이스팅 노트를 사진과 함께 둘러보세요.",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "tasting.list" });
+  return {
+    title: t("metaTitle"),
+    description: t("metaDesc"),
+  };
+}
 
 const PAGE_SIZE = 24;
 const SORTS = ["recent", "score", "likes"] as const;
@@ -171,13 +181,16 @@ export default async function TastingsPage({ searchParams }: { searchParams: Sea
   const hasFilters =
     country !== null || minScore !== null || buyback || flavors.length > 0;
 
+  const t = await getTranslations("tasting.list");
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
       <header className="mb-6 flex items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">테이스팅 노트</h1>
+          <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">{t("heading")}</h1>
           <p className="mt-1 text-xs text-muted-foreground">
-            공개된 후기 · {total.toLocaleString()}개{hasFilters && " (필터됨)"}
+            {t("countLine", { count: total.toLocaleString() })}
+            {hasFilters && t("filteredSuffix")}
           </p>
         </div>
         {user && (
@@ -186,7 +199,7 @@ export default async function TastingsPage({ searchParams }: { searchParams: Sea
             className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400 px-3 py-1.5 text-xs font-medium text-neutral-950 transition-colors hover:bg-amber-300"
           >
             <Plus className="size-3.5" />
-            노트
+            {t("newNote")}
           </Link>
         )}
       </header>
@@ -202,23 +215,23 @@ export default async function TastingsPage({ searchParams }: { searchParams: Sea
       {tastings.length === 0 ? (
         <div className="rounded-2xl border border-border bg-card/40 p-12 text-center text-sm text-muted-foreground">
           {hasFilters ? (
-            <>조건에 맞는 노트가 없어요. 필터를 조정해보세요.</>
+            <>{t("emptyFiltered")}</>
           ) : (
             <>
-              아직 공개된 노트가 없어요.{" "}
+              {t("emptyIntro")}
               <Link href="/whiskies" className="text-primary hover:underline">
-                카탈로그
+                {t("emptyCatalogCta")}
               </Link>
-              에서 첫 후기를 남겨보세요.
+              {t("emptyAfterCta")}
             </>
           )}
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-          {tastings.map((t) => (
+          {tastings.map((item) => (
             <TastingTile
-              key={t.id}
-              tasting={t}
+              key={item.id}
+              tasting={item}
               currentUserId={user?.id ?? null}
               loginHref={loginHref}
             />

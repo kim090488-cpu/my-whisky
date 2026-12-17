@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   createCommunityPost,
   updateCommunityPost,
@@ -15,15 +16,10 @@ export type CommunityFormInitial = {
   body: string;
 };
 
-const CATEGORIES: Array<{ v: CommunityCategory; label: string }> = [
-  { v: "question", label: "질문" },
-  { v: "recommendation", label: "추천" },
-  { v: "tip", label: "팁" },
-  { v: "free", label: "잡담" },
-];
-
 export function CommunityPostForm({ initial }: { initial: CommunityFormInitial | null }) {
   const router = useRouter();
+  const t = useTranslations("community.form");
+  const tCat = useTranslations("community.category");
   const isEdit = !!initial;
   const [category, setCategory] = useState<CommunityCategory>(initial?.category ?? "free");
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -31,21 +27,28 @@ export function CommunityPostForm({ initial }: { initial: CommunityFormInitial |
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
+  const CATEGORIES: Array<{ v: CommunityCategory; label: string }> = [
+    { v: "question", label: tCat("question") },
+    { v: "recommendation", label: tCat("recommendation") },
+    { v: "tip", label: tCat("tip") },
+    { v: "free", label: tCat("free") },
+  ];
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (pending) return;
-    const t = title.trim();
-    const b = body.trim();
-    if (t.length < 1) return setError("제목을 입력해주세요.");
-    if (t.length > 200) return setError("제목은 200자 이내.");
-    if (b.length < 1) return setError("본문을 입력해주세요.");
-    if (b.length > 10000) return setError("본문은 10000자 이내.");
+    const titleT = title.trim();
+    const bodyT = body.trim();
+    if (titleT.length < 1) return setError(t("errorTitleRequired"));
+    if (titleT.length > 200) return setError(t("errorTitleMax"));
+    if (bodyT.length < 1) return setError(t("errorBodyRequired"));
+    if (bodyT.length > 10000) return setError(t("errorBodyMax"));
     setError(null);
 
     const fd = new FormData();
     fd.set("category", category);
-    fd.set("title", t);
-    fd.set("body", b);
+    fd.set("title", titleT);
+    fd.set("body", bodyT);
     if (isEdit && initial) fd.set("post_id", initial.id);
 
     startTransition(async () => {
@@ -61,7 +64,7 @@ export function CommunityPostForm({ initial }: { initial: CommunityFormInitial |
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="space-y-2">
-        <Label>카테고리</Label>
+        <Label>{t("categoryLabel")}</Label>
         <div className="flex flex-wrap gap-1.5">
           {CATEGORIES.map((c) => {
             const active = category === c.v;
@@ -85,21 +88,21 @@ export function CommunityPostForm({ initial }: { initial: CommunityFormInitial |
       </div>
 
       <div className="space-y-2">
-        <Label>제목 *</Label>
+        <Label>{t("titleLabel")}</Label>
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={200}
-          placeholder="예: 5만원대 입문 위스키 추천 부탁드립니다"
+          placeholder={t("titlePlaceholder")}
           className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm focus:border-amber-400 focus:outline-none"
         />
       </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label>본문 *</Label>
+          <Label>{t("bodyLabel")}</Label>
           <span className="text-xs text-muted-foreground/70 tabular-nums">
-            {body.length}/10000
+            {t("bodyCount", { count: body.length })}
           </span>
         </div>
         <textarea
@@ -107,7 +110,7 @@ export function CommunityPostForm({ initial }: { initial: CommunityFormInitial |
           onChange={(e) => setBody(e.target.value)}
           maxLength={10000}
           rows={12}
-          placeholder="자유롭게 작성해주세요"
+          placeholder={t("bodyPlaceholder")}
           className="w-full resize-y rounded-md border border-border bg-card px-3 py-2 text-sm leading-relaxed focus:border-amber-400 focus:outline-none"
         />
       </div>
@@ -120,14 +123,14 @@ export function CommunityPostForm({ initial }: { initial: CommunityFormInitial |
           disabled={pending || !title.trim() || !body.trim()}
           className="rounded-md bg-amber-400 px-4 py-2 text-sm font-medium text-neutral-950 transition-colors hover:bg-amber-300 disabled:opacity-50"
         >
-          {pending ? "저장 중…" : isEdit ? "수정 저장" : "게시"}
+          {pending ? t("submitPending") : isEdit ? t("submitEdit") : t("submitCreate")}
         </button>
         <button
           type="button"
           onClick={() => router.back()}
           className="text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
-          취소
+          {t("cancel")}
         </button>
       </div>
     </form>

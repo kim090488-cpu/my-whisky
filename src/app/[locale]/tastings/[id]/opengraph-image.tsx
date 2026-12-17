@@ -1,11 +1,15 @@
 import { ImageResponse } from "next/og";
 import { createClient } from "@/lib/supabase/server";
 
-export const alt = "테이스팅 노트";
+// next-intl/getTranslations can't run inside generateImageMetadata because
+// Next pre-collects image metadata at build time (generateStaticParams context),
+// which does not allow headers()/cookies(). Keep a static alt for both locales —
+// the image content itself is locale-independent (whisky name + score).
+export const alt = "Tasting note";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string; locale: string }> };
 
 export default async function OgImage({ params }: Props) {
   const { id } = await params;
