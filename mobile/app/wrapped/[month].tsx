@@ -14,11 +14,13 @@ import {
   type WrappedMonth,
   type WrappedTopNote,
 } from "@/lib/tastings/wrapped";
+import { useTranslation } from "@/lib/i18n-context";
 
 export default function WrappedScreen() {
   const { month: monthRaw } = useLocalSearchParams<{ month: string }>();
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileWrapped");
   const [wrapped, setWrapped] = useState<WrappedMonth | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -38,15 +40,15 @@ export default function WrappedScreen() {
   if (!parsed) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: "회고" }} />
-        <Text style={styles.muted}>잘못된 월 형식이에요.</Text>
+        <Stack.Screen options={{ title: t("stackTitle") }} />
+        <Text style={styles.muted}>{t("invalidMonth")}</Text>
       </View>
     );
   }
   if (loading || !wrapped) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: `${parsed.month} 회고` }} />
+        <Stack.Screen options={{ title: t("stackTitleMonth", { month: parsed.month }) }} />
         <ActivityIndicator color="#fbbf24" />
       </View>
     );
@@ -59,7 +61,7 @@ export default function WrappedScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
-      <Stack.Screen options={{ title: `${wrapped.monthLabel} 회고` }} />
+      <Stack.Screen options={{ title: t("stackTitleFull", { monthLabel: wrapped.monthLabel }) }} />
 
       <MonthNav
         month={parsed.month}
@@ -69,55 +71,55 @@ export default function WrappedScreen() {
       />
 
       <View style={styles.header}>
-        <Text style={styles.tag}>월별 회고</Text>
-        <Text style={styles.title}>{wrapped.monthLabel} 회고</Text>
+        <Text style={styles.tag}>{t("tag")}</Text>
+        <Text style={styles.title}>{wrapped.monthLabel} {t("titleSuffix")}</Text>
         <Text style={styles.sub}>{parsed.month}</Text>
       </View>
 
       {isFuture ? (
-        <EmptyState message="아직 오지 않은 달이에요." />
+        <EmptyState message={t("empty.future")} />
       ) : !wrapped.hasData ? (
         <EmptyState
           message={
             parsed.month === currentMonth
-              ? "이번 달 아직 노트를 쌓지 않았어요."
-              : "이 달에는 노트가 없어요."
+              ? t("empty.current")
+              : t("empty.past")
           }
         />
       ) : (
         <>
           <View style={styles.statsGrid}>
-            <StatBox label="노트" value={String(wrapped.count)} suffix="잔" />
+            <StatBox label={t("stats.notes")} value={String(wrapped.count)} suffix={t("stats.notesSuffix")} />
             <StatBox
-              label="평균 점수"
+              label={t("stats.avg")}
               value={wrapped.avgScore !== null ? wrapped.avgScore.toFixed(1) : "—"}
               accent
             />
             <StatBox
-              label="재구매"
+              label={t("stats.rebuy")}
               value={wrapped.buybackPct !== null ? String(wrapped.buybackPct) : "—"}
               suffix={wrapped.buybackPct !== null ? "%" : undefined}
             />
             <StatBox
-              label="새로 만남"
+              label={t("stats.newBottles")}
               value={String(wrapped.newBottlingCount)}
-              suffix={wrapped.newBottlingCount > 0 ? "종" : undefined}
+              suffix={wrapped.newBottlingCount > 0 ? t("stats.newSuffix") : undefined}
             />
           </View>
 
           {wrapped.topPick && (
             <HighlightCard
-              tag="이 달의 픽"
+              tag={t("tagTopPick")}
               accent="amber"
               note={wrapped.topPick}
-              subtitle={`${wrapped.topPick.score}점`}
+              subtitle={t("topPickScore", { score: wrapped.topPick.score })}
               onPress={() => router.push(`/tastings/${wrapped.topPick!.tastingId}`)}
             />
           )}
 
           {wrapped.mostLiked && wrapped.mostLiked.likeCount > 0 && (
             <HighlightCard
-              tag="가장 많은 공감"
+              tag={t("tagMostLiked")}
               accent="rose"
               note={wrapped.mostLiked}
               subtitle={`♥ ${wrapped.mostLiked.likeCount}`}
@@ -127,12 +129,12 @@ export default function WrappedScreen() {
 
           {wrapped.flavorTop.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>이 달 향미</Text>
+              <Text style={styles.sectionLabel}>{t("sectionFlavors")}</Text>
               <View style={styles.flavorRow}>
                 {wrapped.flavorTop.map((f) => (
                   <View key={f.key} style={styles.flavorPill}>
                     <Text style={styles.flavorLabel}>{f.label}</Text>
-                    <Text style={styles.flavorAvg}>{f.avg}/10</Text>
+                    <Text style={styles.flavorAvg}>{t("flavorAvg", { avg: f.avg })}</Text>
                   </View>
                 ))}
               </View>
@@ -142,10 +144,10 @@ export default function WrappedScreen() {
           {(wrapped.topCasks.length > 0 || wrapped.topCountries.length > 0) && (
             <View style={styles.distGrid}>
               {wrapped.topCasks.length > 0 && (
-                <DistBox title="자주 만난 캐스크" items={wrapped.topCasks} />
+                <DistBox title={t("sectionCasks")} items={wrapped.topCasks} />
               )}
               {wrapped.topCountries.length > 0 && (
-                <DistBox title="자주 만난 국가" items={wrapped.topCountries} />
+                <DistBox title={t("sectionCountries")} items={wrapped.topCountries} />
               )}
             </View>
           )}
@@ -155,13 +157,13 @@ export default function WrappedScreen() {
               <View style={styles.socialItem}>
                 <Ionicons name="heart" size={16} color="#fda4af" />
                 <Text style={styles.socialText}>
-                  받은 좋아요 <Text style={styles.socialNum}>{wrapped.totalLikes}</Text>
+                  {t("totalLikes")} <Text style={styles.socialNum}>{wrapped.totalLikes}</Text>
                 </Text>
               </View>
               <View style={styles.socialItem}>
                 <Ionicons name="chatbubble" size={14} color="#7dd3fc" />
                 <Text style={styles.socialText}>
-                  받은 댓글 <Text style={styles.socialNum}>{wrapped.totalComments}</Text>
+                  {t("totalComments")} <Text style={styles.socialNum}>{wrapped.totalComments}</Text>
                 </Text>
               </View>
             </View>
@@ -276,11 +278,12 @@ function DistBox({ title, items }: { title: string; items: { key: string; label:
 
 function EmptyState({ message }: { message: string }) {
   const router = useRouter();
+  const { t } = useTranslation("mobileWrapped");
   return (
     <View style={styles.empty}>
       <Text style={styles.emptyMsg}>{message}</Text>
       <Pressable onPress={() => router.push("/tastings")}>
-        <Text style={styles.emptyLink}>노트 둘러보기 →</Text>
+        <Text style={styles.emptyLink}>{t("emptyLink")}</Text>
       </Pressable>
     </View>
   );

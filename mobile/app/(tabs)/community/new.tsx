@@ -6,20 +6,19 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useSession } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
+import { useTranslation } from "@/lib/i18n-context";
 
-const CATEGORIES = [
-  { v: "question", label: "질문" },
-  { v: "recommendation", label: "추천" },
-  { v: "tip", label: "팁" },
-  { v: "free", label: "잡담" },
-] as const;
-type Category = (typeof CATEGORIES)[number]["v"];
+const CATEGORY_VALUES = ["question", "recommendation", "tip", "free"] as const;
+type Category = (typeof CATEGORY_VALUES)[number];
 
 export default function CommunityNew() {
   const { edit: editId } = useLocalSearchParams<{ edit?: string }>();
   const isEdit = !!editId;
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileCommunityNew");
+  const { t: tCat } = useTranslation("community.category");
+  const CATEGORIES = CATEGORY_VALUES.map((v) => ({ v, label: tCat(v) }));
 
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -38,7 +37,7 @@ export default function CommunityNew() {
         .maybeSingle();
       const p = data as unknown as { id: string; user_id: string; category: Category; title: string; body: string } | null;
       if (!p || p.user_id !== session.user.id) {
-        Alert.alert("접근 불가", "본인이 작성한 글만 수정할 수 있어요.");
+        Alert.alert(t("accessDeniedTitle"), t("accessDeniedBody"));
         router.back();
         return;
       }
@@ -52,18 +51,18 @@ export default function CommunityNew() {
   async function submit() {
     if (!session || saving) return;
     setError(null);
-    const t = title.trim();
+    const ttl = title.trim();
     const b = body.trim();
-    if (t.length < 1) { setError("제목을 입력해주세요."); return; }
-    if (t.length > 200) { setError("제목은 200자 이내."); return; }
-    if (b.length < 1) { setError("본문을 입력해주세요."); return; }
-    if (b.length > 10000) { setError("본문은 10000자 이내."); return; }
+    if (ttl.length < 1) { setError(t("errorTitleRequired")); return; }
+    if (ttl.length > 200) { setError(t("errorTitleMax")); return; }
+    if (b.length < 1) { setError(t("errorBodyRequired")); return; }
+    if (b.length > 10000) { setError(t("errorBodyMax")); return; }
 
     setSaving(true);
     if (isEdit && editId) {
       const { error: updateError } = await supabase
         .from("community_posts")
-        .update({ category, title: t, body: b } as never)
+        .update({ category, title: ttl, body: b } as never)
         .eq("id", editId)
         .eq("user_id", session.user.id);
       setSaving(false);
@@ -74,7 +73,7 @@ export default function CommunityNew() {
 
     const { data, error: insertError } = await supabase
       .from("community_posts")
-      .insert({ user_id: session.user.id, category, title: t, body: b } as never)
+      .insert({ user_id: session.user.id, category, title: ttl, body: b } as never)
       .select("id")
       .single();
     setSaving(false);
@@ -85,18 +84,18 @@ export default function CommunityNew() {
   }
 
   if (!session) {
-    return <View style={styles.center}><Text style={styles.muted}>로그인 후 이용 가능합니다.</Text></View>;
+    return <View style={styles.center}><Text style={styles.muted}>{t("loginRequired")}</Text></View>;
   }
   if (loading) return <View style={styles.center}><ActivityIndicator color="#fbbf24" /></View>;
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "#0a0a0a" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Stack.Screen options={{ title: isEdit ? "게시글 수정" : "새 게시글" }} />
+      <Stack.Screen options={{ title: isEdit ? t("stackTitleEdit") : t("stackTitleNew") }} />
       <KeyboardAwareScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled" enableOnAndroid extraScrollHeight={80}>
-        <Text style={styles.lead}>위스키 관련 무엇이든 자유롭게 남겨보세요.</Text>
+        <Text style={styles.lead}>{t("lead")}</Text>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>카테고리</Text>
+          <Text style={styles.label}>{t("labelCategory")}</Text>
           <View style={styles.catRow}>
             {CATEGORIES.map((c) => (
               <Pressable
@@ -111,25 +110,25 @@ export default function CommunityNew() {
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>제목 *</Text>
+          <Text style={styles.label}>{t("labelTitle")}</Text>
           <TextInput
             value={title}
             onChangeText={setTitle}
             maxLength={200}
-            placeholder="예: 5만원대 입문 위스키 추천 부탁드립니다"
+            placeholder={t("titlePlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
           />
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>본문 * ({body.length}/10000)</Text>
+          <Text style={styles.label}>{t("labelBody", { count: body.length })}</Text>
           <TextInput
             value={body}
             onChangeText={setBody}
             multiline
             maxLength={10000}
-            placeholder="자유롭게 작성해주세요"
+            placeholder={t("bodyPlaceholder")}
             placeholderTextColor="#525252"
             style={[styles.input, styles.textareaTall]}
           />
@@ -146,11 +145,11 @@ export default function CommunityNew() {
             pressed && { opacity: 0.85 },
           ]}
         >
-          <Text style={styles.submitText}>{saving ? "저장 중…" : isEdit ? "수정 저장" : "게시"}</Text>
+          <Text style={styles.submitText}>{saving ? t("submitPending") : isEdit ? t("submitEdit") : t("submitCreate")}</Text>
         </Pressable>
 
         <Pressable onPress={() => router.back()}>
-          <Text style={styles.cancelText}>취소</Text>
+          <Text style={styles.cancelText}>{t("cancel")}</Text>
         </Pressable>
       </KeyboardAwareScrollView>
     </KeyboardAvoidingView>

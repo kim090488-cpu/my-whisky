@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 import { bottlingImageUrl, collectionCutoutUrl } from "@/lib/uploads";
 import { SHELF_THEMES } from "@/lib/shelves/theme";
 import type { CollectionStatus, ShelfTheme, WhiskyCountry } from "@/types/database";
+import { useTranslation } from "@/lib/i18n-context";
 
 const PER_SHELF = 7;
 const MIN_SHELVES = 3;
@@ -41,6 +42,7 @@ type PublicShelfMeta = {
 
 export default function PublicShelfDetailScreen() {
   const router = useRouter();
+  const { t } = useTranslation("mobileShelf");
   const { username: rawUsername, id } = useLocalSearchParams<{
     username: string;
     id: string;
@@ -149,7 +151,7 @@ export default function PublicShelfDetailScreen() {
     const url = `${PUBLIC_WEB_BASE}/profile/${meta.owner.username}/shelf/${id}`;
     try {
       await Share.share({
-        message: `${meta.name} · ds.whiskey 선반장\n${url}`,
+        message: t("shareMessage", { name: meta.name, url }),
         url,
         title: meta.name,
       });
@@ -172,9 +174,9 @@ export default function PublicShelfDetailScreen() {
       <View style={styles.center}>
         <Stack.Screen options={{ title: "" }} />
         <Ionicons name="alert-circle-outline" size={40} color="#737373" />
-        <Text style={styles.muted}>선반을 찾을 수 없어요.</Text>
+        <Text style={styles.muted}>{t("notFound")}</Text>
         <Pressable onPress={() => router.replace("/community/shelves" as never)}>
-          <Text style={styles.link}>공개 선반 둘러보기</Text>
+          <Text style={styles.link}>{t("browsePublic")}</Text>
         </Pressable>
       </View>
     );
@@ -230,7 +232,7 @@ export default function PublicShelfDetailScreen() {
             {spec.emoji}  {meta.name}
           </Text>
           <Text style={styles.subtitle}>
-            {spec.label} · {bottles.length}병
+            {spec.label} · {t("bottlesCount", { count: bottles.length })}
           </Text>
         </View>
 

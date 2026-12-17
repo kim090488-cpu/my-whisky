@@ -10,6 +10,7 @@ import { useSession } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { isEdited } from "@/lib/format";
 import { isValidUuid } from "@/lib/params";
+import { useTranslation } from "@/lib/i18n-context";
 
 type Author = { id: string; username: string; display_name: string | null };
 type Post = {
@@ -33,14 +34,18 @@ type Comment = {
   author: Author | null;
 };
 
-const CATEGORY_LABEL: Record<Post["category"], string> = {
-  question: "질문", recommendation: "추천", tip: "팁", free: "잡담",
-};
-
 export default function CommunityDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileCommunityDetail");
+  const { t: tCat } = useTranslation("community.category");
+  const CATEGORY_LABEL: Record<Post["category"], string> = {
+    question: tCat("question"),
+    recommendation: tCat("recommendation"),
+    tip: tCat("tip"),
+    free: tCat("free"),
+  };
 
   const [post, setPost] = useState<Post | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -107,25 +112,25 @@ export default function CommunityDetail() {
     if (!session || !post || commentPending) return;
     const text = commentBody.trim();
     if (!text) return;
-    if (text.length > 2000) return Alert.alert("길이 초과", "2000자 이내로 작성해주세요.");
+    if (text.length > 2000) return Alert.alert(t("alertLengthTitle"), t("alertLengthBody"));
     setCommentPending(true);
     const { error } = await supabase.from("community_post_comments")
       .insert({ post_id: post.id, user_id: session.user.id, body: text });
     setCommentPending(false);
-    if (error) return Alert.alert("실패", error.message);
+    if (error) return Alert.alert(t("alertFailTitle"), error.message);
     setCommentBody("");
     await load();
   }
 
   async function deleteComment(commentId: string) {
     if (!session) return;
-    Alert.alert("댓글 삭제", "이 댓글을 삭제할까요?", [
-      { text: "취소", style: "cancel" },
+    Alert.alert(t("alertDeleteCommentTitle"), t("alertDeleteCommentBody"), [
+      { text: t("alertCancel"), style: "cancel" },
       {
-        text: "삭제", style: "destructive", onPress: async () => {
+        text: t("alertDelete"), style: "destructive", onPress: async () => {
           const { error } = await supabase.from("community_post_comments")
             .delete().eq("id", commentId).eq("user_id", session.user.id);
-          if (error) return Alert.alert("실패", error.message);
+          if (error) return Alert.alert(t("alertFailTitle"), error.message);
           await load();
         },
       },
@@ -134,13 +139,13 @@ export default function CommunityDetail() {
 
   async function deletePost() {
     if (!session || !post) return;
-    Alert.alert("게시글 삭제", "이 게시글을 삭제할까요?", [
-      { text: "취소", style: "cancel" },
+    Alert.alert(t("alertDeletePostTitle"), t("alertDeletePostBody"), [
+      { text: t("alertCancel"), style: "cancel" },
       {
-        text: "삭제", style: "destructive", onPress: async () => {
+        text: t("alertDelete"), style: "destructive", onPress: async () => {
           const { error } = await supabase.from("community_posts")
             .delete().eq("id", post.id).eq("user_id", session.user.id);
-          if (error) return Alert.alert("실패", error.message);
+          if (error) return Alert.alert(t("alertFailTitle"), error.message);
           router.back();
         },
       },
@@ -151,18 +156,18 @@ export default function CommunityDetail() {
   if (notFound || !post) return (
     <View style={styles.center}>
       <Ionicons name="alert-circle-outline" size={40} color="#525252" />
-      <Text style={styles.muted}>게시글을 찾을 수 없어요.</Text>
+      <Text style={styles.muted}>{t("notFound")}</Text>
     </View>
   );
 
-  const authorName = post.author?.display_name ?? post.author?.username ?? "익명";
+  const authorName = post.author?.display_name ?? post.author?.username ?? t("anonymous");
   const isOwn = post.user_id === session?.user.id;
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "#0a0a0a" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Stack.Screen
         options={{
-          title: "게시글",
+          title: t("stackTitle"),
           headerLeft: () => (
             <Pressable
               onPress={() => {
@@ -186,10 +191,10 @@ export default function CommunityDetail() {
             {isOwn && (
               <View style={styles.ownActions}>
                 <Pressable onPress={() => router.push(`/community/new?edit=${post.id}` as never)} hitSlop={6}>
-                  <Text style={styles.ownActionText}>수정</Text>
+                  <Text style={styles.ownActionText}>{t("editBtn")}</Text>
                 </Pressable>
                 <Pressable onPress={deletePost} hitSlop={6}>
-                  <Text style={[styles.ownActionText, { color: "#f43f5e" }]}>삭제</Text>
+                  <Text style={[styles.ownActionText, { color: "#f43f5e" }]}>{t("deleteBtn")}</Text>
                 </Pressable>
               </View>
             )}
@@ -200,7 +205,7 @@ export default function CommunityDetail() {
               <Text style={styles.author}>{authorName}</Text>
             </Pressable>
             <Text style={styles.time}>· {post.created_at.slice(0, 10)}</Text>
-            {isEdited(post.created_at, post.updated_at) && <Text style={styles.editedBadge}>수정됨</Text>}
+            {isEdited(post.created_at, post.updated_at) && <Text style={styles.editedBadge}>{t("editedSuffix")}</Text>}
           </View>
         </View>
 
@@ -219,7 +224,7 @@ export default function CommunityDetail() {
 
         {/* Comments */}
         <View style={styles.commentsSection}>
-          <Text style={styles.sectionTitle}>댓글 {post.comment_count}</Text>
+          <Text style={styles.sectionTitle}>{t("commentsSection", { count: post.comment_count })}</Text>
           {session ? (
             <View style={styles.composer}>
               <TextInput
@@ -227,7 +232,7 @@ export default function CommunityDetail() {
                 onChangeText={setCommentBody}
                 multiline
                 maxLength={2000}
-                placeholder="댓글 작성…"
+                placeholder={t("commentPlaceholder")}
                 placeholderTextColor="#525252"
                 style={styles.commentInput}
               />
@@ -240,31 +245,31 @@ export default function CommunityDetail() {
                   pressed && { opacity: 0.85 },
                 ]}
               >
-                <Text style={styles.commentSubmitText}>{commentPending ? "…" : "등록"}</Text>
+                <Text style={styles.commentSubmitText}>{commentPending ? t("commentPending") : t("commentSubmit")}</Text>
               </Pressable>
             </View>
           ) : (
             <Pressable onPress={() => router.push("/(tabs)/me" as never)}>
               <Text style={styles.loginCta}>
-                <Text style={{ color: "#fbbf24" }}>로그인</Text> 후 댓글 작성 가능
+                {t("loginCta")}
               </Text>
             </Pressable>
           )}
 
           {comments.length === 0 ? (
-            <Text style={styles.emptyComment}>첫 댓글을 남겨보세요.</Text>
+            <Text style={styles.emptyComment}>{t("emptyComments")}</Text>
           ) : (
             <View style={{ gap: 10 }}>
               {comments.map((c) => (
                 <View key={c.id} style={styles.commentItem}>
                   <View style={styles.commentHead}>
                     <Pressable onPress={() => c.author?.username && router.push(`/profile/${c.author.username}` as never)} hitSlop={4}>
-                      <Text style={styles.commentAuthor}>{c.author?.display_name ?? c.author?.username ?? "익명"}</Text>
+                      <Text style={styles.commentAuthor}>{c.author?.display_name ?? c.author?.username ?? t("anonymous")}</Text>
                     </Pressable>
                     <Text style={styles.commentTime}>{c.created_at.slice(0, 10)}</Text>
                     {c.user_id === session?.user.id && (
                       <Pressable onPress={() => deleteComment(c.id)} hitSlop={4}>
-                        <Text style={styles.commentDelete}>삭제</Text>
+                        <Text style={styles.commentDelete}>{t("deleteBtn")}</Text>
                       </Pressable>
                     )}
                   </View>

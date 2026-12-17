@@ -14,14 +14,11 @@ import {
 import { COUNTRY_FLAG } from "@/lib/format";
 import { TagInput } from "@/components/tag-input";
 import type { TastingVisibility, WhiskyCountry } from "@/types/database";
+import { useTranslation } from "@/lib/i18n-context";
 
 const MAX_PHOTOS = 10;
 
-const VISIBILITIES: { v: TastingVisibility; l: string }[] = [
-  { v: "public", l: "공개" },
-  { v: "followers", l: "팔로워만" },
-  { v: "private", l: "비공개" },
-];
+const VISIBILITY_VALUES = ["public", "followers", "private"] as const;
 
 type PrefillBottling = {
   id: string;
@@ -37,6 +34,14 @@ export default function NewPost() {
   const isEditMode = !!editId;
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobilePost");
+  const VISIBILITIES: { v: TastingVisibility; l: string }[] = [
+    { v: "public", l: t("formVisibilityPublic") },
+    { v: "followers", l: t("formVisibilityFollowers") },
+    { v: "private", l: t("formVisibilityPrivate") },
+  ];
+  // VISIBILITY_VALUES used only for shape — ensure referenced to avoid unused warnings
+  void VISIBILITY_VALUES;
 
   const [photos, setPhotos] = useState<string[]>([]);
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
@@ -71,7 +76,7 @@ export default function NewPost() {
         tags: string[] | null;
       } | null;
       if (!p || p.user_id !== session.user.id) {
-        Alert.alert("접근 불가", "본인이 작성한 모먼트만 수정할 수 있어요.");
+        Alert.alert(t("formAccessDeniedTitle"), t("formAccessDeniedBody"));
         router.back();
         return;
       }
@@ -212,7 +217,7 @@ export default function NewPost() {
       .single();
     setCreatingBottling(false);
     if (insertError) {
-      Alert.alert("등록 실패", insertError.message);
+      Alert.alert(t("pickerCreateFailTitle"), insertError.message);
       return;
     }
     const newId = (data as unknown as { id: string } | null)?.id;
@@ -235,7 +240,7 @@ export default function NewPost() {
       const path = await pickAndUploadPostPhoto(session.user.id);
       if (path) setPhotos((prev) => [...prev, path]);
     } catch (e) {
-      Alert.alert("사진 업로드 실패", e instanceof Error ? e.message : String(e));
+      Alert.alert(t("formPhotoUploadFailTitle"), e instanceof Error ? e.message : String(e));
     } finally {
       setPhotoBusy(false);
     }
@@ -251,7 +256,7 @@ export default function NewPost() {
     if (!session || pending) return;
     setError(null);
     if (photos.length === 0) {
-      setError("사진을 한 장 이상 올려주세요.");
+      setError(t("formPhotoRequired"));
       return;
     }
 
@@ -299,7 +304,7 @@ export default function NewPost() {
   if (!session) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>로그인 후 다시 시도해주세요.</Text>
+        <Text style={styles.muted}>{t("formLoginRequired")}</Text>
       </View>
     );
   }
@@ -311,25 +316,29 @@ export default function NewPost() {
         style={{ flex: 1, backgroundColor: "#0a0a0a" }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <Stack.Screen options={{ title: "위스키 선택" }} />
+        <Stack.Screen options={{ title: t("pickerTitle") }} />
         <View style={styles.pickerContainer}>
           <View style={styles.searchRow}>
             <Ionicons name="search" size={16} color="#a3a3a3" />
             <TextInput
               value={searchQ}
               onChangeText={setSearchQ}
-              placeholder="위스키 이름 or 증류소로 검색"
+              placeholder={t("pickerSearchPlaceholder")}
               placeholderTextColor="#525252"
               autoCapitalize="none"
               autoFocus
               style={styles.searchInput}
             />
             <Pressable onPress={() => { setPickerOpen(false); setSearchQ(""); }} hitSlop={6}>
-              <Text style={styles.searchCancel}>취소</Text>
+              <Text style={styles.searchCancel}>{t("pickerCancel")}</Text>
             </Pressable>
           </View>
           <Text style={styles.pickerHint}>
-            {searchQ.trim().length === 0 ? `전체 위스키 (인기순 · ${searchResults.length}개)` : searching ? "검색 중…" : `결과 ${searchResults.length}개`}
+            {searchQ.trim().length === 0
+              ? t("pickerHintAll", { count: searchResults.length })
+              : searching
+                ? t("pickerHintSearching")
+                : t("pickerHintResults", { count: searchResults.length })}
           </Text>
           <KeyboardAwareScrollView
             style={{ flex: 1 }}
@@ -351,12 +360,12 @@ export default function NewPost() {
               >
                 <Ionicons name="add-circle-outline" size={16} color="#fbbf24" />
                 <Text style={styles.createBtnText} numberOfLines={1}>
-                  {creatingBottling ? "등록 중…" : `"${searchQ.trim()}" 새 위스키로 등록해서 태그`}
+                  {creatingBottling ? t("pickerCreating") : t("pickerCreate", { name: searchQ.trim() })}
                 </Text>
               </Pressable>
             )}
             {!searching && searchResults.length === 0 && searchQ.trim().length === 0 ? (
-              <Text style={styles.hintText}>등록된 위스키가 없어요.</Text>
+              <Text style={styles.hintText}>{t("pickerEmptyAll")}</Text>
             ) : (
               <View style={styles.resultList}>
                 {searchResults.map((r) => (
@@ -386,7 +395,7 @@ export default function NewPost() {
       style={{ flex: 1, backgroundColor: "#0a0a0a" }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Stack.Screen options={{ title: isEditMode ? "모먼트 수정" : "새 모먼트" }} />
+      <Stack.Screen options={{ title: isEditMode ? t("editTitle") : t("newTitle") }} />
       <KeyboardAwareScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
@@ -394,11 +403,11 @@ export default function NewPost() {
         extraScrollHeight={80}
       >
         <Text style={styles.lead}>
-          지금 마시는 한 잔, 바에 갔던 순간 — 정식 후기는 아니지만 남기고 싶은 기억.
+          {t("formLead")}
         </Text>
 
         {/* 사진 */}
-        <Field label={`사진 (${photos.length}/${MAX_PHOTOS})`}>
+        <Field label={t("formPhotosLabel", { count: photos.length, max: MAX_PHOTOS })}>
           <View style={styles.photoRow}>
             {photos.map((p, i) => {
               const url = previewUrls[p];
@@ -421,27 +430,27 @@ export default function NewPost() {
                   photoBusy && { opacity: 0.5 },
                 ]}
               >
-                <Text style={styles.photoAddText}>{photoBusy ? "올리는 중…" : "+ 사진"}</Text>
+                <Text style={styles.photoAddText}>{photoBusy ? t("formPhotoUploading") : t("formPhotoAdd")}</Text>
               </Pressable>
             )}
           </View>
         </Field>
 
         {/* 캡션 */}
-        <Field label={`캡션 (${body.length}/2000)`}>
+        <Field label={t("formCaptionLabel", { count: body.length })}>
           <TextInput
             value={body}
             onChangeText={setBody}
             multiline
             maxLength={2000}
-            placeholder="이 순간에 대해 한 줄… (선택)"
+            placeholder={t("formCaptionPlaceholder")}
             placeholderTextColor="#525252"
             style={[styles.input, styles.textareaTall]}
           />
         </Field>
 
         {/* 공개 범위 */}
-        <Field label="공개 범위">
+        <Field label={t("formVisibilityLabel")}>
           <View style={styles.pillRow}>
             {VISIBILITIES.map((v) => (
               <Pressable
@@ -462,7 +471,7 @@ export default function NewPost() {
         </Field>
 
         {/* 보틀링 태그 */}
-        <Field label="위스키 태그 (선택)">
+        <Field label={t("formBottlingLabel")}>
           {bottling ? (
             <View style={styles.bottlingCard}>
               <View style={{ flex: 1 }}>
@@ -481,23 +490,23 @@ export default function NewPost() {
               style={({ pressed }) => [styles.pickerBtn, pressed && { opacity: 0.7 }]}
             >
               <Ionicons name="search" size={16} color="#fbbf24" />
-              <Text style={styles.pickerBtnText}>위스키 검색해서 태그</Text>
+              <Text style={styles.pickerBtnText}>{t("formBottlingSearch")}</Text>
             </Pressable>
           )}
         </Field>
 
         {/* 태그 */}
-        <Field label="태그 (선택)">
+        <Field label={t("formTagsLabel")}>
           <TagInput value={tags} onChange={setTags} />
         </Field>
 
         {/* 위치 */}
-        <Field label="위치 이름 (선택)">
+        <Field label={t("formLocationLabel")}>
           <TextInput
             value={locationName}
             onChangeText={setLocationName}
             maxLength={100}
-            placeholder="예: 강남 바 XX"
+            placeholder={t("formLocationPlaceholder")}
             placeholderTextColor="#525252"
             style={styles.input}
           />
@@ -514,11 +523,11 @@ export default function NewPost() {
             pressed && { opacity: 0.85 },
           ]}
         >
-          <Text style={styles.submitText}>{pending ? "저장 중…" : isEditMode ? "수정 저장" : "모먼트 남기기"}</Text>
+          <Text style={styles.submitText}>{pending ? t("formSubmitPending") : isEditMode ? t("formSubmitEdit") : t("formSubmitNew")}</Text>
         </Pressable>
 
         <Pressable onPress={() => router.back()}>
-          <Text style={styles.cancelText}>취소</Text>
+          <Text style={styles.cancelText}>{t("formCancel")}</Text>
         </Pressable>
       </KeyboardAwareScrollView>
     </KeyboardAvoidingView>

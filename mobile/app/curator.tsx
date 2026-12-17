@@ -8,25 +8,19 @@ import { Stack, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
+import { useTranslation } from "@/lib/i18n-context";
 
 const MAX_LOADED_MESSAGES = 50;
 
 type WhiskyMatch = { id: string; name: string; name_kr: string | null };
 type Message = { role: "user" | "assistant"; content: string; matches?: WhiskyMatch[] };
 
-const SUGGESTED_PROMPTS = [
-  "10만원 이하 입문 스카치 3개 추천",
-  "선물용 위스키 추천 (30만원대)",
-  "피트 강한 아일라 스타일 추천",
-  "가성비 좋은 셰리 캐스크",
-  "위스키 초보인데 뭘로 시작할까요?",
-];
-
 const API_BASE = process.env.EXPO_PUBLIC_API_BASE ?? "https://dswhiskey.com";
 
 export default function CuratorScreen() {
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileCurator");
   const insets = useSafeAreaInsets();
   const bottomPadding = Math.max(insets.bottom, 12);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -34,6 +28,13 @@ export default function CuratorScreen() {
   const [pending, setPending] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
+  const SUGGESTED_PROMPTS = [
+    t("promptEntry"),
+    t("promptGift"),
+    t("promptIslay"),
+    t("promptSherry"),
+    t("promptBeginner"),
+  ];
 
   const userId = session?.user.id ?? null;
 
@@ -68,10 +69,10 @@ export default function CuratorScreen() {
 
   function resetChat() {
     if (messages.length === 0 || !userId) return;
-    Alert.alert("대화 초기화", "지금까지 나눈 대화를 모두 지울까요?", [
-      { text: "취소", style: "cancel" },
+    Alert.alert(t("alertResetTitle"), t("alertResetBody"), [
+      { text: t("alertResetCancel"), style: "cancel" },
       {
-        text: "초기화", style: "destructive", onPress: async () => {
+        text: t("alertResetConfirm"), style: "destructive", onPress: async () => {
           setMessages([]);
           await supabase.from("curator_messages").delete().eq("user_id", userId);
         },
@@ -81,7 +82,7 @@ export default function CuratorScreen() {
 
   async function send(promptOverride?: string) {
     if (!session) {
-      Alert.alert("로그인 필요", "AI 큐레이터는 로그인 후 이용 가능해요.");
+      Alert.alert(t("alertLoginTitle"), t("alertLoginBody"));
       return;
     }
     const q = (promptOverride ?? input).trim();
@@ -190,8 +191,8 @@ export default function CuratorScreen() {
             reject(new Error(msg));
           }
         };
-        xhr.onerror = () => { flushNow(); reject(new Error("네트워크 오류")); };
-        xhr.ontimeout = () => { flushNow(); reject(new Error("요청 시간 초과")); };
+        xhr.onerror = () => { flushNow(); reject(new Error(t("alertNetworkError"))); };
+        xhr.ontimeout = () => { flushNow(); reject(new Error(t("alertTimeout"))); };
         xhr.send(JSON.stringify({ messages: withUser }));
       });
 
@@ -208,7 +209,7 @@ export default function CuratorScreen() {
         ] as never);
       }
     } catch (e) {
-      Alert.alert("요청 실패", e instanceof Error ? e.message : String(e));
+      Alert.alert(t("alertRequestFail"), e instanceof Error ? e.message : String(e));
       setMessages(withUser);
     } finally {
       setPending(false);
@@ -218,11 +219,11 @@ export default function CuratorScreen() {
   if (!session) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: "AI 큐레이터" }} />
+        <Stack.Screen options={{ title: t("stackTitle") }} />
         <Ionicons name="wine-outline" size={40} color="#525252" />
-        <Text style={styles.muted}>로그인 후 이용 가능합니다.</Text>
+        <Text style={styles.muted}>{t("loginGate")}</Text>
         <Pressable onPress={() => router.push("/(tabs)/me" as never)}>
-          <Text style={styles.link}>로그인하러 가기 →</Text>
+          <Text style={styles.link}>{t("loginGateLink")}</Text>
         </Pressable>
       </View>
     );
@@ -232,7 +233,7 @@ export default function CuratorScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "#0a0a0a" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Stack.Screen
         options={{
-          title: "AI 큐레이터",
+          title: t("stackTitle"),
           headerRight: () => messages.length > 0 ? (
             <Pressable onPress={resetChat} hitSlop={8} style={{ paddingRight: 12 }}>
               <Ionicons name="refresh-outline" size={20} color="#fbbf24" />
@@ -249,8 +250,8 @@ export default function CuratorScreen() {
         {messages.length === 0 ? (
           <View style={styles.intro}>
             <Text style={styles.introEmoji}>🥃</Text>
-            <Text style={styles.introTitle}>위스키 큐레이터에게 물어보세요</Text>
-            <Text style={styles.introSub}>예산·취향·용도를 알려주면 맞춤 추천을 도와드려요.</Text>
+            <Text style={styles.introTitle}>{t("introTitle")}</Text>
+            <Text style={styles.introSub}>{t("introSub")}</Text>
             <View style={styles.promptGrid}>
               {SUGGESTED_PROMPTS.map((p) => (
                 <Pressable
@@ -278,7 +279,7 @@ export default function CuratorScreen() {
                 </View>
                 {m.role === "assistant" && m.matches && m.matches.length > 0 && (
                   <View style={styles.matchesWrap}>
-                    <Text style={styles.matchesTitle}>언급된 위스키 · 탭하면 상세로</Text>
+                    <Text style={styles.matchesTitle}>{t("matchesTitle")}</Text>
                     <View style={styles.matchesRow}>
                       {m.matches.map((w) => (
                         <Pressable
@@ -311,7 +312,7 @@ export default function CuratorScreen() {
           onChangeText={setInput}
           multiline
           maxLength={2000}
-          placeholder="예: 아일라 스타일 추천"
+          placeholder={t("inputPlaceholder")}
           placeholderTextColor="#525252"
           style={styles.input}
         />

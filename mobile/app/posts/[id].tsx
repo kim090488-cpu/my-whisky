@@ -13,6 +13,7 @@ import { COUNTRY_FLAG, isEdited } from "@/lib/format";
 import { isValidUuid } from "@/lib/params";
 import type { WhiskyCountry, TastingVisibility } from "@/types/database";
 import { PhotoLightbox } from "../tastings/[id]/_photo-lightbox";
+import { useTranslation } from "@/lib/i18n-context";
 
 type Profile = {
   id: string;
@@ -57,6 +58,7 @@ export default function PostDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobilePost");
 
   const [post, setPost] = useState<Post | null>(null);
   const [author, setAuthor] = useState<Profile | null>(null);
@@ -203,7 +205,7 @@ export default function PostDetail() {
     const text = commentBody.trim();
     if (!text || commentSubmitting) return;
     if (text.length > 1000) {
-      setCommentError("1000자 이내로 작성해주세요.");
+      setCommentError(t("alertCommentLength"));
       return;
     }
     setCommentSubmitting(true);
@@ -224,10 +226,10 @@ export default function PostDetail() {
   }
 
   function requestDeleteComment(commentId: string) {
-    Alert.alert("댓글 삭제", "이 댓글을 삭제할까요?", [
-      { text: "취소", style: "cancel" },
+    Alert.alert(t("alertDeleteCommentTitle"), t("alertDeleteCommentBody"), [
+      { text: t("alertCancel"), style: "cancel" },
       {
-        text: "삭제",
+        text: t("alertDelete"),
         style: "destructive",
         onPress: () => void doDeleteComment(commentId),
       },
@@ -242,7 +244,7 @@ export default function PostDetail() {
       .eq("id", commentId)
       .eq("user_id", session.user.id);
     if (error) {
-      Alert.alert("삭제 실패", error.message);
+      Alert.alert(t("alertDeleteFailTitle"), error.message);
       return;
     }
     await loadComments(post.id);
@@ -259,12 +261,12 @@ export default function PostDetail() {
   if (notFound || !post) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>모먼트를 찾을 수 없어요.</Text>
+        <Text style={styles.muted}>{t("notFound")}</Text>
       </View>
     );
   }
 
-  const authorName = author?.display_name ?? author?.username ?? "익명";
+  const authorName = author?.display_name ?? author?.username ?? t("anonymous");
   const initial = authorName.trim().charAt(0).toUpperCase();
 
   return (
@@ -274,7 +276,7 @@ export default function PostDetail() {
     >
       <Stack.Screen
         options={{
-          title: "모먼트",
+          title: t("detailTitle"),
           headerLeft: () => (
             <Pressable
               onPress={() => {
@@ -314,7 +316,7 @@ export default function PostDetail() {
             <View style={styles.metaRow}>
               <Text style={styles.date}>{post.created_at.slice(0, 10)}</Text>
               {isEdited(post.created_at, post.updated_at) && (
-                <Text style={styles.editedBadge}>수정됨</Text>
+                <Text style={styles.editedBadge}>{t("editedSuffix")}</Text>
               )}
               {post.visibility !== "public" && (
                 <View style={styles.visibilityPill}>
@@ -324,7 +326,7 @@ export default function PostDetail() {
                     color="#a3a3a3"
                   />
                   <Text style={styles.visibilityText}>
-                    {post.visibility === "private" ? "비공개" : "팔로워만"}
+                    {post.visibility === "private" ? t("visibilityPrivate") : t("visibilityFollowers")}
                   </Text>
                 </View>
               )}
@@ -337,7 +339,7 @@ export default function PostDetail() {
               style={({ pressed }) => [styles.editBtn, pressed && { opacity: 0.7 }]}
             >
               <Ionicons name="create-outline" size={16} color="#fbbf24" />
-              <Text style={styles.editBtnText}>수정</Text>
+              <Text style={styles.editBtnText}>{t("editBtn")}</Text>
             </Pressable>
           )}
         </View>
@@ -430,7 +432,7 @@ export default function PostDetail() {
                   onChangeText={setCommentBody}
                   multiline
                   maxLength={1000}
-                  placeholder="댓글 작성…"
+                  placeholder={t("commentPlaceholder")}
                   placeholderTextColor="#525252"
                   style={styles.textInput}
                 />
@@ -444,7 +446,7 @@ export default function PostDetail() {
                   ]}
                 >
                   <Text style={styles.submitBtnText}>
-                    {commentSubmitting ? "…" : "등록"}
+                    {commentSubmitting ? t("commentPending") : t("commentSubmit")}
                   </Text>
                 </Pressable>
               </View>
@@ -453,22 +455,22 @@ export default function PostDetail() {
           ) : (
             <Pressable onPress={() => router.push("/login" as never)}>
               <Text style={styles.loginCta}>
-                <Text style={styles.loginCtaLink}>로그인</Text>
-                <Text> 후 댓글을 작성할 수 있어요.</Text>
+                <Text style={styles.loginCtaLink}>{t("loginForComment")}</Text>
+                <Text>{t("loginForCommentAfter")}</Text>
               </Text>
             </Pressable>
           )}
 
           <Text style={styles.commentHeader}>
-            댓글 <Text style={styles.commentHeaderCount}>{post.comment_count}</Text>
+            {t("commentsHeader")} <Text style={styles.commentHeaderCount}>{post.comment_count}</Text>
           </Text>
 
           {comments.length === 0 ? (
-            <Text style={styles.empty}>첫 댓글을 남겨보세요.</Text>
+            <Text style={styles.empty}>{t("emptyComments")}</Text>
           ) : (
             <View style={{ gap: 14 }}>
               {comments.map((c) => {
-                const name = c.author?.display_name ?? c.author?.username ?? "익명";
+                const name = c.author?.display_name ?? c.author?.username ?? t("anonymous");
                 const cInitial = name.trim().charAt(0).toUpperCase();
                 const isOwn = c.user_id === session?.user.id;
                 const canPush = !!c.author?.username;
@@ -496,7 +498,7 @@ export default function PostDetail() {
                       {isOwn && (
                         <View style={styles.commentActions}>
                           <Pressable onPress={() => requestDeleteComment(c.id)} hitSlop={4}>
-                            <Text style={styles.actionDelete}>삭제</Text>
+                            <Text style={styles.actionDelete}>{t("actionDelete")}</Text>
                           </Pressable>
                         </View>
                       )}

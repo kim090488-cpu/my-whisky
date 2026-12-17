@@ -9,10 +9,12 @@ import {
   loadRecentPublicShelves,
   type PublicShelf,
 } from "@/lib/shelves/load-public-shelves";
+import { useTranslation } from "@/lib/i18n-context";
 
 type Sort = "recent" | "popular";
 
 export default function PublicShelvesScreen() {
+  const { t } = useTranslation("mobilePublicShelves");
   const [sort, setSort] = useState<Sort>("recent");
   const [shelves, setShelves] = useState<PublicShelf[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +33,7 @@ export default function PublicShelvesScreen() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: "공개 선반장" }} />
+      <Stack.Screen options={{ title: t("stackTitle") }} />
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
@@ -47,22 +49,22 @@ export default function PublicShelvesScreen() {
         }
       >
         <View style={styles.header}>
-          <Text style={styles.title}>공개 선반장</Text>
+          <Text style={styles.title}>{t("heading")}</Text>
           <Text style={styles.subtitle}>
-            다른 유저들의 위스키 컬렉션을 테마별 선반으로 구경해보세요.
+            {t("subtitle")}
           </Text>
         </View>
 
         <View style={styles.sortRow}>
-          <Text style={styles.sortLabel}>정렬</Text>
+          <Text style={styles.sortLabel}>{t("sortLabel")}</Text>
           <SortChip
             active={sort === "recent"}
-            label="최신순"
+            label={t("sortRecent")}
             onPress={() => setSort("recent")}
           />
           <SortChip
             active={sort === "popular"}
-            label="보틀 많은 순"
+            label={t("sortPopular")}
             onPress={() => setSort("popular")}
           />
         </View>
@@ -73,7 +75,7 @@ export default function PublicShelvesScreen() {
           </View>
         ) : shelves.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.muted}>아직 공개된 선반이 없어요.</Text>
+            <Text style={styles.muted}>{t("empty")}</Text>
           </View>
         ) : (
           <View style={styles.grid}>

@@ -6,6 +6,7 @@ import { useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { COUNTRY_FLAG, formatAge, formatAbv } from "@/lib/format";
 import type { WhiskyCountry } from "@/types/database";
+import { useTranslation } from "@/lib/i18n-context";
 
 type Bottle = {
   id: string;
@@ -31,6 +32,7 @@ const SELECT =
   "id, name, name_kr, age_years, abv, distillery_name, distillery_name_kr, country, region, avg_score, tasting_count, avg_value_for_money, buy_again_pct, beginner_count, intermediate_count, expert_count, gift_count";
 
 export default function PicksScreen() {
+  const { t } = useTranslation("mobilePicks");
   const [rebuy, setRebuy] = useState<Bottle[]>([]);
   const [beginner, setBeginner] = useState<Bottle[]>([]);
   const [gift, setGift] = useState<Bottle[]>([]);
@@ -82,7 +84,7 @@ export default function PicksScreen() {
   if (loading) {
     return (
       <>
-        <Stack.Screen options={{ title: "맞춤 추천" }} />
+        <Stack.Screen options={{ title: t("stackTitle") }} />
         <View style={styles.center}><ActivityIndicator color="#fbbf24" /></View>
       </>
     );
@@ -90,31 +92,31 @@ export default function PicksScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: "맞춤 추천" }} />
+      <Stack.Screen options={{ title: t("stackTitle") }} />
       <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
         <View style={styles.header}>
-          <Text style={styles.h1}>맞춤 추천</Text>
-          <Text style={styles.lead}>시나리오별로 골라봤어요. 후기가 모일수록 정확해집니다.</Text>
+          <Text style={styles.h1}>{t("heading")}</Text>
+          <Text style={styles.lead}>{t("lead")}</Text>
         </View>
 
         <Section
-          title="다시 사고 싶은 위스키"
-          subtitle={`재구매율 기준 · 후기 ${MIN_REBUY}개 이상`}
+          title={t("sectionRebuy")}
+          subtitle={t("sectionRebuySub", { min: MIN_REBUY })}
           bottles={rebuy}
         />
         <Section
-          title="처음이라면"
-          subtitle="입문자에게 추천한다는 후기가 가장 많이 모인 보틀링"
+          title={t("sectionBeginner")}
+          subtitle={t("sectionBeginnerSub")}
           bottles={beginner}
         />
         <Section
-          title="선물하기 좋은"
-          subtitle="선물용으로 추천받은 보틀링"
+          title={t("sectionGift")}
+          subtitle={t("sectionGiftSub")}
           bottles={gift}
         />
         <Section
-          title="가성비 갑"
-          subtitle={`가격 대비 만족도 4점 이상 · 후기 ${MIN_VALUE}개 이상`}
+          title={t("sectionValue")}
+          subtitle={t("sectionValueSub", { min: MIN_VALUE })}
           bottles={value}
         />
       </ScrollView>
@@ -132,12 +134,13 @@ function Section({
   bottles: Bottle[];
 }) {
   const router = useRouter();
+  const { t } = useTranslation("mobilePicks");
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
       <Text style={styles.sectionSub}>{subtitle}</Text>
       {bottles.length === 0 ? (
-        <Text style={styles.empty}>아직 신호가 모이지 않았어요.</Text>
+        <Text style={styles.empty}>{t("empty")}</Text>
       ) : (
         <View style={styles.grid}>
           {bottles.map((b) => (
@@ -157,13 +160,13 @@ function Section({
               </Text>
               <View style={styles.cardBottom}>
                 {b.avg_score !== null && (
-                  <Text style={styles.score}>{b.avg_score}점</Text>
+                  <Text style={styles.score}>{t("cardScoreSuffix", { score: b.avg_score })}</Text>
                 )}
                 {b.buy_again_pct !== null && (
-                  <Text style={styles.muted}>재구매 {b.buy_again_pct}%</Text>
+                  <Text style={styles.muted}>{t("cardRebuy", { pct: b.buy_again_pct })}</Text>
                 )}
                 {b.avg_value_for_money !== null && (
-                  <Text style={styles.muted}>가성비 {b.avg_value_for_money}/5</Text>
+                  <Text style={styles.muted}>{t("cardValue", { value: b.avg_value_for_money })}</Text>
                 )}
               </View>
             </Pressable>

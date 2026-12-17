@@ -6,6 +6,7 @@ import { useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { COUNTRY_FLAG, formatAge, formatAbv } from "@/lib/format";
 import type { WhiskyCountry, TastingVisibility } from "@/types/database";
+import { useTranslation } from "@/lib/i18n-context";
 
 type TrendingItem = {
   id: string;
@@ -85,6 +86,7 @@ type Segment = {
 
 export default function RankingScreen() {
   const router = useRouter();
+  const { t } = useTranslation("mobileRanking");
   const [trending, setTrending] = useState<TrendingItem[]>([]);
   const [tBottlings, setTBottlings] = useState<Map<string, Bottling>>(new Map());
   const [tProfiles, setTProfiles] = useState<Map<string, Profile>>(new Map());
@@ -195,10 +197,10 @@ export default function RankingScreen() {
       setDistilleries((dRes.data ?? []) as PopularDistillery[]);
 
       const segs: Segment[] = [
-        { key: "sherry",   title: "🍷 셰리캐스크 top", hint: "셰리 오크",           items: (sherryRes.data ?? []) as PopularBottling[] },
-        { key: "bourbon",  title: "🌾 버번캐스크 top", hint: "버번 배럴",           items: (bourbonRes.data ?? []) as PopularBottling[] },
-        { key: "high_age", title: "🕰️ 고숙성 top",    hint: `${HIGH_AGE}년+`,       items: (highAgeRes.data ?? []) as PopularBottling[] },
-        { key: "value",    title: "💸 가성비 top",    hint: `가성비 ${VALUE_MIN}점 이상`, items: (valueRes.data ?? []) as PopularBottling[] },
+        { key: "sherry",   title: t("segSherry"),   hint: t("segSherryHint"),            items: (sherryRes.data ?? []) as PopularBottling[] },
+        { key: "bourbon",  title: t("segBourbon"),  hint: t("segBourbonHint"),           items: (bourbonRes.data ?? []) as PopularBottling[] },
+        { key: "high_age", title: t("segHighAge"),  hint: t("segHighAgeHint", { age: HIGH_AGE }), items: (highAgeRes.data ?? []) as PopularBottling[] },
+        { key: "value",    title: t("segValue"),    hint: t("segValueHint", { min: VALUE_MIN }),  items: (valueRes.data ?? []) as PopularBottling[] },
       ].filter((s) => s.items.length > 0);
       setSegments(segs);
 
@@ -209,7 +211,7 @@ export default function RankingScreen() {
   if (loading) {
     return (
       <>
-        <Stack.Screen options={{ title: "랭킹" }} />
+        <Stack.Screen options={{ title: t("stackTitle") }} />
         <View style={styles.center}><ActivityIndicator color="#fbbf24" /></View>
       </>
     );
@@ -217,27 +219,27 @@ export default function RankingScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: "랭킹" }} />
+      <Stack.Screen options={{ title: t("stackTitle") }} />
       <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
         <View style={styles.header}>
-          <Text style={styles.h1}>랭킹</Text>
-          <Text style={styles.lead}>커뮤니티가 만든 흐름 · 평균은 공개 노트 기준</Text>
+          <Text style={styles.h1}>{t("heading")}</Text>
+          <Text style={styles.lead}>{t("lead")}</Text>
         </View>
 
         {/* 트렌딩 노트 */}
-        <Section title="🔥 트렌딩 노트" hint="최근 7일 좋아요 가중">
+        <Section title={t("sectionTrending")} hint={t("sectionTrendingHint")}>
           {trending.length === 0 ? (
-            <Empty>아직 좋아요가 쌓인 노트가 없어요.</Empty>
+            <Empty>{t("sectionTrendingEmpty")}</Empty>
           ) : (
             <View style={{ gap: 10 }}>
-              {trending.map((t) => {
-                const b = tBottlings.get(t.bottling_id);
-                const p = tProfiles.get(t.user_id);
-                const name = p?.display_name ?? p?.username ?? "익명";
+              {trending.map((tr) => {
+                const b = tBottlings.get(tr.bottling_id);
+                const p = tProfiles.get(tr.user_id);
+                const name = p?.display_name ?? p?.username ?? t("anonymous");
                 return (
                   <Pressable
-                    key={t.id}
-                    onPress={() => router.push(`/whiskies/${t.bottling_id}`)}
+                    key={tr.id}
+                    onPress={() => router.push(`/whiskies/${tr.bottling_id}`)}
                     style={({ pressed }) => [styles.card, pressed && { opacity: 0.7 }]}
                   >
                     {b && (
@@ -250,22 +252,22 @@ export default function RankingScreen() {
                         {b.name_kr ?? b.name}
                       </Text>
                     )}
-                    {t.notes && (
-                      <Text style={styles.cardNotes} numberOfLines={2}>{t.notes}</Text>
+                    {tr.notes && (
+                      <Text style={styles.cardNotes} numberOfLines={2}>{tr.notes}</Text>
                     )}
                     <View style={styles.cardFooter}>
                       <View style={styles.author}>
                         <Avatar name={name} url={p?.avatar_url ?? null} size={18} />
                         <Text style={styles.authorName} numberOfLines={1}>{name}</Text>
                       </View>
-                      {t.score !== null && (
-                        <Text style={styles.score}>{t.score}</Text>
+                      {tr.score !== null && (
+                        <Text style={styles.score}>{tr.score}</Text>
                       )}
                     </View>
                     <View style={styles.cardStats}>
-                      <Text style={styles.faint}>♡ {t.like_count} · 💬 {t.comment_count}</Text>
-                      {t.recent_likes > 0 && (
-                        <Text style={styles.hot}>7일 ♡ {t.recent_likes}</Text>
+                      <Text style={styles.faint}>♡ {tr.like_count} · 💬 {tr.comment_count}</Text>
+                      {tr.recent_likes > 0 && (
+                        <Text style={styles.hot}>{t("recentLikes", { count: tr.recent_likes })}</Text>
                       )}
                     </View>
                   </Pressable>
@@ -276,9 +278,9 @@ export default function RankingScreen() {
         </Section>
 
         {/* 탑 리뷰어 */}
-        <Section title="👑 탑 리뷰어" hint="받은 좋아요 기준">
+        <Section title={t("sectionReviewers")} hint={t("sectionReviewersHint")}>
           {reviewers.length === 0 ? (
-            <Empty>아직 충분한 노트를 작성한 사용자가 없어요.</Empty>
+            <Empty>{t("sectionReviewersEmpty")}</Empty>
           ) : (
             <View style={{ gap: 8 }}>
               {reviewers.map((r, i) => {
@@ -294,13 +296,13 @@ export default function RankingScreen() {
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={styles.rowName} numberOfLines={1}>{name}</Text>
                       <Text style={styles.rowMeta} numberOfLines={1}>
-                        노트 {r.public_note_count}
-                        {r.avg_score !== null && ` · 평균 ${r.avg_score}`}
+                        {t("reviewerNotes", { count: r.public_note_count })}
+                        {r.avg_score !== null && ` · ${t("reviewerAvg", { avg: r.avg_score })}`}
                         {" · "}♡ {r.total_likes_received}
                       </Text>
                     </View>
                     {r.follower_count > 0 && (
-                      <Text style={styles.rowSub}>팔로워 {r.follower_count}</Text>
+                      <Text style={styles.rowSub}>{t("reviewerFollowers", { count: r.follower_count })}</Text>
                     )}
                   </Pressable>
                 );
@@ -310,9 +312,9 @@ export default function RankingScreen() {
         </Section>
 
         {/* 인기 보틀링 */}
-        <Section title="인기 보틀링" hint="평균 점수 + 노트 수">
+        <Section title={t("sectionPopular")} hint={t("sectionPopularHint")}>
           {popular.length === 0 ? (
-            <Empty>아직 평가된 보틀링이 없어요.</Empty>
+            <Empty>{t("sectionPopularEmpty")}</Empty>
           ) : (
             <View style={{ gap: 10 }}>
               {popular.map((b) => (
@@ -347,8 +349,8 @@ export default function RankingScreen() {
         {segments.length > 0 && (
           <View style={styles.section}>
             <View style={styles.sectionHead}>
-              <Text style={styles.sectionTitle}>취향별 랭킹</Text>
-              <Text style={styles.sectionHint}>세그먼트 · 최소 {SEGMENT_MIN_NOTES}개 노트</Text>
+              <Text style={styles.sectionTitle}>{t("sectionSegments")}</Text>
+              <Text style={styles.sectionHint}>{t("sectionSegmentsHint", { min: SEGMENT_MIN_NOTES })}</Text>
             </View>
             {segments.map((seg) => (
               <View key={seg.key} style={{ marginBottom: 18 }}>
@@ -388,9 +390,9 @@ export default function RankingScreen() {
         )}
 
         {/* 인기 증류소 */}
-        <Section title="🏭 인기 증류소" hint="노트 수 기준">
+        <Section title={t("sectionDistilleries")} hint={t("sectionDistilleriesHint")}>
           {distilleries.length === 0 ? (
-            <Empty>아직 노트가 쌓인 증류소가 없어요.</Empty>
+            <Empty>{t("sectionDistilleriesEmpty")}</Empty>
           ) : (
             <View style={{ gap: 6 }}>
               {distilleries.map((d, i) => (
@@ -405,8 +407,8 @@ export default function RankingScreen() {
                       {COUNTRY_FLAG[d.country]} {d.name_kr ?? d.name}
                     </Text>
                     <Text style={styles.rowMeta} numberOfLines={1}>
-                      {d.region ?? "—"} · 노트 {d.note_count}
-                      {d.avg_score !== null && ` · 평균 ${d.avg_score}`}
+                      {d.region ?? t("distilleryUnknownRegion")} · {t("distilleryNotes", { count: d.note_count })}
+                      {d.avg_score !== null && ` · ${t("distilleryAvg", { avg: d.avg_score })}`}
                     </Text>
                   </View>
                 </Pressable>

@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useSession } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
+import { useTranslation } from "@/lib/i18n-context";
 
 type NotificationKind = "like" | "comment" | "follow";
 
@@ -50,6 +51,7 @@ const KIND_META: Record<NotificationKind, { icon: keyof typeof Ionicons.glyphMap
 export default function NotificationsScreen() {
   const router = useRouter();
   const { session, loading: sessionLoading } = useSession();
+  const { t } = useTranslation("mobileNotifications");
   const [rows, setRows] = useState<EnrichedRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -162,7 +164,7 @@ export default function NotificationsScreen() {
   if (!session) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>로그인 후 알림을 볼 수 있어요.</Text>
+        <Text style={styles.muted}>{t("loginRequired")}</Text>
       </View>
     );
   }
@@ -170,7 +172,7 @@ export default function NotificationsScreen() {
   if (rows.length === 0) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>아직 도착한 알림이 없어요.</Text>
+        <Text style={styles.muted}>{t("empty")}</Text>
       </View>
     );
   }
@@ -194,7 +196,8 @@ function NotificationRow({
   row: EnrichedRow;
   router: ReturnType<typeof useRouter>;
 }) {
-  const actorName = row.actor?.display_name || row.actor?.username || "누군가";
+  const { t } = useTranslation("mobileNotifications");
+  const actorName = row.actor?.display_name || row.actor?.username || t("fallbackActor");
   const meta = KIND_META[row.kind];
 
   // 알림 본문은 200자로 잘라 렌더 (스팸 body로 UI 붕괴 방지)
@@ -202,12 +205,12 @@ function NotificationRow({
     typeof row.payload?.body === "string" ? row.payload.body.slice(0, 200) : null;
   const message =
     row.kind === "like"
-      ? `${actorName}님이 회원님의 노트를 좋아합니다.`
+      ? t("msgLike", { actor: actorName })
       : row.kind === "comment"
-        ? `${actorName}님이 회원님의 노트에 댓글을 남겼습니다${
-            commentBody ? `: "${commentBody}"` : "."
-          }`
-        : `${actorName}님이 회원님을 팔로우했습니다.`;
+        ? commentBody
+          ? t("msgCommentWithBody", { actor: actorName, body: commentBody })
+          : t("msgCommentNoBody", { actor: actorName })
+        : t("msgFollow", { actor: actorName });
 
   const subline =
     row.bottling
@@ -246,20 +249,23 @@ function NotificationRow({
       <View style={{ flex: 1 }}>
         <Text style={styles.message} numberOfLines={2}>{message}</Text>
         {subline && <Text style={styles.subline} numberOfLines={1}>{subline}</Text>}
-        <Text style={styles.time}>{formatTime(row.created_at)}</Text>
+        <Text style={styles.time}>{formatTime(row.created_at, t)}</Text>
       </View>
       {row.wasUnread && <View style={styles.unreadDot} />}
     </Pressable>
   );
 }
 
-function formatTime(iso: string): string {
+function formatTime(
+  iso: string,
+  t: (key: string, params?: Record<string, unknown>) => string,
+): string {
   const d = new Date(iso);
   const diff = (Date.now() - d.getTime()) / 1000;
-  if (diff < 60) return "방금";
-  if (diff < 3600) return `${Math.floor(diff / 60)}분 전`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}시간 전`;
-  if (diff < 86400 * 7) return `${Math.floor(diff / 86400)}일 전`;
+  if (diff < 60) return t("timeJustNow");
+  if (diff < 3600) return t("timeMinutesAgo", { n: Math.floor(diff / 60) });
+  if (diff < 86400) return t("timeHoursAgo", { n: Math.floor(diff / 3600) });
+  if (diff < 86400 * 7) return t("timeDaysAgo", { n: Math.floor(diff / 86400) });
   return d.toISOString().slice(0, 10);
 }
 

@@ -5,6 +5,7 @@ import {
 import { useRouter } from "expo-router";
 import { useSession } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
+import { useTranslation } from "@/lib/i18n-context";
 
 type Profile = {
   id: string;
@@ -23,6 +24,8 @@ type Props = {
 export function FollowList({ username, direction }: Props) {
   const router = useRouter();
   const { session } = useSession();
+  const { t: tmp } = useTranslation("mobileProfile");
+  const { t: tpl } = useTranslation("profile.followList");
 
   const [rows, setRows] = useState<Profile[]>([]);
   const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
@@ -138,7 +141,7 @@ export function FollowList({ username, direction }: Props) {
   if (notFound) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>프로필을 찾을 수 없어요.</Text>
+        <Text style={styles.muted}>{tmp("notFound")}</Text>
       </View>
     );
   }
@@ -146,7 +149,7 @@ export function FollowList({ username, direction }: Props) {
     return (
       <View style={styles.center}>
         <Text style={styles.muted}>
-          {direction === "followers" ? "아직 팔로워가 없어요." : "아직 팔로잉이 없어요."}
+          {direction === "followers" ? tpl("emptyFollowers") : tpl("emptyFollowing")}
         </Text>
       </View>
     );
@@ -193,7 +196,7 @@ export function FollowList({ username, direction }: Props) {
                 ]}
               >
                 <Text style={[styles.followBtnText, isFollowing && styles.followBtnTextActive]}>
-                  {isFollowing ? "팔로잉" : "+ 팔로우"}
+                  {isFollowing ? tmp("followActive") : tmp("followNew")}
                 </Text>
               </Pressable>
             )}

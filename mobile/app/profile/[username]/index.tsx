@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { COUNTRY_FLAG, formatScore } from "@/lib/format";
 import { tastingPhotoUrl } from "@/lib/uploads";
 import { isValidUsername } from "@/lib/params";
+import { useTranslation } from "@/lib/i18n-context";
 import type { WhiskyCountry, TastingVisibility } from "@/types/database";
 import {
   loadTasteDashboard,
@@ -42,6 +43,8 @@ export default function PublicProfile() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileProfile");
+  const { t: tp } = useTranslation("profile"); // reuse existing shared profile keys (followers/following)
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [tastings, setTastings] = useState<Tasting[]>([]);
@@ -185,7 +188,7 @@ export default function PublicProfile() {
   if (!profile) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>프로필을 찾을 수 없어요.</Text>
+        <Text style={styles.muted}>{t("notFound")}</Text>
       </View>
     );
   }
@@ -211,7 +214,7 @@ export default function PublicProfile() {
               hitSlop={6}
             >
               <Text style={styles.followItem}>
-                팔로워 <Text style={styles.followNum}>{profile.follower_count}</Text>
+                {tp("followers")} <Text style={styles.followNum}>{profile.follower_count}</Text>
               </Text>
             </Pressable>
             <Pressable
@@ -219,7 +222,7 @@ export default function PublicProfile() {
               hitSlop={6}
             >
               <Text style={styles.followItem}>
-                팔로잉 <Text style={styles.followNum}>{profile.following_count}</Text>
+                {tp("following")} <Text style={styles.followNum}>{profile.following_count}</Text>
               </Text>
             </Pressable>
           </View>
@@ -236,7 +239,7 @@ export default function PublicProfile() {
                 ]}
               >
                 <Text style={[styles.followBtnText, following && styles.followBtnTextActive]}>
-                  {following ? "팔로잉" : "+ 팔로우"}
+                  {following ? t("followActive") : t("followNew")}
                 </Text>
               </Pressable>
               <Pressable
@@ -249,7 +252,7 @@ export default function PublicProfile() {
                 ]}
               >
                 <Text style={[styles.blockBtnText, blocked && styles.blockBtnTextActive]}>
-                  {blocked ? "차단됨" : "차단"}
+                  {blocked ? t("blockedBtn") : t("blockBtn")}
                 </Text>
               </Pressable>
             </View>
@@ -258,43 +261,43 @@ export default function PublicProfile() {
       </View>
 
       {profile.bio && <Text style={styles.bio}>{profile.bio}</Text>}
-      <Text style={styles.joined}>{joinedMonth} 가입</Text>
+      <Text style={styles.joined}>{joinedMonth} {t("joinedSuffix")}</Text>
 
       <BadgeRow userId={profile.id} />
 
       {dashboard && <TasteDashboardCard dashboard={dashboard} isSelf={!!isSelf} />}
 
       <Text style={styles.sectionTitle}>
-        {isSelf ? "내 테이스팅 노트" : "공개 테이스팅 노트"}{" "}
+        {isSelf ? t("sectionMyNotes") : t("sectionPublicNotes")}{" "}
         <Text style={styles.countDim}>({tastings.length})</Text>
       </Text>
 
       {tastings.length === 0 ? (
         <Text style={styles.empty}>
-          {isSelf ? "아직 작성한 노트가 없어요." : "아직 공개 노트가 없어요."}
+          {isSelf ? t("emptyMyNotes") : t("emptyPublicNotes")}
         </Text>
       ) : (
-        tastings.map((t) => (
+        tastings.map((tn) => (
           <Pressable
-            key={t.id}
-            onPress={() => router.push(`/tastings/${t.id}`)}
+            key={tn.id}
+            onPress={() => router.push(`/tastings/${tn.id}`)}
             style={({ pressed }) => [styles.tCard, pressed && { opacity: 0.7 }]}
           >
             <View style={styles.tHeader}>
               <Text style={styles.tBottling} numberOfLines={1}>
-                {t.bottling && (
+                {tn.bottling && (
                   <>
-                    {COUNTRY_FLAG[t.bottling.country]} {t.bottling.distillery_name}{" · "}
-                    <Text style={styles.tName}>{t.bottling.name}</Text>
+                    {COUNTRY_FLAG[tn.bottling.country]} {tn.bottling.distillery_name}{" · "}
+                    <Text style={styles.tName}>{tn.bottling.name}</Text>
                   </>
                 )}
               </Text>
-              {t.score !== null && <Text style={styles.tScore}>{formatScore(t.score)}</Text>}
+              {tn.score !== null && <Text style={styles.tScore}>{formatScore(tn.score)}</Text>}
             </View>
-            {t.notes && <Text style={styles.tOverall} numberOfLines={3}>{t.notes}</Text>}
-            {t.photos && t.photos.length > 0 && (
+            {tn.notes && <Text style={styles.tOverall} numberOfLines={3}>{tn.notes}</Text>}
+            {tn.photos && tn.photos.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.thumbStrip}>
-                {t.photos.map((p) => {
+                {tn.photos.map((p) => {
                   const url = tastingPhotoUrl(p);
                   return url ? (
                     <Image key={p} source={{ uri: url }} style={styles.thumb} />
@@ -303,8 +306,9 @@ export default function PublicProfile() {
               </ScrollView>
             )}
             <Text style={styles.tFooter}>
-              {t.tasted_at}
-              {t.visibility !== "public" && `  · ${t.visibility === "private" ? "비공개" : "팔로워만"}`}
+              {tn.tasted_at}
+              {tn.visibility !== "public" &&
+                `  · ${tn.visibility === "private" ? t("visibilityPrivate") : t("visibilityFollowers")}`}
             </Text>
           </Pressable>
         ))

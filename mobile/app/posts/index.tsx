@@ -10,6 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { postPhotoSignedUrls } from "@/lib/uploads";
 import { COUNTRY_FLAG, isEdited } from "@/lib/format";
 import type { WhiskyCountry, TastingVisibility } from "@/types/database";
+import { useTranslation } from "@/lib/i18n-context";
 
 const PAGE_SIZE = 12;
 
@@ -48,6 +49,7 @@ type Post = {
 export default function PostsList() {
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobilePost");
   const { mine } = useLocalSearchParams<{ mine?: string }>();
   const showMineOnly = mine === "1" && !!session;
   const [posts, setPosts] = useState<Post[]>([]);
@@ -189,7 +191,7 @@ export default function PostsList() {
 
   return (
     <>
-      <Stack.Screen options={{ title: showMineOnly ? "내 모먼트" : "모먼트" }} />
+      <Stack.Screen options={{ title: showMineOnly ? t("listTitleMine") : t("listTitleAll") }} />
       <FlatList
       style={{ backgroundColor: "#0a0a0a" }}
       data={posts}
@@ -210,7 +212,13 @@ export default function PostsList() {
                   ]}
                 >
                   <Text style={[styles.filterText, visibilityFilter === v && styles.filterTextActive]}>
-                    {v === "all" ? "전체" : v === "public" ? "공개" : v === "followers" ? "팔로워만" : "비공개"}
+                    {v === "all"
+                      ? t("filterAll")
+                      : v === "public"
+                        ? t("filterPublic")
+                        : v === "followers"
+                          ? t("filterFollowers")
+                          : t("filterPrivate")}
                   </Text>
                 </Pressable>
               ))}
@@ -222,7 +230,7 @@ export default function PostsList() {
               style={({ pressed }) => [styles.newBtn, pressed && { opacity: 0.85 }]}
             >
               <Ionicons name="add" size={18} color="#0a0a0a" />
-              <Text style={styles.newBtnText}>모먼트 남기기</Text>
+              <Text style={styles.newBtnText}>{t("newBtn")}</Text>
             </Pressable>
           )}
         </View>
@@ -230,7 +238,7 @@ export default function PostsList() {
       ListEmptyComponent={
         <View style={styles.emptyBox}>
           <Text style={styles.emptyText}>
-            {showMineOnly ? "아직 작성한 모먼트가 없어요." : "아직 공개된 모먼트가 없어요."}
+            {showMineOnly ? t("emptyMine") : t("emptyAll")}
           </Text>
         </View>
       }
@@ -260,7 +268,8 @@ function PostCard({
   heroUrl: string | null;
   router: ReturnType<typeof useRouter>;
 }) {
-  const authorName = p.author?.display_name ?? p.author?.username ?? "익명";
+  const { t } = useTranslation("mobilePost");
+  const authorName = p.author?.display_name ?? p.author?.username ?? t("anonymous");
   const initial = authorName.trim().charAt(0).toUpperCase();
   const heroPhoto = heroUrl;
 
@@ -286,7 +295,7 @@ function PostCard({
             <Text style={styles.author} numberOfLines={1}>{authorName}</Text>
             <Text style={styles.date}>{p.created_at.slice(0, 10)}</Text>
             {isEdited(p.created_at, p.updated_at) && (
-              <Text style={styles.editedBadge}>수정됨</Text>
+              <Text style={styles.editedBadge}>{t("editedSuffix")}</Text>
             )}
           </View>
         </View>
