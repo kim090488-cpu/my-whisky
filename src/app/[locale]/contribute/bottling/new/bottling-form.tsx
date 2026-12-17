@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { createBottling, updateBottling } from "@/lib/contribute/actions";
 import { createClient } from "@/lib/supabase/client";
 import { CASK_LABEL, BOTTLER_LABEL, COUNTRY_FLAG, COUNTRY_LABEL } from "@/lib/format";
@@ -58,6 +59,7 @@ export function BottlingForm({
   prefillNameKr?: string;
   edit?: { bottlingId: string; initial: BottlingInitial };
 }) {
+  const t = useTranslations("contribute.bottling.form");
   const isEdit = !!edit;
   const init = edit?.initial;
   const [error, setError] = useState<string | null>(null);
@@ -122,13 +124,13 @@ export function BottlingForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <Field label="증류소" hint="모르면 비워둬도 돼요">
+      <Field label={t("distilleryLabel")} hint={t("distilleryHint")}>
         <select
           name="distillery_id"
           defaultValue={init?.distillery_id ?? preselectId}
           className={fieldCls}
         >
-          <option value="">— 모름 / 선택 안 함 —</option>
+          <option value="">{t("distilleryUnknown")}</option>
           {[...byCountry.entries()].map(([country, list]) => (
             <optgroup key={country} label={`${COUNTRY_FLAG[country]} ${COUNTRY_LABEL[country]}`}>
               {list.map((d) => (
@@ -143,7 +145,7 @@ export function BottlingForm({
         </select>
       </Field>
 
-      <Field label="보틀링 이름 (한글)" required hint="예: 맥캘란 18년 셰리오크">
+      <Field label={t("nameKrLabel")} required hint={t("nameKrHint")}>
         <input
           name="name_kr"
           required
@@ -157,18 +159,18 @@ export function BottlingForm({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-200">
                 <AlertTriangle className="size-3.5" />
-                이미 등록된 위스키가 있어요
+                {t("duplicateTitle")}
               </div>
               <button
                 type="button"
                 onClick={() => setDupeDismissed(true)}
                 className="text-[10px] text-muted-foreground hover:text-foreground"
               >
-                무시
+                {t("duplicateDismiss")}
               </button>
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              중복 등록을 피해주세요. 클릭하면 상세로 이동해요.
+              {t("duplicateDesc")}
             </p>
             <ul className="mt-2 space-y-1">
               {dupes.map((d) => (
@@ -181,14 +183,16 @@ export function BottlingForm({
                     <div className="min-w-0 flex-1">
                       <div className="text-muted-foreground truncate">
                         {COUNTRY_FLAG[d.country]}{" "}
-                        {d.distillery_name_kr ?? d.distillery_name ?? "(증류소 없음)"}
+                        {d.distillery_name_kr ?? d.distillery_name ?? t("noDistillery")}
                       </div>
                       <div className="mt-0.5 truncate font-medium text-foreground">
                         {d.name_kr ?? d.name}
-                        {d.age_years !== null ? ` · ${d.age_years}년` : ""}
+                        {d.age_years !== null ? ` · ${t("ageYearsSuffix", { n: d.age_years })}` : ""}
                       </div>
                     </div>
-                    <div className="text-[10px] text-muted-foreground">노트 {d.tasting_count}</div>
+                    <div className="text-[10px] text-muted-foreground">
+                      {t("notesCountSuffix", { count: d.tasting_count })}
+                    </div>
                   </Link>
                 </li>
               ))}
@@ -197,40 +201,40 @@ export function BottlingForm({
         )}
       </Field>
 
-      <Field label="보틀링 이름 (영문)" hint="알면 함께 적어두세요 — 예: Macallan 18 Year Old Sherry Oak">
+      <Field label={t("nameLabel")} hint={t("nameHint")}>
         <input
           name="name"
           maxLength={200}
           defaultValue={init && init.name !== (init.name_kr ?? "") ? init.name : ""}
           className={fieldCls}
-          placeholder="영문 표기 (선택)"
+          placeholder={t("namePlaceholder")}
         />
       </Field>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Field label="숙성 (년)">
+        <Field label={t("ageLabel")}>
           <input name="age_years" type="number" min={0} max={100} placeholder="NAS" defaultValue={init?.age_years ?? ""} className={fieldCls} />
         </Field>
-        <Field label="ABV (%)">
+        <Field label={t("abvLabel")}>
           <input name="abv" type="number" step="0.1" min={20} max={80} defaultValue={init?.abv ?? ""} className={fieldCls} />
         </Field>
-        <Field label="빈티지">
+        <Field label={t("vintageLabel")}>
           <input name="vintage_year" type="number" min={1900} max={new Date().getFullYear()} defaultValue={init?.vintage_year ?? ""} className={fieldCls} />
         </Field>
-        <Field label="병입 연도">
+        <Field label={t("bottlingYearLabel")}>
           <input name="bottling_year" type="number" min={1900} max={new Date().getFullYear() + 1} defaultValue={init?.bottling_year ?? ""} className={fieldCls} />
         </Field>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <Field label="캐스크">
+        <Field label={t("caskLabel")}>
           <select name="cask_type" defaultValue={init?.cask_type ?? "unknown"} className={fieldCls}>
             {CASKS.map((c) => (
               <option key={c} value={c}>{CASK_LABEL[c]}</option>
             ))}
           </select>
         </Field>
-        <Field label="병입자">
+        <Field label={t("bottlerLabel")}>
           <select
             name="bottler"
             value={bottler}
@@ -245,21 +249,21 @@ export function BottlingForm({
       </div>
 
       {bottler !== "official" && (
-        <Field label="병입자 이름" hint="예: Signatory Vintage">
+        <Field label={t("bottlerNameLabel")} hint={t("bottlerNameHint")}>
           <input name="bottler_name" maxLength={100} defaultValue={init?.bottler_name ?? ""} className={fieldCls} />
         </Field>
       )}
 
       <div className="grid grid-cols-2 gap-4">
-        <Field label="용량 (ml)" hint="기본 700">
+        <Field label={t("bottleSizeLabel")} hint={t("bottleSizeHint")}>
           <input name="bottle_size_ml" type="number" min={50} max={10000} placeholder="700" defaultValue={init?.bottle_size_ml ?? ""} className={fieldCls} />
         </Field>
-        <Field label="총 병수" hint="한정판이면 입력">
+        <Field label={t("totalBottlesLabel")} hint={t("totalBottlesHint")}>
           <input name="total_bottles" type="number" min={1} defaultValue={init?.total_bottles ?? ""} className={fieldCls} />
         </Field>
       </div>
 
-      <Field label="추가 노트" hint="2000자 이내">
+      <Field label={t("notesLabel")} hint={t("notesHint")}>
         <textarea name="notes" rows={4} maxLength={2000} defaultValue={init?.notes ?? ""} className={fieldCls} />
       </Field>
 
@@ -271,7 +275,7 @@ export function BottlingForm({
           disabled={pending}
           className="rounded-md bg-amber-400 px-5 py-2 text-sm font-medium text-neutral-950 hover:bg-amber-300 disabled:opacity-50"
         >
-          {pending ? "저장 중…" : isEdit ? "수정 저장" : "보틀링 등록"}
+          {pending ? t("saving") : isEdit ? t("saveEdit") : t("submit")}
         </button>
       </div>
     </form>

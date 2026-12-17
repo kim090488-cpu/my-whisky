@@ -4,6 +4,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ThumbsUp } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/avatar";
 import { toggleBottlingEditLike } from "@/lib/bottling-edits/actions";
 
@@ -21,23 +22,23 @@ export type EditRow = {
   liked: boolean;
 };
 
-const FIELD_LABEL: Record<string, string> = {
-  distillery_id: "증류소",
-  name: "영문 이름",
-  name_kr: "한글 이름",
-  age_years: "숙성",
-  abv: "ABV",
-  vintage_year: "빈티지",
-  bottling_year: "병입 연도",
-  cask_type: "캐스크",
-  bottler: "병입자",
-  bottler_name: "병입자 이름",
-  bottle_size_ml: "병 용량",
-  total_bottles: "총 병수",
-  notes: "추가 노트",
-};
+const TRACKED_FIELDS = [
+  "distillery_id",
+  "name",
+  "name_kr",
+  "age_years",
+  "abv",
+  "vintage_year",
+  "bottling_year",
+  "cask_type",
+  "bottler",
+  "bottler_name",
+  "bottle_size_ml",
+  "total_bottles",
+  "notes",
+] as const;
+type TrackedField = (typeof TRACKED_FIELDS)[number];
 
-const TRACKED = Object.keys(FIELD_LABEL);
 const STRONG_SIGNAL = 3;
 
 function formatVal(v: unknown): string {
@@ -57,6 +58,8 @@ export function EditCard({
   loginHref: string;
   isLoggedIn: boolean;
 }) {
+  const t = useTranslations("whiskyHistory");
+  const tFields = useTranslations("whiskyHistory.fields");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -70,11 +73,11 @@ export function EditCard({
     },
   );
 
-  const name = edit.editor?.display_name ?? edit.editor?.username ?? "익명";
+  const name = edit.editor?.display_name ?? edit.editor?.username ?? t("anonymous");
   const time = edit.edited_at.replace("T", " ").slice(0, 16);
   const strong = optimistic.count >= STRONG_SIGNAL;
 
-  const changes = TRACKED.filter((f) => {
+  const changes = TRACKED_FIELDS.filter((f) => {
     const a = edit.before[f] ?? null;
     const b = edit.after[f] ?? null;
     return JSON.stringify(a) !== JSON.stringify(b);
@@ -91,6 +94,8 @@ export function EditCard({
       await toggleBottlingEditLike(edit.id, bottlingId);
     });
   }
+
+  const labelFor = (f: TrackedField) => tFields(f);
 
   return (
     <li
@@ -126,14 +131,14 @@ export function EditCard({
             </div>
             <div className="mt-0.5 flex flex-wrap gap-1">
               {changes.length === 0 ? (
-                <span className="text-[10px] text-muted-foreground/60">변경 없음</span>
+                <span className="text-[10px] text-muted-foreground/60">{t("noChange")}</span>
               ) : (
                 changes.slice(0, 4).map((f) => (
                   <span
                     key={f}
                     className="rounded-full bg-secondary/40 px-2 py-0.5 text-[10px] text-muted-foreground"
                   >
-                    {FIELD_LABEL[f] ?? f}
+                    {labelFor(f)}
                   </span>
                 ))
               )}
@@ -153,7 +158,7 @@ export function EditCard({
           type="button"
           onClick={handleLike}
           disabled={pending}
-          aria-label={optimistic.liked ? "추천 취소" : "추천"}
+          aria-label={optimistic.liked ? t("unlikeAria") : t("likeAria")}
           className={`flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs transition-colors disabled:opacity-50 ${
             optimistic.liked
               ? "border-amber-600/60 bg-amber-400/15 text-amber-300"
@@ -161,7 +166,9 @@ export function EditCard({
           }`}
         >
           <ThumbsUp className={`size-3.5 ${optimistic.liked ? "fill-current" : ""}`} />
-          <span className="tabular-nums">추천 {optimistic.count}</span>
+          <span className="tabular-nums">
+            {t("likeCount", { count: optimistic.count })}
+          </span>
         </button>
       </div>
 
@@ -171,7 +178,7 @@ export function EditCard({
             {changes.map((f) => (
               <li key={f} className="grid grid-cols-[5.5rem_1fr] items-baseline gap-2">
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                  {FIELD_LABEL[f] ?? f}
+                  {labelFor(f)}
                 </span>
                 <span className="flex flex-wrap items-baseline gap-1.5">
                   <span className="line-through text-muted-foreground/60">

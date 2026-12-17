@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { stripExifAndResize } from "@/lib/uploads/strip-exif";
 import { recordBottlingImage } from "@/lib/uploads/actions";
@@ -10,6 +11,7 @@ import { BOTTLING_IMAGES_BUCKET } from "@/lib/uploads/storage";
 const MAX_FILE_MB = 15;
 
 export function BottlingImageUploader({ bottlingId }: { bottlingId: string }) {
+  const t = useTranslations("components.uploadPhoto");
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
@@ -19,7 +21,7 @@ export function BottlingImageUploader({ bottlingId }: { bottlingId: string }) {
   async function handleFile(file: File) {
     setError(null);
     if (file.size > MAX_FILE_MB * 1024 * 1024) {
-      setError(`${MAX_FILE_MB}MB 이하 파일만 가능합니다.`);
+      setError(t("fileTooLarge", { mb: MAX_FILE_MB }));
       return;
     }
 
@@ -62,7 +64,7 @@ export function BottlingImageUploader({ bottlingId }: { bottlingId: string }) {
     <div>
       <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-200 hover:bg-amber-400/20">
         <span>📷</span>
-        <span>{pending ? "업로드 중…" : "라벨 사진 추가"}</span>
+        <span>{pending ? t("uploading") : t("addLabel")}</span>
         <input
           ref={inputRef}
           type="file"

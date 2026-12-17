@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { bottlingImageUrl } from "@/lib/uploads/storage";
 import { deleteBottlingImage } from "@/lib/uploads/actions";
 
@@ -13,11 +14,13 @@ type Props = {
   currentUserId: string | null;
 };
 
-export function BottlingGallery({ images, currentUserId }: Props) {
+export async function BottlingGallery({ images, currentUserId }: Props) {
+  const t = await getTranslations("components.bottlingGallery");
+
   if (images.length === 0) {
     return (
       <div className="flex aspect-[4/3] w-full items-center justify-center rounded-xl border border-border bg-gradient-to-b from-accent/30 to-background">
-        <span className="text-sm text-muted-foreground/70">라벨 사진 없음</span>
+        <span className="text-sm text-muted-foreground/70">{t("emptyLabel")}</span>
       </div>
     );
   }
@@ -36,7 +39,7 @@ export function BottlingGallery({ images, currentUserId }: Props) {
           <form action={deleteBottlingImage as unknown as (fd: FormData) => Promise<void>} className="absolute right-2 top-2">
             <input type="hidden" name="image_id" value={hero.id} />
             <button className="rounded-md bg-black/60 px-2 py-1 text-[10px] text-foreground/80 backdrop-blur transition-colors hover:bg-destructive/80 hover:text-foreground">
-              내 사진 삭제
+              {t("deleteOwn")}
             </button>
           </form>
         )}

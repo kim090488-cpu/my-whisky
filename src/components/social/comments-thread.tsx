@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/avatar";
 import { addTastingComment, deleteTastingComment } from "@/lib/social/actions";
 import { ReportButton } from "@/components/social/report-button";
@@ -31,6 +32,7 @@ type Props = {
 export function CommentsThread({
   tastingId, initialCount, currentUserId, loginHref, defaultOpen = false,
 }: Props) {
+  const t = useTranslations("components.comments");
   const [open, setOpen] = useState(defaultOpen);
   const [comments, setComments] = useState<Comment[]>([]);
   const [count, setCount] = useState(initialCount);
@@ -83,7 +85,7 @@ export function CommentsThread({
   }
 
   function handleDelete(commentId: string) {
-    if (!confirm("이 댓글을 삭제할까요?")) return;
+    if (!confirm(t("confirmDelete"))) return;
     startTransition(async () => {
       const fd = new FormData();
       fd.set("comment_id", commentId);
@@ -113,7 +115,7 @@ export function CommentsThread({
       >
         <span aria-hidden>💬</span>
         <span className="tabular-nums">{count}</span>
-        <span className="text-[10px]">{open ? "접기" : "댓글"}</span>
+        <span className="text-[10px]">{open ? t("collapse") : t("commentsLabel")}</span>
       </button>
 
       {open && (
@@ -123,7 +125,9 @@ export function CommentsThread({
               {replyTo && (
                 <div className="mb-1.5 flex items-center justify-between rounded bg-amber-400/10 px-2 py-1 text-xs text-amber-200">
                   <span>
-                    {replyTo.profile?.display_name ?? replyTo.profile?.username ?? "사용자"} 님께 답글
+                    {t("replyTo", {
+                      name: replyTo.profile?.display_name ?? replyTo.profile?.username ?? t("userFallback"),
+                    })}
                   </span>
                   <button
                     type="button"
@@ -140,7 +144,7 @@ export function CommentsThread({
                   onChange={(e) => setBody(e.target.value)}
                   rows={2}
                   maxLength={1000}
-                  placeholder={replyTo ? "답글 작성…" : "댓글 작성…"}
+                  placeholder={replyTo ? t("replyPlaceholder") : t("commentPlaceholder")}
                   className="flex-1 resize-none rounded-md border border-neutral-800 bg-neutral-900 px-2 py-1.5 text-sm focus:border-amber-400 focus:outline-none"
                 />
                 <button
@@ -148,7 +152,7 @@ export function CommentsThread({
                   disabled={pending || !body.trim()}
                   className="self-end rounded-md bg-amber-400 px-3 py-1.5 text-xs font-medium text-neutral-950 hover:bg-amber-300 disabled:opacity-50"
                 >
-                  {pending ? "…" : "등록"}
+                  {pending ? t("submitting") : t("submit")}
                 </button>
               </div>
               {error && <p className="mt-1 text-xs text-red-300">{error}</p>}
@@ -156,16 +160,16 @@ export function CommentsThread({
           ) : (
             <p className="mb-3 text-xs text-neutral-500">
               <Link href={loginHref ?? "/login"} className="text-amber-300 hover:underline">
-                로그인
-              </Link>{" "}
-              후 댓글을 작성할 수 있어요.
+                {t("loginLink")}
+              </Link>
+              {t("loginAfter")}
             </p>
           )}
 
           {loading && comments.length === 0 ? (
-            <div className="text-xs text-neutral-600">불러오는 중…</div>
+            <div className="text-xs text-neutral-600">{t("loading")}</div>
           ) : topLevel.length === 0 ? (
-            <div className="text-xs text-neutral-600">첫 댓글을 남겨보세요.</div>
+            <div className="text-xs text-neutral-600">{t("empty")}</div>
           ) : (
             <ul className="space-y-3">
               {topLevel.map((c) => (
@@ -213,7 +217,8 @@ function CommentItem({
   canReply: boolean;
   currentUserId: string | null;
 }) {
-  const name = c.profile?.display_name ?? c.profile?.username ?? "익명";
+  const t = useTranslations("components.comments");
+  const name = c.profile?.display_name ?? c.profile?.username ?? t("anonymous");
   return (
     <div className="flex gap-2">
       <Avatar name={name} avatarUrl={c.profile?.avatar_url} size={28} />
@@ -226,15 +231,15 @@ function CommentItem({
           ) : (
             <span className="font-medium">{name}</span>
           )}
-          <span className="text-[10px] text-neutral-600">{formatTime(c.created_at)}</span>
+          <span className="text-[10px] text-neutral-600">{formatTime(c.created_at, t)}</span>
         </div>
         <p className="mt-0.5 whitespace-pre-wrap text-sm text-neutral-200">{c.body}</p>
         <div className="mt-1 flex gap-2 text-[10px] text-neutral-600">
           {canReply && onReply && (
-            <button onClick={onReply} className="hover:text-amber-300">답글</button>
+            <button onClick={onReply} className="hover:text-amber-300">{t("replyAction")}</button>
           )}
           {isOwn && (
-            <button onClick={onDelete} className="hover:text-red-400">삭제</button>
+            <button onClick={onDelete} className="hover:text-red-400">{t("deleteAction")}</button>
           )}
           <ReportButton
             targetTable="comment"
@@ -248,12 +253,14 @@ function CommentItem({
   );
 }
 
-function formatTime(iso: string): string {
+type TimeTranslator = (key: string, values?: Record<string, string | number | Date>) => string;
+
+function formatTime(iso: string, t: TimeTranslator): string {
   const d = new Date(iso);
   const diff = (Date.now() - d.getTime()) / 1000;
-  if (diff < 60) return "방금";
-  if (diff < 3600) return `${Math.floor(diff / 60)}분 전`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}시간 전`;
-  if (diff < 86400 * 7) return `${Math.floor(diff / 86400)}일 전`;
+  if (diff < 60) return t("just");
+  if (diff < 3600) return t("minutesAgo", { n: Math.floor(diff / 60) });
+  if (diff < 86400) return t("hoursAgo", { n: Math.floor(diff / 3600) });
+  if (diff < 86400 * 7) return t("daysAgo", { n: Math.floor(diff / 86400) });
   return d.toISOString().slice(0, 10);
 }

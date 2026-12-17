@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Share2, Check, Link as LinkIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 type Props = {
   title: string;
@@ -11,7 +12,9 @@ type Props = {
   className?: string;
 };
 
-export function ShareButton({ title, text, url, label = "공유", className }: Props) {
+export function ShareButton({ title, text, url, label, className }: Props) {
+  const t = useTranslations("components.share");
+  const effectiveLabel = label ?? t("defaultLabel");
   const [copied, setCopied] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [hasNativeShare, setHasNativeShare] = useState(false);
@@ -55,7 +58,7 @@ export function ShareButton({ title, text, url, label = "공유", className }: P
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // clipboard API 실패 시 — 프롬프트 fallback
-      window.prompt("링크 복사:", value);
+      window.prompt(t("copyPrompt"), value);
     }
   }
 
@@ -64,7 +67,7 @@ export function ShareButton({ title, text, url, label = "공유", className }: P
       type="button"
       onClick={handleShare}
       disabled={sharing}
-      aria-label={copied ? "링크 복사됨" : label}
+      aria-label={copied ? t("copiedAria") : effectiveLabel}
       className={
         className ??
         "inline-flex items-center gap-1.5 rounded-md border border-border bg-card/40 px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:opacity-60"
@@ -73,7 +76,7 @@ export function ShareButton({ title, text, url, label = "공유", className }: P
       {copied ? (
         <>
           <Check className="size-3.5" />
-          <span>복사됨</span>
+          <span>{t("copied")}</span>
         </>
       ) : (
         <>
@@ -82,7 +85,7 @@ export function ShareButton({ title, text, url, label = "공유", className }: P
           ) : (
             <LinkIcon className="size-3.5" />
           )}
-          <span>{label}</span>
+          <span>{effectiveLabel}</span>
         </>
       )}
     </button>

@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { LikeButton } from "@/components/social/like-button";
@@ -53,7 +54,7 @@ const COUNTRY_GRADIENT: Record<WhiskyCountry, string> = {
   other: "from-neutral-800/40 via-neutral-950 to-neutral-950",
 };
 
-export function TastingPost({
+export async function TastingPost({
   tasting,
   currentUserId,
   loginHref,
@@ -62,10 +63,11 @@ export function TastingPost({
   currentUserId: string | null;
   loginHref: string;
 }) {
+  const tt = await getTranslations("components.tastingPost");
   const t = tasting;
   const p = t.profile;
   const b = t.bottling;
-  const authorName = p?.display_name ?? p?.username ?? "익명";
+  const authorName = p?.display_name ?? p?.username ?? tt("anonymous");
   const photoSrc = t.photos?.[0] ? tastingPhotoUrl(t.photos[0]) : null;
   const labelSrc = b ? bottlingImageUrl(b.label_image_url) : null;
   const extraPhotos = (t.photos?.length ?? 0) - 1;
@@ -101,7 +103,7 @@ export function TastingPost({
           ownerId={t.user_id}
           currentUserId={currentUserId}
           loginHref={loginHref}
-          label={<span aria-label="더보기" className="text-xl leading-none">⋯</span>}
+          label={<span aria-label={tt("moreAria")} className="text-xl leading-none">⋯</span>}
           className="rounded-full px-2 py-0 text-muted-foreground hover:text-foreground"
         />
       </div>
@@ -127,7 +129,7 @@ export function TastingPost({
           >
             <span className="text-6xl">{b ? COUNTRY_FLAG[b.country] : "🥃"}</span>
             <p className="mt-6 font-serif text-2xl leading-tight text-foreground/90">
-              {b?.name_kr ?? b?.name ?? "테이스팅 노트"}
+              {b?.name_kr ?? b?.name ?? tt("defaultTitle")}
             </p>
             {b && (b.name_kr ?? b.name) && (
               <p className="mt-2 text-xs text-muted-foreground">
@@ -147,12 +149,14 @@ export function TastingPost({
             <span className="font-serif text-lg font-semibold text-amber-300 leading-none">
               {t.score}
             </span>
-            <span className="text-[10px] uppercase tracking-wider text-neutral-400">점</span>
+            <span className="text-[10px] uppercase tracking-wider text-neutral-400">
+              {tt("scoreSuffix")}
+            </span>
           </div>
         )}
         {t.visibility === "followers" && (
           <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-white backdrop-blur">
-            팔로워만
+            {tt("followersOnly")}
           </span>
         )}
       </div>
@@ -203,17 +207,17 @@ export function TastingPost({
           <div className="flex flex-wrap gap-1.5 pt-0.5">
             {t.would_buy_again === true && (
               <span className="rounded-full border border-emerald-700/40 bg-emerald-400/10 px-2 py-0.5 text-[11px] text-emerald-300">
-                ✓ 다시 살래요
+                {tt("repurchaseYes")}
               </span>
             )}
             {t.would_buy_again === false && (
               <span className="rounded-full border border-rose-700/40 bg-rose-400/10 px-2 py-0.5 text-[11px] text-rose-300">
-                ✗ 안 살래요
+                {tt("repurchaseNo")}
               </span>
             )}
             {t.value_for_money !== null && (
               <span className="rounded-full border border-border bg-secondary/30 px-2 py-0.5 text-[11px] text-muted-foreground">
-                가성비 {t.value_for_money}/5
+                {tt("valueForMoney", { value: t.value_for_money })}
               </span>
             )}
           </div>

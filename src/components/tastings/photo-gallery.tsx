@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 type Props = {
   /** 이미 public URL로 변환된 배열 (null은 필터링됨) */
@@ -17,6 +18,7 @@ export function PhotoGallery({
   gridClassName = "grid grid-cols-3 gap-2",
   cellClassName = "aspect-square overflow-hidden rounded border border-neutral-800 transition-colors hover:border-amber-700/60",
 }: Props) {
+  const t = useTranslations("components.photoGallery");
   const items = urls.filter((u): u is string => !!u);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
@@ -55,7 +57,7 @@ export function PhotoGallery({
             type="button"
             onClick={() => setOpenIndex(i)}
             className={cellClassName}
-            aria-label={`사진 ${i + 1} 확대 보기`}
+            aria-label={t("zoomAria", { n: i + 1 })}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={url} alt="" className="h-full w-full object-cover" />
@@ -79,7 +81,7 @@ export function PhotoGallery({
                 setOpenIndex(null);
               }}
               className="pointer-events-auto rounded-full bg-black/50 p-2 text-neutral-100 transition hover:bg-black/80"
-              aria-label="닫기"
+              aria-label={t("closeAria")}
             >
               <X className="size-5" />
             </button>
@@ -101,7 +103,7 @@ export function PhotoGallery({
                 );
               }}
               className="absolute left-2 rounded-full bg-black/50 p-3 text-neutral-100 transition hover:bg-black/80 sm:left-6"
-              aria-label="이전 사진"
+              aria-label={t("prevAria")}
             >
               <ChevronLeft className="size-6" />
             </button>
@@ -127,7 +129,7 @@ export function PhotoGallery({
                 );
               }}
               className="absolute right-2 rounded-full bg-black/50 p-3 text-neutral-100 transition hover:bg-black/80 sm:right-6"
-              aria-label="다음 사진"
+              aria-label={t("nextAria")}
             >
               <ChevronRight className="size-6" />
             </button>

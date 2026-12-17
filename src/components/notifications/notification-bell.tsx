@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 const POLL_MS = 45_000;
 
 export function NotificationBell({ initialCount }: { initialCount: number }) {
+  const t = useTranslations("components.notificationBell");
   const [count, setCount] = useState(initialCount);
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function NotificationBell({ initialCount }: { initialCount: number }) {
   return (
     <Link
       href="/notifications"
-      aria-label={count > 0 ? `알림 ${count}건 미확인` : "알림"}
+      aria-label={count > 0 ? t("unreadAria", { count }) : t("aria")}
       className="relative shrink-0 rounded-full p-1.5 text-foreground/70 transition-colors hover:bg-foreground/5 hover:text-foreground"
     >
       <Bell className="h-5 w-5" strokeWidth={1.75} />

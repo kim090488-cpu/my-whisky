@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import type { WhiskyCountry, CaskType } from "@/types/database";
 import { COUNTRY_LABEL, CASK_LABEL } from "@/lib/format";
 import { toQueryString, type Filters } from "@/lib/whiskies/filters";
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export function WhiskyFilters({ filters, regionsByCountry }: Props) {
+  const t = useTranslations("components.filters");
   const router = useRouter();
   const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
@@ -37,13 +39,13 @@ export function WhiskyFilters({ filters, regionsByCountry }: Props) {
 
   return (
     <aside className={"space-y-6 text-sm transition-opacity " + (pending ? "opacity-50" : "")}>
-      <Section title="국가">
+      <Section title={t("country")}>
         <select
           value={filters.country}
           onChange={(e) => commit({ country: e.target.value as WhiskyCountry, region: "" })}
           className={selectCls}
         >
-          <option value="">전체</option>
+          <option value="">{t("all")}</option>
           {countries.map((c) => (
             <option key={c} value={c}>{COUNTRY_LABEL[c] ?? c}</option>
           ))}
@@ -51,13 +53,13 @@ export function WhiskyFilters({ filters, regionsByCountry }: Props) {
       </Section>
 
       {regions.length > 0 && (
-        <Section title="지역">
+        <Section title={t("region")}>
           <select
             value={filters.region}
             onChange={(e) => commit({ region: e.target.value })}
             className={selectCls}
           >
-            <option value="">전체</option>
+            <option value="">{t("all")}</option>
             {regions.map((r) => (
               <option key={r} value={r}>{r}</option>
             ))}
@@ -65,13 +67,13 @@ export function WhiskyFilters({ filters, regionsByCountry }: Props) {
         </Section>
       )}
 
-      <Section title="캐스크">
+      <Section title={t("cask")}>
         <select
           value={filters.cask}
           onChange={(e) => commit({ cask: e.target.value as CaskType })}
           className={selectCls}
         >
-          <option value="">전체</option>
+          <option value="">{t("all")}</option>
           {(Object.keys(CASK_LABEL) as CaskType[])
             .filter((k) => k !== "unknown")
             .map((k) => (
@@ -80,7 +82,7 @@ export function WhiskyFilters({ filters, regionsByCountry }: Props) {
         </select>
       </Section>
 
-      <Section title="숙성연수">
+      <Section title={t("age")}>
         <div className="flex items-center gap-2">
           <NumberInput value={ageMin} onChange={setAgeMin} placeholder="0"
             onBlur={() => commit({ age_min: ageMin === "" ? null : Number(ageMin) })} />
@@ -90,7 +92,7 @@ export function WhiskyFilters({ filters, regionsByCountry }: Props) {
         </div>
       </Section>
 
-      <Section title="ABV (%)">
+      <Section title={t("abv")}>
         <div className="flex items-center gap-2">
           <NumberInput value={abvMin} onChange={setAbvMin} placeholder="40" step="0.1"
             onBlur={() => commit({ abv_min: abvMin === "" ? null : Number(abvMin) })} />
@@ -100,7 +102,7 @@ export function WhiskyFilters({ filters, regionsByCountry }: Props) {
         </div>
       </Section>
 
-      <Section title="향미 (리뷰 평균)">
+      <Section title={t("flavors")}>
         <div className="flex flex-wrap gap-1.5">
           {FLAVOR_TAGS.map((tag) => {
             const active = filters.flavors.includes(tag.value);
@@ -120,7 +122,7 @@ export function WhiskyFilters({ filters, regionsByCountry }: Props) {
                     ? "border-amber-400/60 bg-amber-400/10 text-amber-300"
                     : "border-border text-muted-foreground hover:text-foreground",
                 ].join(" ")}
-                title={`평균 ${tag.label} 7/10 이상인 위스키만`}
+                title={t("flavorHint", { label: tag.label })}
               >
                 {tag.label}
               </button>
@@ -133,7 +135,7 @@ export function WhiskyFilters({ filters, regionsByCountry }: Props) {
         onClick={reset}
         className="w-full rounded-md border border-border px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
       >
-        필터 초기화
+        {t("reset")}
       </button>
     </aside>
   );

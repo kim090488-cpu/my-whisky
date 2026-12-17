@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import { toggleFollow } from "@/lib/social/actions";
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function FollowButton({ followeeId, initialFollowing, currentUserId, loginHref }: Props) {
+  const t = useTranslations("components.follow");
   const router = useRouter();
   const [following, setFollowing] = useState(initialFollowing);
   const [pending, startTransition] = useTransition();
@@ -49,7 +51,7 @@ export function FollowButton({ followeeId, initialFollowing, currentUserId, logi
           : "bg-amber-400 text-neutral-950 hover:bg-amber-300")
       }
     >
-      {following ? "팔로잉" : "+ 팔로우"}
+      {following ? t("following") : t("follow")}
     </button>
   );
 }

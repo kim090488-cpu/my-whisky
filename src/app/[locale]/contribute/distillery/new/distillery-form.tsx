@@ -1,17 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import { createDistillery, updateDistillery } from "@/lib/contribute/actions";
 import { COUNTRY_LABEL } from "@/lib/format";
 import type { WhiskyCountry, DistilleryStatus } from "@/types/database";
 
-const STATUSES: { v: DistilleryStatus; l: string }[] = [
-  { v: "active", l: "가동 중" },
-  { v: "silent", l: "침묵" },
-  { v: "closed", l: "폐쇄" },
-  { v: "demolished", l: "철거됨" },
-  { v: "planned", l: "예정" },
-];
+const STATUS_KEYS: DistilleryStatus[] = ["active", "silent", "closed", "demolished", "planned"];
 
 export type DistilleryFormDefaults = {
   name: string;
@@ -32,6 +27,8 @@ export function DistilleryForm({
   distilleryId?: string;
   defaults?: DistilleryFormDefaults;
 }) {
+  const t = useTranslations("contribute.distillery.form");
+  const tStatus = useTranslations("contribute.distillery.status");
   const isEdit = Boolean(distilleryId);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -51,29 +48,29 @@ export function DistilleryForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <Field label="이름 (영문)" required>
+      <Field label={t("nameLabel")} required>
         <input
           name="name"
           required
           maxLength={100}
           defaultValue={defaults?.name ?? ""}
           className={fieldCls}
-          placeholder="Glenfiddich"
+          placeholder={t("namePlaceholder")}
         />
       </Field>
 
-      <Field label="이름 (한글)" hint="예: 글렌피딕">
+      <Field label={t("nameKrLabel")} hint={t("nameKrHint")}>
         <input
           name="name_kr"
           maxLength={100}
           defaultValue={defaults?.name_kr ?? ""}
           className={fieldCls}
-          placeholder="한글 표기 (선택)"
+          placeholder={t("nameKrPlaceholder")}
         />
       </Field>
 
       <div className="grid grid-cols-2 gap-4">
-        <Field label="국가" required>
+        <Field label={t("countryLabel")} required>
           <select
             name="country"
             value={country}
@@ -85,7 +82,7 @@ export function DistilleryForm({
             ))}
           </select>
         </Field>
-        <Field label="지역" hint="Speyside / Islay / Kentucky 등">
+        <Field label={t("regionLabel")} hint={t("regionHint")}>
           <input
             name="region"
             maxLength={50}
@@ -96,14 +93,14 @@ export function DistilleryForm({
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <Field label="상태">
+        <Field label={t("statusLabel")}>
           <select name="status" defaultValue={defaults?.status ?? "active"} className={fieldCls}>
-            {STATUSES.map((s) => (
-              <option key={s.v} value={s.v}>{s.l}</option>
+            {STATUS_KEYS.map((s) => (
+              <option key={s} value={s}>{tStatus(s)}</option>
             ))}
           </select>
         </Field>
-        <Field label="설립 연도">
+        <Field label={t("foundedLabel")}>
           <input
             name="founded_year"
             type="number"
@@ -116,7 +113,7 @@ export function DistilleryForm({
       </div>
 
       {isEdit && (
-        <Field label="폐쇄 연도" hint="폐쇄 상태일 때만">
+        <Field label={t("closedLabel")} hint={t("closedHint")}>
           <input
             name="closed_year"
             type="number"
@@ -128,7 +125,7 @@ export function DistilleryForm({
         </Field>
       )}
 
-      <Field label="웹사이트">
+      <Field label={t("websiteLabel")}>
         <input
           name="website"
           type="url"
@@ -138,7 +135,7 @@ export function DistilleryForm({
         />
       </Field>
 
-      <Field label="소개" hint="2000자 이내">
+      <Field label={t("descriptionLabel")} hint={t("descriptionHint")}>
         <textarea
           name="description"
           rows={5}
@@ -156,7 +153,7 @@ export function DistilleryForm({
           disabled={pending}
           className="rounded-md bg-amber-400 px-5 py-2 text-sm font-medium text-neutral-950 hover:bg-amber-300 disabled:opacity-50"
         >
-          {pending ? "저장 중…" : isEdit ? "수정 저장" : "증류소 등록"}
+          {pending ? t("saving") : isEdit ? t("saveEdit") : t("submit")}
         </button>
       </div>
     </form>

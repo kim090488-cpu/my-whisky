@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { BADGE_META, type UserBadgeRow } from "@/lib/badges";
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
 };
 
 export function BadgeStrip({ badges, displayName }: Props) {
+  const t = useTranslations("components.badges");
   const [open, setOpen] = useState(false);
   if (badges.length === 0) return null;
 
@@ -28,7 +30,7 @@ export function BadgeStrip({ badges, displayName }: Props) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="뱃지 전체 보기"
+        aria-label={t("openAria")}
         className="group flex flex-wrap items-center gap-1.5 text-left"
       >
         {preview.map((b) => {
@@ -64,12 +66,12 @@ export function BadgeStrip({ badges, displayName }: Props) {
           >
             <header className="flex items-center justify-between border-b border-border px-5 py-3">
               <h2 className="font-serif text-lg">
-                {displayName}님의 뱃지 · {known.length}개
+                {t("ownerBadges", { name: displayName, count: known.length })}
               </h2>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label="닫기"
+                aria-label={t("closeAria")}
                 className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="size-4" />

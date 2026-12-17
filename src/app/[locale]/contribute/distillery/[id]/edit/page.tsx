@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { DistilleryForm, type DistilleryFormDefaults } from "../../new/distillery-form";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "증류소 수정 · my-whisky" };
+export async function generateMetadata() {
+  const t = await getTranslations("contribute.distillery");
+  return { title: t("editMetaTitle") };
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -31,16 +35,15 @@ export default async function EditDistilleryPage({
   if (!data) notFound();
 
   const defaults = data as unknown as DistilleryFormDefaults;
+  const t = await getTranslations("contribute.distillery");
 
   return (
     <main className="mx-auto max-w-xl px-4 py-8">
       <Link href={`/distilleries/${id}`} className="text-sm text-neutral-500 hover:text-neutral-300">
-        ← 증류소로
+        {t("editBackToDistillery")}
       </Link>
-      <h1 className="mt-3 text-2xl font-semibold">증류소 수정</h1>
-      <p className="mt-1 text-sm text-neutral-500">
-        누구나 수정할 수 있지만 변경 이력이 남고 다른 사용자가 되돌릴 수 있어요.
-      </p>
+      <h1 className="mt-3 text-2xl font-semibold">{t("editHeading")}</h1>
+      <p className="mt-1 text-sm text-neutral-500">{t("editSubtitle")}</p>
       <div className="mt-8">
         <DistilleryForm distilleryId={id} defaults={defaults} />
       </div>

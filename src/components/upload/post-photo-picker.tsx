@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { stripExifAndResize } from "@/lib/uploads/strip-exif";
 import { POST_PHOTOS_BUCKET } from "@/lib/uploads/storage";
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function PostPhotoPicker({ userId, paths, onChange }: Props) {
+  const t = useTranslations("components.uploadPhoto");
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +58,7 @@ export function PostPhotoPicker({ userId, paths, onChange }: Props) {
       const uploaded: string[] = [];
       for (const file of list) {
         if (file.size > MAX_FILE_MB * 1024 * 1024) {
-          throw new Error(`${file.name}: ${MAX_FILE_MB}MB 이하만 가능`);
+          throw new Error(t("fileTooLargeNamed", { name: file.name, mb: MAX_FILE_MB }));
         }
         const blob = await stripExifAndResize(file);
         const filename = `${crypto.randomUUID()}.jpg`;
@@ -110,7 +112,7 @@ export function PostPhotoPicker({ userId, paths, onChange }: Props) {
                 type="button"
                 onClick={() => removeAt(i)}
                 className="absolute right-1 top-1 rounded bg-black/70 px-1.5 text-xs text-neutral-200 hover:bg-red-900/80 hover:text-red-100"
-                aria-label="사진 제거"
+                aria-label={t("removeAria")}
               >
                 ×
               </button>
@@ -125,7 +127,9 @@ export function PostPhotoPicker({ userId, paths, onChange }: Props) {
               (pending ? "pointer-events-none opacity-50" : "")
             }
           >
-            <span>{pending ? "업로드 중…" : `+ 사진 (${paths.length}/${MAX_PHOTOS})`}</span>
+            <span>
+              {pending ? t("uploading") : t("addPhotos", { count: paths.length, max: MAX_PHOTOS })}
+            </span>
             <input
               ref={inputRef}
               type="file"

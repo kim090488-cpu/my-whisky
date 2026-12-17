@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { EditCard, type EditRow } from "./edit-card";
 
@@ -9,13 +10,13 @@ export const dynamic = "force-dynamic";
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<{ sort?: string }>;
 
-export const metadata = { title: "수정 이력 · my-whisky" };
+export async function generateMetadata() {
+  const t = await getTranslations("whiskyHistory");
+  return { title: t("metaTitle") };
+}
 
-const SORTS = [
-  { value: "recent", label: "최근" },
-  { value: "liked", label: "추천 많은 순" },
-] as const;
-type Sort = (typeof SORTS)[number]["value"];
+const SORT_VALUES = ["recent", "liked"] as const;
+type Sort = (typeof SORT_VALUES)[number];
 
 export default async function BottlingHistoryPage({
   params,
@@ -26,7 +27,7 @@ export default async function BottlingHistoryPage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const sort: Sort = SORTS.some((o) => o.value === sp.sort)
+  const sort: Sort = (SORT_VALUES as readonly string[]).includes(sp.sort ?? "")
     ? (sp.sort as Sort)
     : "recent";
 
@@ -108,6 +109,8 @@ export default async function BottlingHistoryPage({
         })
       : rowsByTime;
 
+  const t = await getTranslations("whiskyHistory");
+
   return (
     <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
       <Link
@@ -115,36 +118,36 @@ export default async function BottlingHistoryPage({
         className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ChevronLeft className="size-3.5" />
-        보틀링으로
+        {t("backToBottling")}
       </Link>
 
       <header className="mt-4 mb-4">
-        <h1 className="font-serif text-2xl tracking-tight">수정 이력</h1>
+        <h1 className="font-serif text-2xl tracking-tight">{t("heading")}</h1>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {bottling.name_kr ?? bottling.name} · 총 {rows.length}건 · 정확한 정정에 추천을 눌러주세요
+          {t("subtitle", { name: bottling.name_kr ?? bottling.name, total: rows.length })}
         </p>
       </header>
 
       <nav className="mb-4 flex gap-1 rounded-md border border-border bg-card/40 p-1 text-xs">
-        {SORTS.map((o) => (
+        {SORT_VALUES.map((value) => (
           <Link
-            key={o.value}
-            href={`/whiskies/${id}/history${o.value === "recent" ? "" : `?sort=${o.value}`}`}
+            key={value}
+            href={`/whiskies/${id}/history${value === "recent" ? "" : `?sort=${value}`}`}
             className={[
               "rounded px-3 py-1.5 transition-colors",
-              sort === o.value
+              sort === value
                 ? "bg-primary/15 text-primary"
                 : "text-muted-foreground hover:text-foreground",
             ].join(" ")}
           >
-            {o.label}
+            {value === "recent" ? t("sortRecent") : t("sortLiked")}
           </Link>
         ))}
       </nav>
 
       {rows.length === 0 ? (
         <div className="rounded-lg border border-border bg-card/40 p-10 text-center text-sm text-muted-foreground">
-          아직 수정 이력이 없어요.
+          {t("empty")}
         </div>
       ) : (
         <ul className="space-y-1.5">

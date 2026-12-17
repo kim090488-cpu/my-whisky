@@ -1576,5 +1576,391 @@
       "submit": "공유하기",
       "cancel": "취소"
     }
+  },
+  "contribute": {
+    "bottling": {
+      "metaTitle": "새 보틀링 추가 · my-whisky",
+      "backToCatalog": "← 위스키 카탈로그",
+      "heading": "새 보틀링 추가",
+      "distilleryHintPrefix": "증류소가 카탈로그에 없으면 먼저 ",
+      "distilleryHintLink": "증류소 등록",
+      "distilleryHintSuffix": "부터.",
+      "editMetaTitle": "보틀링 수정 · my-whisky",
+      "editBackToBottling": "보틀링으로",
+      "editHeadingSuffix": "정보 수정",
+      "editSubtitle": "잘못된 정보를 발견하면 누구나 고칠 수 있어요. 신중히 작성해주세요.",
+      "form": {
+        "distilleryLabel": "증류소",
+        "distilleryHint": "모르면 비워둬도 돼요",
+        "distilleryUnknown": "— 모름 / 선택 안 함 —",
+        "noDistillery": "(증류소 없음)",
+        "nameKrLabel": "보틀링 이름 (한글)",
+        "nameKrHint": "예: 맥캘란 18년 셰리오크",
+        "nameLabel": "보틀링 이름 (영문)",
+        "nameHint": "알면 함께 적어두세요 — 예: Macallan 18 Year Old Sherry Oak",
+        "namePlaceholder": "영문 표기 (선택)",
+        "ageLabel": "숙성 (년)",
+        "abvLabel": "ABV (%)",
+        "vintageLabel": "빈티지",
+        "bottlingYearLabel": "병입 연도",
+        "caskLabel": "캐스크",
+        "bottlerLabel": "병입자",
+        "bottlerNameLabel": "병입자 이름",
+        "bottlerNameHint": "예: Signatory Vintage",
+        "bottleSizeLabel": "용량 (ml)",
+        "bottleSizeHint": "기본 700",
+        "totalBottlesLabel": "총 병수",
+        "totalBottlesHint": "한정판이면 입력",
+        "notesLabel": "추가 노트",
+        "notesHint": "2000자 이내",
+        "saving": "저장 중…",
+        "saveEdit": "수정 저장",
+        "submit": "보틀링 등록",
+        "ageYearsSuffix": "{n}년",
+        "notesCountSuffix": "노트 {count}",
+        "duplicateTitle": "이미 등록된 위스키가 있어요",
+        "duplicateDismiss": "무시",
+        "duplicateDesc": "중복 등록을 피해주세요. 클릭하면 상세로 이동해요."
+      }
+    },
+    "distillery": {
+      "metaTitle": "새 증류소 추가 · my-whisky",
+      "backToList": "← 증류소 목록",
+      "heading": "새 증류소 추가",
+      "subtitle": "카탈로그에 없는 증류소를 직접 등록할 수 있어요. 잘못된 정보는 다른 사용자가 신고할 수 있습니다.",
+      "editMetaTitle": "증류소 수정 · my-whisky",
+      "editBackToDistillery": "← 증류소로",
+      "editHeading": "증류소 수정",
+      "editSubtitle": "누구나 수정할 수 있지만 변경 이력이 남고 다른 사용자가 되돌릴 수 있어요.",
+      "status": {
+        "active": "가동 중",
+        "silent": "침묵",
+        "closed": "폐쇄",
+        "demolished": "철거됨",
+        "planned": "예정"
+      },
+      "form": {
+        "nameLabel": "이름 (영문)",
+        "namePlaceholder": "Glenfiddich",
+        "nameKrLabel": "이름 (한글)",
+        "nameKrHint": "예: 글렌피딕",
+        "nameKrPlaceholder": "한글 표기 (선택)",
+        "countryLabel": "국가",
+        "regionLabel": "지역",
+        "regionHint": "Speyside / Islay / Kentucky 등",
+        "statusLabel": "상태",
+        "foundedLabel": "설립 연도",
+        "closedLabel": "폐쇄 연도",
+        "closedHint": "폐쇄 상태일 때만",
+        "websiteLabel": "웹사이트",
+        "descriptionLabel": "소개",
+        "descriptionHint": "2000자 이내",
+        "saving": "저장 중…",
+        "saveEdit": "수정 저장",
+        "submit": "증류소 등록"
+      }
+    }
+  },
+  "whiskyHistory": {
+    "metaTitle": "수정 이력 · my-whisky",
+    "backToBottling": "보틀링으로",
+    "heading": "수정 이력",
+    "subtitle": "{name} · 총 {total}건 · 정확한 정정에 추천을 눌러주세요",
+    "sortRecent": "최근",
+    "sortLiked": "추천 많은 순",
+    "empty": "아직 수정 이력이 없어요.",
+    "noChange": "변경 없음",
+    "anonymous": "익명",
+    "likeLabel": "추천",
+    "likeAria": "추천",
+    "unlikeAria": "추천 취소",
+    "likeCount": "추천 {count}",
+    "fields": {
+      "distillery_id": "증류소",
+      "name": "영문 이름",
+      "name_kr": "한글 이름",
+      "age_years": "숙성",
+      "abv": "ABV",
+      "vintage_year": "빈티지",
+      "bottling_year": "병입 연도",
+      "cask_type": "캐스크",
+      "bottler": "병입자",
+      "bottler_name": "병입자 이름",
+      "bottle_size_ml": "병 용량",
+      "total_bottles": "총 병수",
+      "notes": "추가 노트"
+    }
+  },
+  "whiskyCompare": {
+    "metaTitle": "위스키 비교 · my-whisky",
+    "metaDesc": "두 위스키의 스펙·평점·향미를 나란히 비교해보세요.",
+    "backToCatalog": "위스키 카탈로그",
+    "heading": "위스키 비교",
+    "subtitle": "두 위스키를 고르면 스펙·평점·향미가 나란히 표시됩니다.",
+    "pickHeadingLeft": "왼쪽 위스키 선택",
+    "pickHeadingRight": "오른쪽 위스키 선택",
+    "cancel": "취소",
+    "pickBottling": "위스키 선택",
+    "change": "변경",
+    "remove": "제거",
+    "emptyHint": "위 슬롯에서 위스키 두 개를 골라보세요.",
+    "sectionSpec": "기본 스펙",
+    "sectionScore": "커뮤니티 평점",
+    "sectionFlavors": "향미 프로필 (평균)",
+    "legendLeft": "왼쪽",
+    "legendRight": "오른쪽",
+    "rows": {
+      "name": "이름",
+      "distillery": "증류소",
+      "age": "숙성",
+      "abv": "ABV",
+      "cask": "캐스크",
+      "bottler": "병입",
+      "size": "용량",
+      "vintage": "빈티지",
+      "bottlingYear": "병입연도"
+    },
+    "flavors": {
+      "sweetness": "단맛",
+      "smokiness": "스모크",
+      "fruitiness": "과일",
+      "spiciness": "스파이시",
+      "smoothness": "부드러움",
+      "complexity": "복합미",
+      "finish_length": "여운"
+    },
+    "notesCount": "{count}개 노트"
+  },
+  "globalError": {
+    "title": "문제가 발생했어요",
+    "description": "예기치 못한 오류가 발생했습니다. 자동으로 보고되어 곧 확인할게요.",
+    "retry": "다시 시도",
+    "titleEn": "Something went wrong",
+    "descriptionEn": "An unexpected error occurred. It has been reported automatically and we'll look into it.",
+    "retryEn": "Try again"
+  },
+  "components": {
+    "pagination": {
+      "previous": "이전",
+      "next": "다음",
+      "pageOf": "{page} / {total}",
+      "totalItems": "{total}개"
+    },
+    "tagInput": {
+      "defaultPlaceholder": "태그 추가 (예: 피트, 입문)",
+      "removeAria": "{tag} 태그 제거",
+      "add": "추가",
+      "searchResult": "검색 결과",
+      "popular": "자주 쓰는 태그",
+      "hint": "{count}/{max} · 각 30자 이내 · Enter나 쉼표로 추가"
+    },
+    "share": {
+      "defaultLabel": "공유",
+      "copied": "복사됨",
+      "copiedAria": "링크 복사됨",
+      "copyPrompt": "링크 복사:"
+    },
+    "filters": {
+      "country": "국가",
+      "region": "지역",
+      "cask": "캐스크",
+      "age": "숙성연수",
+      "abv": "ABV (%)",
+      "flavors": "향미 (리뷰 평균)",
+      "all": "전체",
+      "reset": "필터 초기화",
+      "flavorHint": "평균 {label} 7/10 이상인 위스키만",
+      "pageSizeAria": "페이지당 표시 개수",
+      "pageSizeOption": "{n}개 보기"
+    },
+    "search": {
+      "placeholder": "위스키·증류소·유저 검색",
+      "searching": "검색 중…",
+      "emptyResult": "\"{q}\"에 대한 결과가 없어요.",
+      "registerAsNew": "\"{q}\" 새 보틀링으로 등록",
+      "sectionDistilleries": "증류소",
+      "sectionBottlings": "위스키",
+      "sectionUsers": "유저",
+      "noDistillery": "증류소 미상",
+      "followerCount": "팔로워 {count}",
+      "viewAll": "모든 결과 보기 →",
+      "mobileSearchAria": "검색",
+      "closeAria": "닫기"
+    },
+    "notificationBell": {
+      "aria": "알림",
+      "unreadAria": "알림 {count}건 미확인"
+    },
+    "avatar": {
+      "fallback": "?"
+    },
+    "referralCard": {
+      "heading": "친구 초대",
+      "desc": "아래 코드/링크를 공유하면 친구가 가입할 때 추천인으로 기록돼요.",
+      "myCode": "내 코드",
+      "referredCount": "추천 가입",
+      "referredSuffix": "명",
+      "copyLink": "링크 복사",
+      "copied": "복사됨",
+      "share": "공유하기",
+      "shareLinkFallback": "링크 공유",
+      "linkPreview": "링크 미리보기:",
+      "shareTitle": "ds.whiskey 초대",
+      "shareText": "ds.whiskey에서 위스키 테이스팅 노트 같이 쓰자",
+      "copyPrompt": "링크 복사:"
+    },
+    "report": {
+      "defaultLabel": "신고",
+      "heading": "신고하기",
+      "reasonLabel": "사유",
+      "bodyLabel": "추가 설명 (선택, 1000자)",
+      "bodyPlaceholder": "어떤 점이 문제인지 알려주시면 처리에 도움돼요.",
+      "ok": "신고가 접수됐어요. 검토 후 처리됩니다.",
+      "cancel": "취소",
+      "submit": "신고",
+      "submitting": "전송 중…"
+    },
+    "block": {
+      "confirmBlock": "이 사용자를 차단할까요? 노트·모먼트가 숨겨지고 팔로우가 해제됩니다.",
+      "confirmUnblock": "차단을 해제할까요?",
+      "blocked": "차단됨",
+      "block": "차단",
+      "tooltipBlock": "차단",
+      "tooltipUnblock": "차단 해제"
+    },
+    "follow": {
+      "following": "팔로잉",
+      "follow": "+ 팔로우"
+    },
+    "comments": {
+      "collapse": "접기",
+      "commentsLabel": "댓글",
+      "replyTo": "{name} 님께 답글",
+      "userFallback": "사용자",
+      "replyPlaceholder": "답글 작성…",
+      "commentPlaceholder": "댓글 작성…",
+      "submit": "등록",
+      "submitting": "…",
+      "loginLink": "로그인",
+      "loginAfter": " 후 댓글을 작성할 수 있어요.",
+      "loading": "불러오는 중…",
+      "empty": "첫 댓글을 남겨보세요.",
+      "replyAction": "답글",
+      "deleteAction": "삭제",
+      "confirmDelete": "이 댓글을 삭제할까요?",
+      "anonymous": "익명",
+      "just": "방금",
+      "minutesAgo": "{n}분 전",
+      "hoursAgo": "{n}시간 전",
+      "daysAgo": "{n}일 전"
+    },
+    "badges": {
+      "openAria": "뱃지 전체 보기",
+      "ownerBadges": "{name}님의 뱃지 · {count}개",
+      "closeAria": "닫기"
+    },
+    "photoGallery": {
+      "zoomAria": "사진 {n} 확대 보기",
+      "prevAria": "이전 사진",
+      "nextAria": "다음 사진",
+      "closeAria": "닫기"
+    },
+    "flavorRadar": {
+      "ariaLabel": "향미 레이더 차트",
+      "axes": {
+        "sweetness": "단맛",
+        "smokiness": "스모키",
+        "spiciness": "스파이시",
+        "finish_length": "여운",
+        "complexity": "복잡도",
+        "smoothness": "부드러움"
+      }
+    },
+    "tastingTile": {
+      "defaultTitle": "테이스팅 노트",
+      "anonymous": "익명",
+      "followersOnly": "팔로워만",
+      "repurchaseYes": "✓ 재구매",
+      "repurchaseNo": "✗ 재구매",
+      "repurchaseYesTitle": "다시 살래요",
+      "repurchaseNoTitle": "다시 안 살래요",
+      "valueForMoney": "가성비 {value}",
+      "valueForMoneyTitle": "가성비 {value}/5",
+      "flavors": {
+        "sweetness": "달콤",
+        "smokiness": "스모키",
+        "fruitiness": "과일",
+        "spiciness": "스파이시",
+        "smoothness": "부드러운",
+        "complexity": "복잡한",
+        "finish_length": "긴 여운"
+      }
+    },
+    "tastingPost": {
+      "defaultTitle": "테이스팅 노트",
+      "anonymous": "익명",
+      "followersOnly": "팔로워만",
+      "moreAria": "더보기",
+      "repurchaseYes": "✓ 다시 살래요",
+      "repurchaseNo": "✗ 안 살래요",
+      "valueForMoney": "가성비 {value}/5",
+      "scoreSuffix": "점"
+    },
+    "bottleCard": {
+      "unknownDistillery": "증류소 미상",
+      "noNote": "노트 없음",
+      "buyAgainPct": "↻ 다시 살래요 {pct}%",
+      "valueForMoney": "가성비 {value}/5",
+      "badgeBuyAgain": "재구매 {pct}%",
+      "badgeScore": "평점 {score}",
+      "badgeValue": "가성비 {value}"
+    },
+    "bottlingGallery": {
+      "emptyLabel": "라벨 사진 없음",
+      "deleteOwn": "내 사진 삭제"
+    },
+    "bottlingFans": {
+      "heading": "이 위스키를 좋아한 사람들",
+      "subtitle": "85점 이상 준 유저의 취향을 함께 살펴보세요"
+    },
+    "similarTasters": {
+      "heading": "이 사람들이 당신과 취향이 겹쳐요",
+      "subtitle": "이 위스키를 사랑하고, 다른 위스키도 당신과 같이 좋아한 사람들",
+      "commonCount": "함께 좋아함 {count}종"
+    },
+    "tasteTwins": {
+      "headingSelf": "나와 같은 위스키를 사랑하는 사람",
+      "headingOther": "{name}과 같은 위스키를 사랑하는 사람",
+      "subtitle": "85점 이상 겹치는 보틀링 개수 순위",
+      "commonCount": "{count}종",
+      "sharedPrefix": "함께 좋아함 · ",
+      "andMore": " 외 {count}종"
+    },
+    "tasteDashboard": {
+      "heading": "취향 상세",
+      "flavorsTitle": "향미 프로파일",
+      "countriesTitle": "즐겨 마신 국가",
+      "casksTitle": "캐스크",
+      "regionsTitle": "서브지역",
+      "ageBandsTitle": "숙성대",
+      "scoreTitle": "점수 분포",
+      "abvTitle": "ABV 분포",
+      "moreNotesHint": "노트가 쌓일수록 세밀해져요 (지금 {total}개).",
+      "noteCount": "{count}개 노트"
+    },
+    "followRecommendation": {
+      "match": "매치",
+      "sharedPrefix": "함께 좋아함",
+      "noteCount": "노트 {count}",
+      "topNote": "대표 노트"
+    },
+    "uploadPhoto": {
+      "uploading": "업로드 중…",
+      "addLabel": "라벨 사진 추가",
+      "fileTooLarge": "{mb}MB 이하 파일만 가능합니다.",
+      "fileTooLargeNamed": "{name}: {mb}MB 이하만 가능",
+      "removeAria": "사진 제거",
+      "addPhotos": "+ 사진 ({count}/{max})"
+    }
   }
 }

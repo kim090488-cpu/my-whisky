@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   BottlingForm,
@@ -12,7 +13,10 @@ export const dynamic = "force-dynamic";
 
 type Params = Promise<{ id: string }>;
 
-export const metadata = { title: "보틀링 수정 · my-whisky" };
+export async function generateMetadata() {
+  const t = await getTranslations("contribute.bottling");
+  return { title: t("editMetaTitle") };
+}
 
 export default async function EditBottlingPage({ params }: { params: Params }) {
   const { id } = await params;
@@ -54,6 +58,8 @@ export default async function EditBottlingPage({ params }: { params: Params }) {
     notes: b.notes,
   };
 
+  const t = await getTranslations("contribute.bottling");
+
   return (
     <main className="mx-auto max-w-xl px-4 py-8">
       <Link
@@ -61,12 +67,12 @@ export default async function EditBottlingPage({ params }: { params: Params }) {
         className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ChevronLeft className="size-3.5" />
-        보틀링으로
+        {t("editBackToBottling")}
       </Link>
-      <h1 className="mt-3 text-2xl font-semibold">{b.name_kr ?? b.name} · 정보 수정</h1>
-      <p className="mt-1 text-sm text-neutral-500">
-        잘못된 정보를 발견하면 누구나 고칠 수 있어요. 신중히 작성해주세요.
-      </p>
+      <h1 className="mt-3 text-2xl font-semibold">
+        {b.name_kr ?? b.name} · {t("editHeadingSuffix")}
+      </h1>
+      <p className="mt-1 text-sm text-neutral-500">{t("editSubtitle")}</p>
       <div className="mt-8">
         <BottlingForm
           distilleries={distilleries ?? []}

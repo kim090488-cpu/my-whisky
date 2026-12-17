@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import {
   BOTTLER_LABEL,
@@ -47,14 +48,14 @@ type BottlingFull = {
   flavor: FlavorAgg | null;
 };
 
-const FLAVOR_AXES: Array<{ k: keyof FlavorAgg; label: string }> = [
-  { k: "sweetness", label: "단맛" },
-  { k: "smokiness", label: "스모크" },
-  { k: "fruitiness", label: "과일" },
-  { k: "spiciness", label: "스파이시" },
-  { k: "smoothness", label: "부드러움" },
-  { k: "complexity", label: "복합미" },
-  { k: "finish_length", label: "여운" },
+const FLAVOR_AXES: readonly (keyof FlavorAgg)[] = [
+  "sweetness",
+  "smokiness",
+  "fruitiness",
+  "spiciness",
+  "smoothness",
+  "complexity",
+  "finish_length",
 ];
 
 export function CompareClient({
@@ -64,6 +65,9 @@ export function CompareClient({
   initialA: string | null;
   initialB: string | null;
 }) {
+  const t = useTranslations("whiskyCompare");
+  const tRows = useTranslations("whiskyCompare.rows");
+  const tFlavors = useTranslations("whiskyCompare.flavors");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -165,14 +169,14 @@ export function CompareClient({
       <div className="space-y-3 rounded-xl border border-border bg-card/40 p-5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-medium">
-            {pickerFor === "a" ? "왼쪽" : "오른쪽"} 위스키 선택
+            {pickerFor === "a" ? t("pickHeadingLeft") : t("pickHeadingRight")}
           </h2>
           <button
             type="button"
             onClick={() => setPickerFor(null)}
             className="text-xs text-muted-foreground hover:text-foreground"
           >
-            취소
+            {t("cancel")}
           </button>
         </div>
         <BottlingPicker onSelect={(p) => onPick(pickerFor, p)} />
@@ -208,14 +212,14 @@ export function CompareClient({
 
       {(a || b) && (
         <section className="space-y-1 rounded-xl border border-border bg-card/40 p-5">
-          <SectionTitle title="기본 스펙" />
+          <SectionTitle title={t("sectionSpec")} />
           <Row
-            label="이름"
+            label={tRows("name")}
             aVal={a?.name_kr ?? a?.name}
             bVal={b?.name_kr ?? b?.name}
           />
           <Row
-            label="증류소"
+            label={tRows("distillery")}
             aVal={
               a?.distillery
                 ? `${COUNTRY_FLAG[a.distillery.country]} ${
@@ -232,22 +236,22 @@ export function CompareClient({
             }
           />
           <Row
-            label="숙성"
+            label={tRows("age")}
             aVal={a ? formatAge(a.age_years) : null}
             bVal={b ? formatAge(b.age_years) : null}
           />
           <Row
-            label="ABV"
+            label={tRows("abv")}
             aVal={a ? formatAbv(a.abv) : null}
             bVal={b ? formatAbv(b.abv) : null}
           />
           <Row
-            label="캐스크"
+            label={tRows("cask")}
             aVal={a?.cask_type ? CASK_LABEL[a.cask_type] : null}
             bVal={b?.cask_type ? CASK_LABEL[b.cask_type] : null}
           />
           <Row
-            label="병입"
+            label={tRows("bottler")}
             aVal={
               a
                 ? BOTTLER_LABEL[a.bottler] +
@@ -262,20 +266,20 @@ export function CompareClient({
             }
           />
           <Row
-            label="용량"
+            label={tRows("size")}
             aVal={a?.bottle_size_ml ? `${a.bottle_size_ml}ml` : null}
             bVal={b?.bottle_size_ml ? `${b.bottle_size_ml}ml` : null}
           />
           {(a?.vintage_year != null || b?.vintage_year != null) && (
             <Row
-              label="빈티지"
+              label={tRows("vintage")}
               aVal={a?.vintage_year?.toString() ?? null}
               bVal={b?.vintage_year?.toString() ?? null}
             />
           )}
           {(a?.bottling_year != null || b?.bottling_year != null) && (
             <Row
-              label="병입연도"
+              label={tRows("bottlingYear")}
               aVal={a?.bottling_year?.toString() ?? null}
               bVal={b?.bottling_year?.toString() ?? null}
             />
@@ -285,27 +289,33 @@ export function CompareClient({
 
       {(a || b) && (
         <section className="space-y-3 rounded-xl border border-border bg-card/40 p-5">
-          <SectionTitle title="커뮤니티 평점" />
+          <SectionTitle title={t("sectionScore")} />
           <div className="grid grid-cols-2 gap-3">
-            <ScoreCol bottling={a} />
-            <ScoreCol bottling={b} />
+            <ScoreCol
+              bottling={a}
+              countLabel={(n) => t("notesCount", { count: n.toLocaleString() })}
+            />
+            <ScoreCol
+              bottling={b}
+              countLabel={(n) => t("notesCount", { count: n.toLocaleString() })}
+            />
           </div>
         </section>
       )}
 
       {(a?.flavor || b?.flavor) && (
         <section className="space-y-3 rounded-xl border border-border bg-card/40 p-5">
-          <SectionTitle title="향미 프로필 (평균)" />
+          <SectionTitle title={t("sectionFlavors")} />
           <div className="mb-2 flex items-center gap-4 text-[10px] text-muted-foreground">
-            <LegendDot color="bg-amber-400/80" label={a?.name_kr ?? a?.name ?? "왼쪽"} />
-            <LegendDot color="bg-sky-300/80" label={b?.name_kr ?? b?.name ?? "오른쪽"} />
+            <LegendDot color="bg-amber-400/80" label={a?.name_kr ?? a?.name ?? t("legendLeft")} />
+            <LegendDot color="bg-sky-300/80" label={b?.name_kr ?? b?.name ?? t("legendRight")} />
           </div>
-          {FLAVOR_AXES.map((ax) => (
+          {FLAVOR_AXES.map((axis) => (
             <FlavorRow
-              key={ax.k}
-              label={ax.label}
-              aVal={a?.flavor?.[ax.k] ?? null}
-              bVal={b?.flavor?.[ax.k] ?? null}
+              key={axis}
+              label={tFlavors(axis)}
+              aVal={a?.flavor?.[axis] ?? null}
+              bVal={b?.flavor?.[axis] ?? null}
             />
           ))}
         </section>
@@ -313,7 +323,7 @@ export function CompareClient({
 
       {!a && !b && (
         <p className="rounded-xl border border-dashed border-border bg-card/20 p-8 text-center text-sm text-muted-foreground">
-          위 슬롯에서 위스키 두 개를 골라보세요.
+          {t("emptyHint")}
         </p>
       )}
     </div>
@@ -329,6 +339,7 @@ function SlotButton({
   onPick: () => void;
   onClear: () => void;
 }) {
+  const t = useTranslations("whiskyCompare");
   if (!bottling) {
     return (
       <button
@@ -337,7 +348,7 @@ function SlotButton({
         className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-card/20 p-4 text-primary transition-colors hover:border-primary/40 hover:bg-primary/5"
       >
         <Plus className="size-5" />
-        <span className="text-xs font-medium">위스키 선택</span>
+        <span className="text-xs font-medium">{t("pickBottling")}</span>
       </button>
     );
   }
@@ -361,7 +372,7 @@ function SlotButton({
           onClick={onPick}
           className="text-primary hover:underline"
         >
-          변경
+          {t("change")}
         </button>
         <button
           type="button"
@@ -369,7 +380,7 @@ function SlotButton({
           className="inline-flex items-center gap-0.5 text-muted-foreground hover:text-destructive"
         >
           <X className="size-3" />
-          제거
+          {t("remove")}
         </button>
       </div>
     </div>
@@ -402,14 +413,20 @@ function Row({
   );
 }
 
-function ScoreCol({ bottling }: { bottling: BottlingFull | null }) {
+function ScoreCol({
+  bottling,
+  countLabel,
+}: {
+  bottling: BottlingFull | null;
+  countLabel: (n: number) => string;
+}) {
   return (
     <div className="flex flex-col items-center gap-1 rounded-lg border border-border bg-background/40 p-4">
       <span className="font-serif text-3xl font-semibold tabular-nums text-primary">
         {bottling?.avg_score ?? "—"}
       </span>
       <span className="text-[10px] text-muted-foreground">
-        {bottling ? `${bottling.tasting_count.toLocaleString()}개 노트` : ""}
+        {bottling ? countLabel(bottling.tasting_count) : ""}
       </span>
     </div>
   );

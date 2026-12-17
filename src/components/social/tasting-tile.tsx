@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { LikeButton } from "@/components/social/like-button";
@@ -43,32 +44,36 @@ export type TastingTileData = {
   } | null;
 };
 
-const FLAVOR_TILE_TAGS = [
-  { key: "sweetness",     label: "달콤" },
-  { key: "smokiness",     label: "스모키" },
-  { key: "fruitiness",    label: "과일" },
-  { key: "spiciness",     label: "스파이시" },
-  { key: "smoothness",    label: "부드러운" },
-  { key: "complexity",    label: "복잡한" },
-  { key: "finish_length", label: "긴 여운" },
-] as const satisfies readonly {
-  key:
-    | "sweetness" | "smokiness" | "fruitiness" | "spiciness"
-    | "smoothness" | "complexity" | "finish_length";
-  label: string;
-}[];
+type FlavorKey =
+  | "sweetness"
+  | "smokiness"
+  | "fruitiness"
+  | "spiciness"
+  | "smoothness"
+  | "complexity"
+  | "finish_length";
+
+const FLAVOR_TILE_KEYS: readonly FlavorKey[] = [
+  "sweetness",
+  "smokiness",
+  "fruitiness",
+  "spiciness",
+  "smoothness",
+  "complexity",
+  "finish_length",
+];
 const FLAVOR_TILE_THRESHOLD = 7;
 
-function pickDominantFlavors(t: TastingTileData): string[] {
-  const scored: { label: string; value: number }[] = [];
-  for (const tag of FLAVOR_TILE_TAGS) {
-    const v = t[tag.key];
+function pickDominantFlavorKeys(t: TastingTileData): FlavorKey[] {
+  const scored: { key: FlavorKey; value: number }[] = [];
+  for (const key of FLAVOR_TILE_KEYS) {
+    const v = t[key];
     if (typeof v === "number" && v >= FLAVOR_TILE_THRESHOLD) {
-      scored.push({ label: tag.label, value: v });
+      scored.push({ key, value: v });
     }
   }
   scored.sort((a, b) => b.value - a.value);
-  return scored.slice(0, 2).map((s) => s.label);
+  return scored.slice(0, 2).map((s) => s.key);
 }
 
 const COUNTRY_GRADIENT: Record<WhiskyCountry, string> = {
@@ -87,7 +92,7 @@ const COUNTRY_GRADIENT: Record<WhiskyCountry, string> = {
   other: "from-neutral-800/40 via-neutral-950 to-neutral-950",
 };
 
-export function TastingTile({
+export async function TastingTile({
   tasting,
   currentUserId,
   loginHref,
@@ -96,14 +101,16 @@ export function TastingTile({
   currentUserId: string | null;
   loginHref: string;
 }) {
+  const tt = await getTranslations("components.tastingTile");
+  const tFlavors = await getTranslations("components.tastingTile.flavors");
   const t = tasting;
   const p = t.profile;
   const b = t.bottling;
-  const authorName = p?.display_name ?? p?.username ?? "익명";
+  const authorName = p?.display_name ?? p?.username ?? tt("anonymous");
   const photoSrc = t.photos?.[0] ? tastingPhotoUrl(t.photos[0]) : null;
   const labelSrc = b ? bottlingImageUrl(b.label_image_url) : null;
   const extraPhotos = (t.photos?.length ?? 0) - 1;
-  const flavorTags = pickDominantFlavors(t);
+  const flavorKeys = pickDominantFlavorKeys(t);
 
   return (
     <article className="group overflow-hidden rounded-xl border border-border bg-card/30 transition-colors hover:border-border hover:bg-card/60">
@@ -138,7 +145,7 @@ export function TastingTile({
               {b ? COUNTRY_FLAG[b.country] : "🥃"}
             </span>
             <p className="mt-3 line-clamp-3 font-serif text-sm leading-tight text-foreground/85 sm:text-base">
-              {b?.name_kr ?? b?.name ?? "테이스팅 노트"}
+              {b?.name_kr ?? b?.name ?? tt("defaultTitle")}
             </p>
           </div>
         )}
@@ -149,7 +156,6 @@ export function TastingTile({
             <span className="font-serif text-sm font-semibold leading-none text-amber-300">
               {t.score}
             </span>
-            <span className="text-[9px] uppercase tracking-wider text-neutral-400">점</span>
           </div>
         )}
         {extraPhotos > 0 && (
@@ -159,7 +165,7 @@ export function TastingTile({
         )}
         {t.visibility === "followers" && (
           <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-[9px] font-medium uppercase tracking-wider text-white backdrop-blur">
-            팔로워만
+            {tt("followersOnly")}
           </span>
         )}
       </Link>
@@ -193,40 +199,40 @@ export function TastingTile({
         )}
 
         {/* Verdict + flavor tags */}
-        {(flavorTags.length > 0 ||
+        {(flavorKeys.length > 0 ||
           t.would_buy_again !== null ||
           t.value_for_money !== null) && (
           <div className="flex flex-wrap gap-1">
             {t.would_buy_again === true && (
               <span
                 className="rounded-full border border-emerald-700/50 bg-emerald-400/10 px-1.5 py-0 text-[10px] text-emerald-300"
-                title="다시 살래요"
+                title={tt("repurchaseYesTitle")}
               >
-                ✓ 재구매
+                {tt("repurchaseYes")}
               </span>
             )}
             {t.would_buy_again === false && (
               <span
                 className="rounded-full border border-rose-700/50 bg-rose-400/10 px-1.5 py-0 text-[10px] text-rose-300"
-                title="다시 안 살래요"
+                title={tt("repurchaseNoTitle")}
               >
-                ✗ 재구매
+                {tt("repurchaseNo")}
               </span>
             )}
             {t.value_for_money !== null && (
               <span
                 className="rounded-full border border-border bg-secondary/40 px-1.5 py-0 text-[10px] text-muted-foreground"
-                title={`가성비 ${t.value_for_money}/5`}
+                title={tt("valueForMoneyTitle", { value: t.value_for_money })}
               >
-                가성비 {t.value_for_money}
+                {tt("valueForMoney", { value: t.value_for_money })}
               </span>
             )}
-            {flavorTags.map((label) => (
+            {flavorKeys.map((key) => (
               <span
-                key={label}
+                key={key}
                 className="rounded-full border border-amber-400/40 bg-amber-400/10 px-1.5 py-0 text-[10px] text-amber-300"
               >
-                {label}
+                {tFlavors(key)}
               </span>
             ))}
           </div>

@@ -1,14 +1,16 @@
+import { getTranslations } from "next-intl/server";
 import type { DistItem, ScoreBucket, TasteDashboard } from "@/lib/tastings/taste-profile";
 
 const MIN_TOTAL = 5;
 
-export function TasteDashboardCard({
+export async function TasteDashboardCard({
   dashboard,
   isSelf,
 }: {
   dashboard: TasteDashboard;
   isSelf: boolean;
 }) {
+  const t = await getTranslations("components.tasteDashboard");
   if (dashboard.total < MIN_TOTAL) return null;
 
   const hasFlavor = dashboard.flavors.some((f) => f.count > 0);
@@ -25,34 +27,50 @@ export function TasteDashboardCard({
   return (
     <section className="mt-6">
       <h2 className="mb-3 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-        취향 상세
+        {t("heading")}
       </h2>
       <div className="grid gap-3 rounded-xl border border-border bg-card/40 p-4 sm:grid-cols-2 sm:gap-5 sm:p-5">
-        {hasFlavor && <FlavorBars flavors={dashboard.flavors} />}
+        {hasFlavor && <FlavorBars flavors={dashboard.flavors} title={t("flavorsTitle")} />}
         <div className="flex flex-col gap-4">
           {dashboard.topCountries.length > 0 && (
-            <DistributionRow title="즐겨 마신 국가" items={dashboard.topCountries} />
+            <DistributionRow
+              title={t("countriesTitle")}
+              items={dashboard.topCountries}
+              noteCountLabel={(count) => t("noteCount", { count })}
+            />
           )}
           {dashboard.topCasks.length > 0 && (
-            <DistributionRow title="캐스크" items={dashboard.topCasks} />
+            <DistributionRow
+              title={t("casksTitle")}
+              items={dashboard.topCasks}
+              noteCountLabel={(count) => t("noteCount", { count })}
+            />
           )}
           {dashboard.topRegions.length > 0 && (
-            <DistributionRow title="서브지역" items={dashboard.topRegions} />
+            <DistributionRow
+              title={t("regionsTitle")}
+              items={dashboard.topRegions}
+              noteCountLabel={(count) => t("noteCount", { count })}
+            />
           )}
           {dashboard.ageBands.length > 0 && (
-            <DistributionRow title="숙성대" items={dashboard.ageBands} />
+            <DistributionRow
+              title={t("ageBandsTitle")}
+              items={dashboard.ageBands}
+              noteCountLabel={(count) => t("noteCount", { count })}
+            />
           )}
         </div>
         {dashboard.scoreBuckets.some((b) => b.count > 0) && (
-          <ScoreDistribution buckets={dashboard.scoreBuckets} />
+          <ScoreDistribution buckets={dashboard.scoreBuckets} title={t("scoreTitle")} />
         )}
         {dashboard.abvBuckets.length > 0 && (
-          <DistributionBars title="ABV 분포" items={dashboard.abvBuckets} />
+          <DistributionBars title={t("abvTitle")} items={dashboard.abvBuckets} />
         )}
       </div>
       {isSelf && dashboard.total < 10 && (
         <p className="mt-2 text-[11px] text-muted-foreground/70">
-          노트가 쌓일수록 세밀해져요 (지금 {dashboard.total}개).
+          {t("moreNotesHint", { total: dashboard.total })}
         </p>
       )}
     </section>
@@ -61,15 +79,17 @@ export function TasteDashboardCard({
 
 function FlavorBars({
   flavors,
+  title,
 }: {
   flavors: TasteDashboard["flavors"];
+  title: string;
 }) {
   const visible = flavors.filter((f) => f.count > 0);
   if (visible.length === 0) return null;
   return (
     <div>
       <h3 className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground/80">
-        향미 프로파일
+        {title}
       </h3>
       <ul className="flex flex-col gap-2">
         {visible.map((f) => {
@@ -94,7 +114,15 @@ function FlavorBars({
   );
 }
 
-function DistributionRow({ title, items }: { title: string; items: DistItem[] }) {
+function DistributionRow({
+  title,
+  items,
+  noteCountLabel,
+}: {
+  title: string;
+  items: DistItem[];
+  noteCountLabel: (count: number) => string;
+}) {
   return (
     <div>
       <h3 className="mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground/80">
@@ -105,7 +133,7 @@ function DistributionRow({ title, items }: { title: string; items: DistItem[] })
           <li
             key={item.key}
             className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/40 px-2.5 py-0.5 text-[11px]"
-            title={`${item.count}개 노트`}
+            title={noteCountLabel(item.count)}
           >
             <span className="text-foreground/85">{item.label}</span>
             <span className="text-muted-foreground/80 tabular-nums">{item.pct}%</span>
@@ -138,12 +166,18 @@ function DistributionBars({ title, items }: { title: string; items: DistItem[] }
   );
 }
 
-function ScoreDistribution({ buckets }: { buckets: ScoreBucket[] }) {
+function ScoreDistribution({
+  buckets,
+  title,
+}: {
+  buckets: ScoreBucket[];
+  title: string;
+}) {
   const max = buckets.reduce((m, b) => Math.max(m, b.count), 0);
   return (
     <div>
       <h3 className="mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground/80">
-        점수 분포
+        {title}
       </h3>
       <ul className="flex flex-col gap-1.5">
         {buckets.map((b) => (

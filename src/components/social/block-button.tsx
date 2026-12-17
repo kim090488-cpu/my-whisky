@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Ban } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toggleUserBlock } from "@/lib/social/actions";
 
 type Props = {
@@ -20,6 +21,7 @@ export function BlockButton({
   loginHref,
   className,
 }: Props) {
+  const t = useTranslations("components.block");
   const router = useRouter();
   const [blocked, setBlocked] = useState(initialBlocked);
   const [pending, startTransition] = useTransition();
@@ -32,7 +34,7 @@ export function BlockButton({
       return;
     }
     if (pending) return;
-    const label = blocked ? "차단을 해제할까요?" : "이 사용자를 차단할까요? 노트·모먼트가 숨겨지고 팔로우가 해제됩니다.";
+    const label = blocked ? t("confirmUnblock") : t("confirmBlock");
     if (!confirm(label)) return;
 
     const prev = blocked;
@@ -56,7 +58,7 @@ export function BlockButton({
       type="button"
       onClick={handleClick}
       disabled={pending}
-      title={blocked ? "차단 해제" : "차단"}
+      title={blocked ? t("tooltipUnblock") : t("tooltipBlock")}
       className={
         "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors disabled:opacity-50 " +
         (blocked
@@ -66,7 +68,7 @@ export function BlockButton({
       }
     >
       <Ban className="size-3" />
-      {blocked ? "차단됨" : "차단"}
+      {blocked ? t("blocked") : t("block")}
     </button>
   );
 }

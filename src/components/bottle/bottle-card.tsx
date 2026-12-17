@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { GlassWater } from "lucide-react";
 import { COUNTRY_FLAG, CASK_LABEL, formatAge, formatAbv } from "@/lib/format";
@@ -24,15 +25,18 @@ type Props = {
 };
 
 type BadgeTone = "neutral" | "amber";
-function pickBadge(b: Props): { label: string; tone: BadgeTone } | null {
+function pickBadge(
+  b: Props,
+  tLabels: { buyAgain: (pct: number) => string; score: (score: number) => string; value: (value: string) => string },
+): { label: string; tone: BadgeTone } | null {
   if (b.buy_again_pct != null && b.buy_again_pct >= 80) {
-    return { label: `재구매 ${b.buy_again_pct}%`, tone: "neutral" };
+    return { label: tLabels.buyAgain(b.buy_again_pct), tone: "neutral" };
   }
   if (b.avg_score != null && b.avg_score >= 90) {
-    return { label: `평점 ${b.avg_score}`, tone: "amber" };
+    return { label: tLabels.score(b.avg_score), tone: "amber" };
   }
   if (b.avg_value_for_money != null && b.avg_value_for_money >= 4.5) {
-    return { label: `가성비 ${b.avg_value_for_money.toFixed(1)}`, tone: "neutral" };
+    return { label: tLabels.value(b.avg_value_for_money.toFixed(1)), tone: "neutral" };
   }
   return null;
 }
@@ -42,9 +46,14 @@ const BADGE_TONE: Record<BadgeTone, string> = {
   amber: "border-amber-700/50 bg-amber-400/15 text-amber-200 backdrop-blur",
 };
 
-export function BottleCard(b: Props) {
+export async function BottleCard(b: Props) {
+  const t = await getTranslations("components.bottleCard");
   const imgUrl = bottlingImageUrl(b.label_image_url);
-  const badge = pickBadge(b);
+  const badge = pickBadge(b, {
+    buyAgain: (pct) => t("badgeBuyAgain", { pct }),
+    score: (score) => t("badgeScore", { score }),
+    value: (value) => t("badgeValue", { value }),
+  });
   return (
     <Link
       href={`/whiskies/${b.id}`}
@@ -77,7 +86,7 @@ export function BottleCard(b: Props) {
         <div className="flex items-baseline gap-1.5 text-xs text-muted-foreground">
           <span>{b.country ? COUNTRY_FLAG[b.country] : "🌐"}</span>
           <span className="truncate">
-            {b.distillery_name_kr ?? b.distillery_name ?? "증류소 미상"}
+            {b.distillery_name_kr ?? b.distillery_name ?? t("unknownDistillery")}
             {b.distillery_name_kr && b.distillery_name && b.distillery_name_kr !== b.distillery_name && (
               <span className="text-muted-foreground/55"> · {b.distillery_name}</span>
             )}
@@ -117,7 +126,7 @@ export function BottleCard(b: Props) {
               <span className="text-[10px] text-muted-foreground">({b.tasting_count ?? 0})</span>
             </div>
           ) : (
-            <span className="text-[10px] text-muted-foreground/60">노트 없음</span>
+            <span className="text-[10px] text-muted-foreground/60">{t("noNote")}</span>
           )}
         </div>
 
@@ -126,10 +135,10 @@ export function BottleCard(b: Props) {
         (b.avg_value_for_money !== null && b.avg_value_for_money !== undefined) ? (
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
             {b.buy_again_pct !== null && b.buy_again_pct !== undefined && (
-              <span className="text-emerald-300/90">↻ 다시 살래요 {b.buy_again_pct}%</span>
+              <span className="text-emerald-300/90">{t("buyAgainPct", { pct: b.buy_again_pct })}</span>
             )}
             {b.avg_value_for_money !== null && b.avg_value_for_money !== undefined && (
-              <span>가성비 {b.avg_value_for_money.toFixed(1)}/5</span>
+              <span>{t("valueForMoney", { value: b.avg_value_for_money.toFixed(1) })}</span>
             )}
           </div>
         ) : null}

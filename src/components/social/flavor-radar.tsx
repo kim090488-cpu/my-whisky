@@ -1,3 +1,5 @@
+import { getTranslations } from "next-intl/server";
+
 export type FlavorValues = {
   sweetness: number | null;
   smokiness: number | null;
@@ -8,14 +10,14 @@ export type FlavorValues = {
   finish_length: number | null;
 };
 
-const AXES = [
-  { key: "sweetness",     label: "단맛" },
-  { key: "smokiness",     label: "스모키" },
-  { key: "spiciness",     label: "스파이시" },
-  { key: "finish_length", label: "여운" },
-  { key: "complexity",    label: "복잡도" },
-  { key: "smoothness",    label: "부드러움" },
-] as const satisfies readonly { key: keyof FlavorValues; label: string }[];
+const AXIS_KEYS = [
+  "sweetness",
+  "smokiness",
+  "spiciness",
+  "finish_length",
+  "complexity",
+  "smoothness",
+] as const satisfies readonly (keyof FlavorValues)[];
 
 const MAX = 10;
 const RINGS = 5;
@@ -25,10 +27,10 @@ function polar(cx: number, cy: number, angle: number, r: number) {
 }
 
 function angleFor(i: number) {
-  return -Math.PI / 2 + (i * 2 * Math.PI) / AXES.length;
+  return -Math.PI / 2 + (i * 2 * Math.PI) / AXIS_KEYS.length;
 }
 
-export function FlavorRadar({
+export async function FlavorRadar({
   values,
   size = 260,
   showValueLabels = false,
@@ -37,6 +39,14 @@ export function FlavorRadar({
   size?: number;
   showValueLabels?: boolean;
 }) {
+  const tComp = await getTranslations("components.flavorRadar");
+  const tAxis = await getTranslations("components.flavorRadar.axes");
+
+  const AXES: readonly { key: keyof FlavorValues; label: string }[] = AXIS_KEYS.map((key) => ({
+    key,
+    label: tAxis(key),
+  }));
+
   const filled = AXES.reduce((n, a) => n + (values[a.key] !== null ? 1 : 0), 0);
   if (filled === 0) return null;
 
@@ -71,7 +81,7 @@ export function FlavorRadar({
       viewBox={`0 0 ${size} ${size}`}
       className="mx-auto h-auto w-full"
       style={{ maxWidth: size }}
-      aria-label="향미 레이더 차트"
+      aria-label={tComp("ariaLabel")}
       role="img"
     >
       {rings.map((ring) => (

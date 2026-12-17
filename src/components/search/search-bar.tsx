@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/avatar";
 import { COUNTRY_FLAG, formatAge, formatAbv } from "@/lib/format";
 import type { WhiskyCountry } from "@/types/database";
@@ -55,6 +56,7 @@ export function SearchBar({
   onNavigate?: () => void;
   className?: string;
 } = {}) {
+  const t = useTranslations("components.search");
   const router = useRouter();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Results>(EMPTY);
@@ -161,7 +163,7 @@ export function SearchBar({
         onChange={(e) => { setQ(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
         onKeyDown={handleKeyDown}
-        placeholder="위스키·증류소·유저 검색"
+        placeholder={t("placeholder")}
         autoComplete="off"
         autoFocus={autoFocus}
         className="w-full rounded-md border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-sm placeholder:text-neutral-600 focus:border-amber-400 focus:outline-none"
@@ -170,13 +172,13 @@ export function SearchBar({
       {showDropdown && (
         <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] overflow-y-auto rounded-md border border-neutral-800 bg-neutral-900 shadow-xl shadow-black/40">
           {loading && items.length === 0 && (
-            <div className="px-4 py-3 text-xs text-neutral-500">검색 중…</div>
+            <div className="px-4 py-3 text-xs text-neutral-500">{t("searching")}</div>
           )}
 
           {!loading && items.length === 0 && q.trim() && (
             <div className="px-4 py-3">
               <div className="mb-2 text-xs text-neutral-500">
-                &ldquo;{q}&rdquo;에 대한 결과가 없어요.
+                {t("emptyResult", { q })}
               </div>
               <button
                 type="button"
@@ -188,13 +190,13 @@ export function SearchBar({
                 className="inline-flex items-center gap-1 text-xs text-amber-300 hover:underline"
               >
                 <Plus className="size-3" />
-                &ldquo;{q.trim()}&rdquo; 새 보틀링으로 등록
+                {t("registerAsNew", { q: q.trim() })}
               </button>
             </div>
           )}
 
           {results.distilleries.length > 0 && (
-            <Section title="증류소">
+            <Section title={t("sectionDistilleries")}>
               {results.distilleries.map((d, i) => (
                 <Row
                   key={d.id}
@@ -215,7 +217,7 @@ export function SearchBar({
           )}
 
           {results.bottlings.length > 0 && (
-            <Section title="위스키">
+            <Section title={t("sectionBottlings")}>
               {results.bottlings.map((b, i) => {
                 const idx = results.distilleries.length + i;
                 return (
@@ -228,7 +230,7 @@ export function SearchBar({
                     title={b.name_kr ?? b.name}
                     meta={
                       <>
-                        {COUNTRY_FLAG[b.country]} {b.distillery_name_kr ?? b.distillery_name ?? "증류소 미상"} ·{" "}
+                        {COUNTRY_FLAG[b.country]} {b.distillery_name_kr ?? b.distillery_name ?? t("noDistillery")} ·{" "}
                         {formatAge(b.age_years)} · {formatAbv(b.abv)}
                       </>
                     }
@@ -249,7 +251,7 @@ export function SearchBar({
           )}
 
           {results.users.length > 0 && (
-            <Section title="유저">
+            <Section title={t("sectionUsers")}>
               {results.users.map((u, i) => {
                 const idx = results.distilleries.length + results.bottlings.length + i;
                 const name = u.display_name ?? u.username;
@@ -274,7 +276,7 @@ export function SearchBar({
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{name}</div>
                       <div className="mt-0.5 truncate text-xs text-neutral-500">
-                        @{u.username} · 팔로워 {u.follower_count.toLocaleString()}
+                        @{u.username} · {t("followerCount", { count: u.follower_count.toLocaleString() })}
                       </div>
                     </div>
                   </Link>
@@ -289,7 +291,7 @@ export function SearchBar({
               onClick={() => navigate(`/whiskies?q=${encodeURIComponent(q.trim())}`)}
               className="block border-t border-neutral-800 px-4 py-2.5 text-xs text-neutral-400 hover:bg-neutral-800/60 hover:text-amber-300"
             >
-              모든 결과 보기 →
+              {t("viewAll")}
             </Link>
           )}
         </div>
@@ -338,4 +340,3 @@ function Row({
     </Link>
   );
 }
-

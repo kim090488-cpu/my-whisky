@@ -1576,5 +1576,391 @@
       "submit": "Share",
       "cancel": "Cancel"
     }
+  },
+  "contribute": {
+    "bottling": {
+      "metaTitle": "New bottling · my-whisky",
+      "backToCatalog": "← Whisky catalog",
+      "heading": "Add new bottling",
+      "distilleryHintPrefix": "If the distillery isn't in the catalog yet, first ",
+      "distilleryHintLink": "add a distillery",
+      "distilleryHintSuffix": ".",
+      "editMetaTitle": "Edit bottling · my-whisky",
+      "editBackToBottling": "Back to bottling",
+      "editHeadingSuffix": "Edit info",
+      "editSubtitle": "Anyone can fix bad info — please be careful when editing.",
+      "form": {
+        "distilleryLabel": "Distillery",
+        "distilleryHint": "Leave empty if unsure",
+        "distilleryUnknown": "— Unknown / not set —",
+        "noDistillery": "(no distillery)",
+        "nameKrLabel": "Bottling name (Korean)",
+        "nameKrHint": "e.g. 맥캘란 18년 셰리오크",
+        "nameLabel": "Bottling name (English)",
+        "nameHint": "Add it too if you know it — e.g. Macallan 18 Year Old Sherry Oak",
+        "namePlaceholder": "English name (optional)",
+        "ageLabel": "Age (years)",
+        "abvLabel": "ABV (%)",
+        "vintageLabel": "Vintage",
+        "bottlingYearLabel": "Bottling year",
+        "caskLabel": "Cask",
+        "bottlerLabel": "Bottler",
+        "bottlerNameLabel": "Bottler name",
+        "bottlerNameHint": "e.g. Signatory Vintage",
+        "bottleSizeLabel": "Size (ml)",
+        "bottleSizeHint": "Default 700",
+        "totalBottlesLabel": "Total bottles",
+        "totalBottlesHint": "For limited editions",
+        "notesLabel": "Notes",
+        "notesHint": "Up to 2000 chars",
+        "saving": "Saving…",
+        "saveEdit": "Save changes",
+        "submit": "Add bottling",
+        "ageYearsSuffix": "{n}y",
+        "notesCountSuffix": "Notes {count}",
+        "duplicateTitle": "A similar whisky is already registered",
+        "duplicateDismiss": "Dismiss",
+        "duplicateDesc": "Avoid duplicates — click to open the detail page."
+      }
+    },
+    "distillery": {
+      "metaTitle": "New distillery · my-whisky",
+      "backToList": "← Distilleries",
+      "heading": "Add new distillery",
+      "subtitle": "You can register a distillery that's missing from the catalog. Other users can report incorrect info.",
+      "editMetaTitle": "Edit distillery · my-whisky",
+      "editBackToDistillery": "← Back to distillery",
+      "editHeading": "Edit distillery",
+      "editSubtitle": "Anyone can edit, but changes are logged and other users can revert them.",
+      "status": {
+        "active": "Active",
+        "silent": "Silent",
+        "closed": "Closed",
+        "demolished": "Demolished",
+        "planned": "Planned"
+      },
+      "form": {
+        "nameLabel": "Name (English)",
+        "namePlaceholder": "Glenfiddich",
+        "nameKrLabel": "Name (Korean)",
+        "nameKrHint": "e.g. 글렌피딕",
+        "nameKrPlaceholder": "Korean name (optional)",
+        "countryLabel": "Country",
+        "regionLabel": "Region",
+        "regionHint": "Speyside / Islay / Kentucky, etc.",
+        "statusLabel": "Status",
+        "foundedLabel": "Founded year",
+        "closedLabel": "Closed year",
+        "closedHint": "Only if closed",
+        "websiteLabel": "Website",
+        "descriptionLabel": "Description",
+        "descriptionHint": "Up to 2000 chars",
+        "saving": "Saving…",
+        "saveEdit": "Save changes",
+        "submit": "Add distillery"
+      }
+    }
+  },
+  "whiskyHistory": {
+    "metaTitle": "Edit history · my-whisky",
+    "backToBottling": "Back to bottling",
+    "heading": "Edit history",
+    "subtitle": "{name} · {total} total · upvote the accurate edits",
+    "sortRecent": "Recent",
+    "sortLiked": "Top upvoted",
+    "empty": "No edits yet.",
+    "noChange": "No changes",
+    "anonymous": "Anonymous",
+    "likeLabel": "Upvote",
+    "likeAria": "Upvote",
+    "unlikeAria": "Remove upvote",
+    "likeCount": "Upvotes {count}",
+    "fields": {
+      "distillery_id": "Distillery",
+      "name": "English name",
+      "name_kr": "Korean name",
+      "age_years": "Age",
+      "abv": "ABV",
+      "vintage_year": "Vintage",
+      "bottling_year": "Bottling year",
+      "cask_type": "Cask",
+      "bottler": "Bottler",
+      "bottler_name": "Bottler name",
+      "bottle_size_ml": "Size",
+      "total_bottles": "Total bottles",
+      "notes": "Notes"
+    }
+  },
+  "whiskyCompare": {
+    "metaTitle": "Compare whiskies · my-whisky",
+    "metaDesc": "Compare specs, scores and flavors of two whiskies side by side.",
+    "backToCatalog": "Whisky catalog",
+    "heading": "Compare whiskies",
+    "subtitle": "Pick two whiskies to see their specs, scores and flavors side by side.",
+    "pickHeadingLeft": "Pick left whisky",
+    "pickHeadingRight": "Pick right whisky",
+    "cancel": "Cancel",
+    "pickBottling": "Pick a whisky",
+    "change": "Change",
+    "remove": "Remove",
+    "emptyHint": "Pick two whiskies in the slots above.",
+    "sectionSpec": "Specs",
+    "sectionScore": "Community score",
+    "sectionFlavors": "Flavor profile (avg)",
+    "legendLeft": "Left",
+    "legendRight": "Right",
+    "rows": {
+      "name": "Name",
+      "distillery": "Distillery",
+      "age": "Age",
+      "abv": "ABV",
+      "cask": "Cask",
+      "bottler": "Bottler",
+      "size": "Size",
+      "vintage": "Vintage",
+      "bottlingYear": "Bottled"
+    },
+    "flavors": {
+      "sweetness": "Sweet",
+      "smokiness": "Smoky",
+      "fruitiness": "Fruity",
+      "spiciness": "Spicy",
+      "smoothness": "Smooth",
+      "complexity": "Complex",
+      "finish_length": "Finish"
+    },
+    "notesCount": "{count} notes"
+  },
+  "globalError": {
+    "title": "문제가 발생했어요",
+    "description": "예기치 못한 오류가 발생했습니다. 자동으로 보고되어 곧 확인할게요.",
+    "retry": "다시 시도",
+    "titleEn": "Something went wrong",
+    "descriptionEn": "An unexpected error occurred. It has been reported automatically and we'll look into it.",
+    "retryEn": "Try again"
+  },
+  "components": {
+    "pagination": {
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "{page} / {total}",
+      "totalItems": "{total} items"
+    },
+    "tagInput": {
+      "defaultPlaceholder": "Add tag (e.g. peat, beginner)",
+      "removeAria": "Remove tag {tag}",
+      "add": "Add",
+      "searchResult": "Search results",
+      "popular": "Popular tags",
+      "hint": "{count}/{max} · up to 30 chars · Enter or comma to add"
+    },
+    "share": {
+      "defaultLabel": "Share",
+      "copied": "Copied",
+      "copiedAria": "Link copied",
+      "copyPrompt": "Copy link:"
+    },
+    "filters": {
+      "country": "Country",
+      "region": "Region",
+      "cask": "Cask",
+      "age": "Age",
+      "abv": "ABV (%)",
+      "flavors": "Flavors (review avg)",
+      "all": "All",
+      "reset": "Reset filters",
+      "flavorHint": "Only whiskies averaging {label} 7/10 or more",
+      "pageSizeAria": "Items per page",
+      "pageSizeOption": "{n} per page"
+    },
+    "search": {
+      "placeholder": "Search whisky, distillery, user",
+      "searching": "Searching…",
+      "emptyResult": "No results for \"{q}\".",
+      "registerAsNew": "Register \"{q}\" as new bottling",
+      "sectionDistilleries": "Distilleries",
+      "sectionBottlings": "Whiskies",
+      "sectionUsers": "Users",
+      "noDistillery": "Unknown distillery",
+      "followerCount": "{count} followers",
+      "viewAll": "View all results →",
+      "mobileSearchAria": "Search",
+      "closeAria": "Close"
+    },
+    "notificationBell": {
+      "aria": "Notifications",
+      "unreadAria": "{count} unread notifications"
+    },
+    "avatar": {
+      "fallback": "?"
+    },
+    "referralCard": {
+      "heading": "Invite a friend",
+      "desc": "Share the code or link — your friend will be credited to you when they sign up.",
+      "myCode": "Your code",
+      "referredCount": "Referred sign-ups",
+      "referredSuffix": "",
+      "copyLink": "Copy link",
+      "copied": "Copied",
+      "share": "Share",
+      "shareLinkFallback": "Share link",
+      "linkPreview": "Link preview:",
+      "shareTitle": "ds.whiskey invite",
+      "shareText": "Let's take whisky tasting notes together on ds.whiskey",
+      "copyPrompt": "Copy link:"
+    },
+    "report": {
+      "defaultLabel": "Report",
+      "heading": "Report",
+      "reasonLabel": "Reason",
+      "bodyLabel": "Extra details (optional, up to 1000 chars)",
+      "bodyPlaceholder": "Tell us what's wrong — it helps us triage.",
+      "ok": "Report received. We'll review and act on it.",
+      "cancel": "Cancel",
+      "submit": "Report",
+      "submitting": "Sending…"
+    },
+    "block": {
+      "confirmBlock": "Block this user? Their notes/moments will be hidden and they'll be unfollowed.",
+      "confirmUnblock": "Unblock this user?",
+      "blocked": "Blocked",
+      "block": "Block",
+      "tooltipBlock": "Block",
+      "tooltipUnblock": "Unblock"
+    },
+    "follow": {
+      "following": "Following",
+      "follow": "+ Follow"
+    },
+    "comments": {
+      "collapse": "Collapse",
+      "commentsLabel": "Comments",
+      "replyTo": "Reply to {name}",
+      "userFallback": "user",
+      "replyPlaceholder": "Write a reply…",
+      "commentPlaceholder": "Write a comment…",
+      "submit": "Post",
+      "submitting": "…",
+      "loginLink": "Sign in",
+      "loginAfter": " to leave a comment.",
+      "loading": "Loading…",
+      "empty": "Be the first to comment.",
+      "replyAction": "Reply",
+      "deleteAction": "Delete",
+      "confirmDelete": "Delete this comment?",
+      "anonymous": "Anonymous",
+      "just": "just now",
+      "minutesAgo": "{n}m ago",
+      "hoursAgo": "{n}h ago",
+      "daysAgo": "{n}d ago"
+    },
+    "badges": {
+      "openAria": "View all badges",
+      "ownerBadges": "{name}'s badges · {count}",
+      "closeAria": "Close"
+    },
+    "photoGallery": {
+      "zoomAria": "Zoom photo {n}",
+      "prevAria": "Previous photo",
+      "nextAria": "Next photo",
+      "closeAria": "Close"
+    },
+    "flavorRadar": {
+      "ariaLabel": "Flavor radar chart",
+      "axes": {
+        "sweetness": "Sweet",
+        "smokiness": "Smoky",
+        "spiciness": "Spicy",
+        "finish_length": "Finish",
+        "complexity": "Complex",
+        "smoothness": "Smooth"
+      }
+    },
+    "tastingTile": {
+      "defaultTitle": "Tasting note",
+      "anonymous": "Anonymous",
+      "followersOnly": "Followers",
+      "repurchaseYes": "✓ Rebuy",
+      "repurchaseNo": "✗ Rebuy",
+      "repurchaseYesTitle": "Would buy again",
+      "repurchaseNoTitle": "Would not buy again",
+      "valueForMoney": "Value {value}",
+      "valueForMoneyTitle": "Value {value}/5",
+      "flavors": {
+        "sweetness": "Sweet",
+        "smokiness": "Smoky",
+        "fruitiness": "Fruity",
+        "spiciness": "Spicy",
+        "smoothness": "Smooth",
+        "complexity": "Complex",
+        "finish_length": "Long finish"
+      }
+    },
+    "tastingPost": {
+      "defaultTitle": "Tasting note",
+      "anonymous": "Anonymous",
+      "followersOnly": "Followers",
+      "moreAria": "More",
+      "repurchaseYes": "✓ Would buy again",
+      "repurchaseNo": "✗ Would not buy again",
+      "valueForMoney": "Value {value}/5",
+      "scoreSuffix": "pts"
+    },
+    "bottleCard": {
+      "unknownDistillery": "Unknown distillery",
+      "noNote": "No notes",
+      "buyAgainPct": "↻ Rebuy {pct}%",
+      "valueForMoney": "Value {value}/5",
+      "badgeBuyAgain": "Rebuy {pct}%",
+      "badgeScore": "Score {score}",
+      "badgeValue": "Value {value}"
+    },
+    "bottlingGallery": {
+      "emptyLabel": "No label photos yet",
+      "deleteOwn": "Delete my photo"
+    },
+    "bottlingFans": {
+      "heading": "People who loved this whisky",
+      "subtitle": "Check the taste profile of users who scored it 85+"
+    },
+    "similarTasters": {
+      "heading": "People who share your taste",
+      "subtitle": "They love this whisky and other whiskies you love too",
+      "commonCount": "{count} in common"
+    },
+    "tasteTwins": {
+      "headingSelf": "People who love the same whiskies as you",
+      "headingOther": "People who love the same whiskies as {name}",
+      "subtitle": "Ranked by shared bottlings rated 85+",
+      "commonCount": "{count}",
+      "sharedPrefix": "Shared · ",
+      "andMore": " + {count} more"
+    },
+    "tasteDashboard": {
+      "heading": "Taste breakdown",
+      "flavorsTitle": "Flavor profile",
+      "countriesTitle": "Favorite countries",
+      "casksTitle": "Casks",
+      "regionsTitle": "Sub-regions",
+      "ageBandsTitle": "Age bands",
+      "scoreTitle": "Score distribution",
+      "abvTitle": "ABV distribution",
+      "moreNotesHint": "Gets more precise as notes stack up (currently {total}).",
+      "noteCount": "{count} notes"
+    },
+    "followRecommendation": {
+      "match": "Match",
+      "sharedPrefix": "Shared loves",
+      "noteCount": "Notes {count}",
+      "topNote": "Top note"
+    },
+    "uploadPhoto": {
+      "uploading": "Uploading…",
+      "addLabel": "Add label photo",
+      "fileTooLarge": "Files up to {mb}MB only.",
+      "fileTooLargeNamed": "{name}: up to {mb}MB only",
+      "removeAria": "Remove photo",
+      "addPhotos": "+ Photo ({count}/{max})"
+    }
   }
 }

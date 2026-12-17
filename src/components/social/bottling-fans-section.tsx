@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import type { BottlingFan } from "@/lib/social/bottling-fans";
@@ -12,15 +13,14 @@ const TONE_CLASS: Record<TasteTagTone, string> = {
 
 const MAX_TAGS_PER_CARD = 4;
 
-export function BottlingFansSection({ fans }: { fans: BottlingFan[] }) {
+export async function BottlingFansSection({ fans }: { fans: BottlingFan[] }) {
+  const t = await getTranslations("components.bottlingFans");
   if (fans.length === 0) return null;
   return (
     <section className="rounded-2xl border border-border bg-card/40 p-4 sm:p-5">
       <div className="mb-3">
-        <h3 className="font-serif text-lg tracking-tight">이 위스키를 좋아한 사람들</h3>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          85점 이상 준 유저의 취향을 함께 살펴보세요
-        </p>
+        <h3 className="font-serif text-lg tracking-tight">{t("heading")}</h3>
+        <p className="mt-0.5 text-xs text-muted-foreground">{t("subtitle")}</p>
       </div>
       <ul className="grid gap-2 sm:grid-cols-2">
         {fans.map((f) => {

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import { submitReport } from "@/lib/reports/actions";
 import { REPORT_REASON_LABEL } from "@/lib/reports/labels";
 import type { ReportReason, ReportTarget } from "@/types/database";
@@ -18,9 +19,11 @@ type Props = {
 
 export function ReportButton({
   targetTable, targetId, ownerId, currentUserId, loginHref,
-  label = "신고",
+  label,
   className,
 }: Props) {
+  const t = useTranslations("components.report");
+  const effectiveLabel = label ?? t("defaultLabel");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ReportReason>("spam");
@@ -54,7 +57,7 @@ export function ReportButton({
         setMsg({ kind: "err", text: res.error });
         return;
       }
-      setMsg({ kind: "ok", text: "신고가 접수됐어요. 검토 후 처리됩니다." });
+      setMsg({ kind: "ok", text: t("ok") });
       setBody("");
       setTimeout(() => setOpen(false), 1200);
     });
@@ -70,7 +73,7 @@ export function ReportButton({
           "text-[10px] text-neutral-600 hover:text-red-400"
         }
       >
-        {label}
+        {effectiveLabel}
       </button>
 
       {open && (
@@ -83,10 +86,10 @@ export function ReportButton({
             onSubmit={handleSubmit}
             className="w-full max-w-sm space-y-4 rounded-lg border border-neutral-800 bg-neutral-950 p-5"
           >
-            <h3 className="text-sm font-semibold">신고하기</h3>
+            <h3 className="text-sm font-semibold">{t("heading")}</h3>
 
             <label className="block text-xs">
-              <span className="text-neutral-400">사유</span>
+              <span className="text-neutral-400">{t("reasonLabel")}</span>
               <select
                 value={reason}
                 onChange={(e) => setReason(e.target.value as ReportReason)}
@@ -99,13 +102,13 @@ export function ReportButton({
             </label>
 
             <label className="block text-xs">
-              <span className="text-neutral-400">추가 설명 (선택, 1000자)</span>
+              <span className="text-neutral-400">{t("bodyLabel")}</span>
               <textarea
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={3}
                 maxLength={1000}
-                placeholder="어떤 점이 문제인지 알려주시면 처리에 도움돼요."
+                placeholder={t("bodyPlaceholder")}
                 className="mt-1 w-full rounded-md border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none"
               />
             </label>
@@ -123,14 +126,14 @@ export function ReportButton({
                 onClick={() => setOpen(false)}
                 className="rounded-md border border-neutral-700 px-3 py-1.5 text-xs hover:border-neutral-500"
               >
-                취소
+                {t("cancel")}
               </button>
               <button
                 type="submit"
                 disabled={pending}
                 className="rounded-md bg-rose-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-400 disabled:opacity-50"
               >
-                {pending ? "전송 중…" : "신고"}
+                {pending ? t("submitting") : t("submit")}
               </button>
             </div>
           </form>

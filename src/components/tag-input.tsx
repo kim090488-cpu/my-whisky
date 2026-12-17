@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 type Props = {
   value: string[];
@@ -16,9 +17,10 @@ export function TagInput({
   value,
   onChange,
   max = 10,
-  placeholder = "태그 추가 (예: 피트, 입문)",
+  placeholder,
   suggestions,
 }: Props) {
+  const t = useTranslations("components.tagInput");
   const [draft, setDraft] = useState("");
 
   const filteredSuggestions = (suggestions ?? [])
@@ -27,14 +29,14 @@ export function TagInput({
     .slice(0, 10);
 
   function add() {
-    const t = draft.trim();
-    if (!t || t.length > 30) return;
-    if (value.includes(t)) {
+    const tag = draft.trim();
+    if (!tag || tag.length > 30) return;
+    if (value.includes(tag)) {
       setDraft("");
       return;
     }
     if (value.length >= max) return;
-    onChange([...value, t]);
+    onChange([...value, tag]);
     setDraft("");
   }
 
@@ -57,16 +59,16 @@ export function TagInput({
     <div className="space-y-2">
       {value.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
-          {value.map((t, i) => (
+          {value.map((tag, i) => (
             <span
-              key={`${t}-${i}`}
+              key={`${tag}-${i}`}
               className="inline-flex items-center gap-1 rounded-full border border-primary/35 bg-primary/10 px-2.5 py-1 text-xs text-primary"
             >
-              #{t}
+              #{tag}
               <button
                 type="button"
                 onClick={() => remove(i)}
-                aria-label={`${t} 태그 제거`}
+                aria-label={t("removeAria", { tag })}
                 className="inline-flex size-3.5 items-center justify-center rounded-full hover:bg-primary/20"
               >
                 <X className="size-2.5" strokeWidth={2.5} />
@@ -83,7 +85,7 @@ export function TagInput({
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKeyDown}
             maxLength={30}
-            placeholder={placeholder}
+            placeholder={placeholder ?? t("defaultPlaceholder")}
             className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary/50"
           />
           <button
@@ -92,7 +94,7 @@ export function TagInput({
             disabled={!draft.trim()}
             className="rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/80 disabled:opacity-40"
           >
-            추가
+            {t("add")}
           </button>
         </div>
       )}
@@ -100,7 +102,7 @@ export function TagInput({
       {value.length < max && filteredSuggestions.length > 0 && (
         <div className="space-y-1">
           <p className="text-[10px] uppercase tracking-wide text-muted-foreground/70">
-            {draft ? "검색 결과" : "자주 쓰는 태그"}
+            {draft ? t("searchResult") : t("popular")}
           </p>
           <div className="flex flex-wrap gap-1">
             {filteredSuggestions.map((s) => (
@@ -123,7 +125,7 @@ export function TagInput({
       )}
 
       <p className="text-[10px] text-muted-foreground">
-        {value.length}/{max} · 각 30자 이내 · Enter나 쉼표로 추가
+        {t("hint", { count: value.length, max })}
       </p>
     </div>
   );

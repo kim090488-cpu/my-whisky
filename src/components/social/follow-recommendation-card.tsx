@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import type {
@@ -14,7 +15,8 @@ const TONE_CLASS: Record<TasteTagTone, string> = {
   sky:     "border-sky-400/40 bg-sky-400/10 text-sky-300",
 };
 
-export function FollowRecommendationCard({ rec }: { rec: FollowRecommendation }) {
+export async function FollowRecommendationCard({ rec }: { rec: FollowRecommendation }) {
+  const t = await getTranslations("components.followRecommendation");
   const name = rec.display_name ?? rec.username;
   return (
     <Link
@@ -26,12 +28,12 @@ export function FollowRecommendationCard({ rec }: { rec: FollowRecommendation })
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium">{name}</div>
           <div className="truncate text-xs text-muted-foreground">
-            @{rec.username} · 노트 {rec.publicNoteCount}
+            @{rec.username} · {t("noteCount", { count: rec.publicNoteCount })}
           </div>
         </div>
         {rec.matchScore > 0 && (
           <div className="shrink-0 rounded-md border border-amber-400/40 bg-amber-400/10 px-2 py-1 text-center">
-            <div className="text-[9px] uppercase tracking-wide text-amber-300/80">매치</div>
+            <div className="text-[9px] uppercase tracking-wide text-amber-300/80">{t("match")}</div>
             <div className="text-sm font-bold tabular-nums leading-tight text-amber-300">
               {rec.matchScore}%
             </div>
@@ -57,17 +59,23 @@ export function FollowRecommendationCard({ rec }: { rec: FollowRecommendation })
         </div>
       )}
       {rec.commonBottlings.length > 0 && (
-        <CommonBottlingsRow bottlings={rec.commonBottlings} />
+        <CommonBottlingsRow bottlings={rec.commonBottlings} sharedPrefix={t("sharedPrefix")} />
       )}
-      {rec.topNote && <TopNotePreview note={rec.topNote} />}
+      {rec.topNote && <TopNotePreview note={rec.topNote} topNoteLabel={t("topNote")} />}
     </Link>
   );
 }
 
-function CommonBottlingsRow({ bottlings }: { bottlings: CommonBottling[] }) {
+function CommonBottlingsRow({
+  bottlings,
+  sharedPrefix,
+}: {
+  bottlings: CommonBottling[];
+  sharedPrefix: string;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-      <span className="text-muted-foreground">함께 좋아함</span>
+      <span className="text-muted-foreground">{sharedPrefix}</span>
       {bottlings.map((b) => {
         const dist = b.distilleryNameKr || b.distilleryName;
         const name = b.nameKr || b.name;
@@ -85,7 +93,13 @@ function CommonBottlingsRow({ bottlings }: { bottlings: CommonBottling[] }) {
   );
 }
 
-function TopNotePreview({ note }: { note: FollowRecommendationTopNote }) {
+function TopNotePreview({
+  note,
+  topNoteLabel,
+}: {
+  note: FollowRecommendationTopNote;
+  topNoteLabel: string;
+}) {
   const dist = note.distilleryNameKr || note.distilleryName;
   const bottling = note.bottlingNameKr || note.bottlingName;
   return (
@@ -104,7 +118,7 @@ function TopNotePreview({ note }: { note: FollowRecommendationTopNote }) {
       </div>
       <div className="min-w-0 flex-1">
         <div className="truncate text-[10px] uppercase tracking-wide text-muted-foreground/70">
-          대표 노트
+          {topNoteLabel}
         </div>
         <div className="truncate text-xs text-foreground/90">
           {dist} · {bottling}
