@@ -1,7 +1,7 @@
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 import Link from "next/link";
 import { GlassWater } from "lucide-react";
-import { COUNTRY_FLAG, CASK_LABEL, formatAge, formatAbv } from "@/lib/format";
+import { COUNTRY_FLAG, formatAge, formatAbv } from "@/lib/format";
 import { bottlingImageUrl } from "@/lib/uploads/storage";
 import type { WhiskyCountry, CaskType } from "@/types/database";
 
@@ -48,6 +48,8 @@ const BADGE_TONE: Record<BadgeTone, string> = {
 
 export async function BottleCard(b: Props) {
   const t = await getTranslations("components.bottleCard");
+  const tCask = await getTranslations("labels.cask");
+  const locale = await getLocale();
   const imgUrl = bottlingImageUrl(b.label_image_url);
   const badge = pickBadge(b, {
     buyAgain: (pct) => t("badgeBuyAgain", { pct }),
@@ -110,13 +112,13 @@ export async function BottleCard(b: Props) {
 
         <div className="mt-3 flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5 text-muted-foreground">
-            <span>{formatAge(b.age_years)}</span>
+            <span>{formatAge(b.age_years, locale)}</span>
             <span className="text-border">·</span>
             <span>{formatAbv(b.abv)}</span>
             {b.cask_type && b.cask_type !== "unknown" && (
               <>
                 <span className="text-border">·</span>
-                <span className="truncate">{CASK_LABEL[b.cask_type]}</span>
+                <span className="truncate">{tCask(b.cask_type)}</span>
               </>
             )}
           </div>

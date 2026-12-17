@@ -15,6 +15,17 @@ const MAX_TAGS_PER_CARD = 4;
 
 export async function BottlingFansSection({ fans }: { fans: BottlingFan[] }) {
   const t = await getTranslations("components.bottlingFans");
+  const tTag = await getTranslations("labels.tasteTags");
+  const tHint = await getTranslations("labels.tasteTagHints");
+  const trans = (
+    key: string | undefined,
+    tr: (k: string, v?: Record<string, string | number>) => string,
+    fallback: string,
+    values?: Record<string, string | number>,
+  ) => {
+    if (!key) return fallback;
+    try { return tr(key, values); } catch { return fallback; }
+  };
   if (fans.length === 0) return null;
   return (
     <section className="rounded-2xl border border-border bg-card/40 p-4 sm:p-5">
@@ -50,10 +61,10 @@ export async function BottlingFansSection({ fans }: { fans: BottlingFan[] }) {
                     {visibleTags.map((tag) => (
                       <span
                         key={tag.key}
-                        title={tag.hint}
+                        title={trans(tag.hintKey, tHint, tag.hint, tag.hintValues)}
                         className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] ${TONE_CLASS[tag.tone]}`}
                       >
-                        {tag.label}
+                        {trans(tag.labelKey, tTag, tag.label, tag.labelValues)}
                       </span>
                     ))}
                     {extra > 0 && (

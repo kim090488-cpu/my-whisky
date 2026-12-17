@@ -7,13 +7,20 @@ export const PRICE_SOURCE_LABEL: Record<PriceSource, string> = {
   duty_free: "면세점",
 };
 
-export function formatPrice(amount: number, currency: string = "KRW"): string {
-  if (currency === "KRW") return `${Math.round(amount).toLocaleString()}원`;
+export function formatPrice(amount: number, currency: string = "KRW", locale: string = "ko"): string {
+  if (currency === "KRW") {
+    const n = Math.round(amount).toLocaleString();
+    return locale === "en" ? `₩${n}` : `${n}원`;
+  }
   if (currency === "USD") return `$${amount.toLocaleString()}`;
   return `${amount.toLocaleString()} ${currency}`;
 }
 
-export function formatKrwShort(krw: number): string {
+export function formatKrwShort(krw: number, locale: string = "ko"): string {
+  if (locale === "en") {
+    // 영문은 자릿수 축약 없이 ₩ + 전액 표기
+    return `₩${Math.round(krw).toLocaleString()}`;
+  }
   if (krw >= 100_000) return `${Math.round(krw / 10_000)}만원`;
   if (krw >= 10_000) return `${(krw / 10_000).toFixed(1).replace(/\.0$/, "")}만원`;
   return `${krw.toLocaleString()}원`;
@@ -77,14 +84,16 @@ export const COLLECTION_LABEL: Record<CollectionStatus, string> = {
   wishlist: "위시리스트",
 };
 
-export function formatAge(age: number | null): string {
-  return age === null ? "NAS" : `${age}년`;
+export function formatAge(age: number | null, locale: string = "ko"): string {
+  if (age === null) return "NAS";
+  return locale === "en" ? `${age}y` : `${age}년`;
 }
 
 export function formatAbv(abv: number | null): string {
   return abv === null ? "—" : `${abv}%`;
 }
 
-export function formatScore(score: number | null): string {
-  return score === null ? "—" : `${score}점`;
+export function formatScore(score: number | null, locale: string = "ko"): string {
+  if (score === null) return "—";
+  return locale === "en" ? `${score} pts` : `${score}점`;
 }

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
-import { COLLECTION_LABEL, COUNTRY_FLAG, formatAge, formatAbv } from "@/lib/format";
+import { COUNTRY_FLAG, formatAge, formatAbv } from "@/lib/format";
 import { removeFromCollection as _removeFromCollection } from "@/lib/collection/actions";
 import type { WhiskyCountry } from "@/types/database";
 
@@ -12,6 +12,8 @@ export const dynamic = "force-dynamic";
 
 export default async function MyCollectionPage() {
   const t = await getTranslations("collection");
+  const tCollection = await getTranslations("labels.collection");
+  const locale = await getLocale();
   const supabase = await createClient();
   const {
     data: { user },
@@ -58,7 +60,7 @@ export default async function MyCollectionPage() {
               className="flex items-center gap-3 rounded-md border border-neutral-900 bg-neutral-950 p-3"
             >
               <span className="rounded bg-neutral-800 px-2 py-0.5 text-xs">
-                {COLLECTION_LABEL[it.status]}
+                {tCollection(it.status)}
               </span>
               {b && (
                 <Link href={`/whiskies/${b.id}`} className="flex-1 hover:text-amber-300">
@@ -74,7 +76,7 @@ export default async function MyCollectionPage() {
                     <div className="text-[11px] text-neutral-500">{b.name}</div>
                   )}
                   <div className="mt-0.5 text-xs text-neutral-500">
-                    {formatAge(b.age_years)} · {formatAbv(b.abv)}
+                    {formatAge(b.age_years, locale)} · {formatAbv(b.abv)}
                   </div>
                 </Link>
               )}

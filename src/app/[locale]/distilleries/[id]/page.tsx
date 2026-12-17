@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GlassWater } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { COUNTRY_FLAG, COUNTRY_LABEL, CASK_LABEL, formatAge, formatAbv, formatKrwShort } from "@/lib/format";
 import { bottlingImageUrl, tastingPhotoUrl } from "@/lib/uploads/storage";
@@ -82,6 +82,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function DistilleryDetailPage({ params }: { params: Params }) {
   const { id } = await params;
   const t = await getTranslations("distillery.detail");
+  const tCountry = await getTranslations("labels.country");
+  const tCask = await getTranslations("labels.cask");
+  const locale = await getLocale();
   const supabase = await createClient();
 
   const { data: d } = await supabase
@@ -199,7 +202,7 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
 
       <div className="mt-3 flex items-baseline gap-2 text-sm text-neutral-400">
         <span>{COUNTRY_FLAG[d.country]}</span>
-        <span>{COUNTRY_LABEL[d.country]}</span>
+        <span>{tCountry(d.country)}</span>
         {d.region && (
           <>
             <span>·</span>
@@ -280,9 +283,9 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
               const medianKrw = b.id ? priceMap.get(b.id) : null;
               const note = b.id ? noteMap.get(b.id) : undefined;
               const metaParts = [
-                b.cask_type && b.cask_type !== "unknown" ? CASK_LABEL[b.cask_type] : null,
+                b.cask_type && b.cask_type !== "unknown" ? tCask(b.cask_type) : null,
                 b.abv != null ? formatAbv(b.abv) : null,
-                b.age_years != null ? formatAge(b.age_years) : null,
+                b.age_years != null ? formatAge(b.age_years, locale) : null,
               ].filter(Boolean);
               const signalParts: string[] = [];
               if (b.buy_again_pct != null) signalParts.push(t("buyAgainPct", { pct: b.buy_again_pct }));
@@ -353,7 +356,7 @@ export default async function DistilleryDetailPage({ params }: { params: Params 
                     <div className="shrink-0 text-right">
                       {medianKrw != null ? (
                         <>
-                          <div className="font-medium tabular-nums">{formatKrwShort(medianKrw)}</div>
+                          <div className="font-medium tabular-nums">{formatKrwShort(medianKrw, locale)}</div>
                           <div className="text-[10px] text-muted-foreground">{t("medianPrice")}</div>
                         </>
                       ) : (

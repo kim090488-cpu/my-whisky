@@ -27,6 +27,13 @@ export type TasteTag = {
   label: string;
   hint: string;
   tone: TasteTagTone;
+  /** i18n 키 — 웹용. `labels.tasteTags.*`. 없으면 `label`(ko) 사용. */
+  labelKey?: string;
+  /** i18n 키용 변수 (예: {region}). */
+  labelValues?: Record<string, string | number>;
+  /** i18n 키 — 웹용. `labels.tasteTagHints.*`. 없으면 `hint`(ko) 사용. */
+  hintKey?: string;
+  hintValues?: Record<string, string | number>;
 };
 
 export type TasteProfile = {
@@ -340,6 +347,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
       label: r.field.label,
       hint: `평균 ${r.avg.toFixed(1)}/10 · ${r.count}개 노트`,
       tone: "amber",
+      labelKey: `flavor.${r.field.key}`,
+      hintKey: "flavorAvg",
+      hintValues: { avg: r.avg.toFixed(1), count: r.count },
     });
   }
 
@@ -357,6 +367,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
       label: r.field.antiLabel,
       hint: `평균 ${r.avg.toFixed(1)}/10 · ${r.count}개 노트`,
       tone: "rose",
+      labelKey: `antiFlavor.${r.field.key}`,
+      hintKey: "flavorAvg",
+      hintValues: { avg: r.avg.toFixed(1), count: r.count },
     });
   }
 
@@ -374,6 +387,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
       label: "가성비 중시",
       hint: `가성비 평균 ${valueAvg.toFixed(1)}/${VALUE_MAX}`,
       tone: "emerald",
+      labelKey: "value",
+      hintKey: "value",
+      hintValues: { avg: valueAvg.toFixed(1), max: VALUE_MAX },
     });
   }
 
@@ -389,6 +405,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
         label: "재구매 관대",
         hint: `${Math.round(ratio * 100)}%가 다시 구매 의사`,
         tone: "emerald",
+        labelKey: "buyback.high",
+        hintKey: "buybackHigh",
+        hintValues: { pct: Math.round(ratio * 100) },
       });
     } else if (ratio <= BUYBACK_LOW) {
       tags.push({
@@ -396,6 +415,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
         label: "재구매 신중",
         hint: `${Math.round(ratio * 100)}%만 다시 구매 의사`,
         tone: "rose",
+        labelKey: "buyback.low",
+        hintKey: "buybackLow",
+        hintValues: { pct: Math.round(ratio * 100) },
       });
     }
   }
@@ -407,6 +429,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
         label: "고득점러",
         hint: `평균 점수 ${avgScoreRaw.toFixed(1)}`,
         tone: "amber",
+        labelKey: "score.high",
+        hintKey: "scoreAvg",
+        hintValues: { avg: avgScoreRaw.toFixed(1) },
       });
     } else if (avgScoreRaw <= SCORE_LOW) {
       tags.push({
@@ -414,6 +439,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
         label: "깐깐한 별점",
         hint: `평균 점수 ${avgScoreRaw.toFixed(1)}`,
         tone: "rose",
+        labelKey: "score.low",
+        hintKey: "scoreAvg",
+        hintValues: { avg: avgScoreRaw.toFixed(1) },
       });
     }
   }
@@ -440,6 +468,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
         label,
         hint: `노트의 ${Math.round((topCountry.n / total) * 100)}%가 이 지역`,
         tone: "sky",
+        labelKey: `country.${topCountry.c}`,
+        hintKey: "countryPct",
+        hintValues: { pct: Math.round((topCountry.n / total) * 100) },
       });
     }
   }
@@ -464,6 +495,10 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
       label: `${topRegion.r} 러버`,
       hint: `노트의 ${Math.round((topRegion.n / total) * 100)}%가 이 서브지역`,
       tone: "sky",
+      labelKey: "region",
+      labelValues: { region: topRegion.r },
+      hintKey: "regionPct",
+      hintValues: { pct: Math.round((topRegion.n / total) * 100) },
     });
   }
 
@@ -489,6 +524,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
         label,
         hint: `노트의 ${Math.round((topCask.n / total) * 100)}%가 이 캐스크`,
         tone: "emerald",
+        labelKey: `cask.${topCask.c}`,
+        hintKey: "caskPct",
+        hintValues: { pct: Math.round((topCask.n / total) * 100) },
       });
     }
   }
@@ -512,6 +550,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
       label: AGE_BAND_LABEL[topBand.b],
       hint: `노트의 ${Math.round((topBand.n / total) * 100)}%가 이 숙성대`,
       tone: "amber",
+      labelKey: `age.${topBand.b}`,
+      hintKey: "ageBandPct",
+      hintValues: { pct: Math.round((topBand.n / total) * 100) },
     });
   }
 
@@ -531,6 +572,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
         label: "하이프루프 러버",
         hint: `${Math.round(highRatio * 100)}%가 ${ABV_HIGH_MIN}% 이상`,
         tone: "amber",
+        labelKey: "abv.high",
+        hintKey: "abvHigh",
+        hintValues: { pct: Math.round(highRatio * 100), min: ABV_HIGH_MIN },
       });
     } else if (stdRatio >= ABV_STANDARD_RATIO) {
       tags.push({
@@ -538,6 +582,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
         label: "표준 도수 선호",
         hint: `${Math.round(stdRatio * 100)}%가 ${ABV_STANDARD_MIN}~${ABV_STANDARD_MAX}%`,
         tone: "amber",
+        labelKey: "abv.standard",
+        hintKey: "abvStandard",
+        hintValues: { pct: Math.round(stdRatio * 100), min: ABV_STANDARD_MIN, max: ABV_STANDARD_MAX },
       });
     }
   }
@@ -551,6 +598,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
         label: "탐험가",
         hint: `${uniqueCount}종 · 대부분 새로운 시음`,
         tone: "emerald",
+        labelKey: "exploration.high",
+        hintKey: "explorationHigh",
+        hintValues: { unique: uniqueCount },
       });
     } else if (ratio <= EXPLORATION_LOW) {
       tags.push({
@@ -558,6 +608,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
         label: "단골형",
         hint: `${uniqueCount}종을 ${total}회 시음 · 반복 성향`,
         tone: "emerald",
+        labelKey: "exploration.low",
+        hintKey: "explorationLow",
+        hintValues: { unique: uniqueCount, total },
       });
     }
   }

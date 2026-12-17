@@ -2,11 +2,11 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight, Lock, Users } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { hideTasting as _hideTasting } from "@/lib/admin/actions";
 import {
-  COUNTRY_FLAG, COUNTRY_LABEL, CASK_LABEL, BOTTLER_LABEL,
+  COUNTRY_FLAG, CASK_LABEL,
   formatAge, formatAbv, formatScore,
 } from "@/lib/format";
 import { AddCollectionForm } from "./_add-collection";
@@ -61,6 +61,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, id } = await params;
   const t = await getTranslations({ locale, namespace: "whisky.detail" });
+  const tCountry = await getTranslations({ locale, namespace: "labels.country" });
+  const tCask = await getTranslations({ locale, namespace: "labels.cask" });
+  void tCountry;
   const supabase = await createClient();
 
   const [bottlingRes, statsRes] = await Promise.all([
@@ -109,9 +112,15 @@ export async function generateMetadata({
   else descParts.push(displayName);
 
   const specs: string[] = [];
-  if (b.age_years) specs.push(formatAge(b.age_years));
+  if (b.age_years) specs.push(formatAge(b.age_years, locale));
   if (b.abv) specs.push(`ABV ${b.abv}%`);
-  if (b.cask_type) specs.push(CASK_LABEL[b.cask_type as keyof typeof CASK_LABEL] ?? b.cask_type);
+  if (b.cask_type) {
+    try {
+      specs.push(tCask(b.cask_type as never));
+    } catch {
+      specs.push(CASK_LABEL[b.cask_type as keyof typeof CASK_LABEL] ?? b.cask_type);
+    }
+  }
   if (specs.length > 0) descParts.push(specs.join(" · "));
 
   if (reviewCount > 0) {
@@ -202,6 +211,10 @@ export default async function BottlingDetailPage({
   const sp = await searchParams;
   const t = await getTranslations("whisky.detail");
   const tFlavor = await getTranslations("whisky.detail.flavorHighlights");
+  const tCountry = await getTranslations("labels.country");
+  const tCask = await getTranslations("labels.cask");
+  const tBottler = await getTranslations("labels.bottler");
+  const locale = await getLocale();
   const flavorLabels: FlavorLabels = {
     sweetness: tFlavor("sweetness"),
     smokiness: tFlavor("smokiness"),
@@ -446,7 +459,7 @@ export default async function BottlingDetailPage({
     name: displayNameForLd,
     description: [
       distilleryNameForLd && `${distilleryNameForLd} ${displayNameForLd}`,
-      b.age_years && formatAge(b.age_years),
+      b.age_years && formatAge(b.age_years, locale),
       b.abv && `ABV ${b.abv}%`,
       b.cask_type && (CASK_LABEL[b.cask_type as keyof typeof CASK_LABEL] ?? b.cask_type),
     ].filter(Boolean).join(" · "),
@@ -519,7 +532,7 @@ export default async function BottlingDetailPage({
                   )}
                 </Link>
                 <span className="text-border">·</span>
-                <span>{d.region ?? COUNTRY_LABEL[d.country as WhiskyCountry]}</span>
+                <span>{d.region ?? tCountry(d.country as WhiskyCountry)}</span>
               </>
             )}
           </div>
@@ -602,12 +615,12 @@ export default async function BottlingDetailPage({
           )}
 
           <dl className="mt-7 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
-            <Stat label={t("stats.age")} value={formatAge(b.age_years)} />
+            <Stat label={t("stats.age")} value={formatAge(b.age_years, locale)} />
             <Stat label={t("stats.abv")} value={formatAbv(b.abv)} />
-            <Stat label={t("stats.cask")} value={b.cask_type ? CASK_LABEL[b.cask_type] : "—"} />
+            <Stat label={t("stats.cask")} value={b.cask_type ? tCask(b.cask_type) : "—"} />
             <Stat
               label={t("stats.bottler")}
-              value={BOTTLER_LABEL[b.bottler] + (b.bottler_name ? ` · ${b.bottler_name}` : "")}
+              value={tBottler(b.bottler) + (b.bottler_name ? ` · ${b.bottler_name}` : "")}
             />
             {b.vintage_year && <Stat label={t("stats.vintage")} value={String(b.vintage_year)} />}
             {b.bottling_year && <Stat label={t("stats.bottlingYear")} value={String(b.bottling_year)} />}
@@ -796,7 +809,7 @@ export default async function BottlingDetailPage({
                       </span>
                     )}
                   </span>
-                  <span className="font-serif text-base text-primary">{formatScore(tn.score)}</span>
+                  <span className="font-serif text-base text-primary">{formatScore(tn.score, locale)}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                   {tn.would_buy_again === true && (

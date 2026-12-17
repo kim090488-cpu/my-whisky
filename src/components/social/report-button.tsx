@@ -7,6 +7,8 @@ import { submitReport } from "@/lib/reports/actions";
 import { REPORT_REASON_LABEL } from "@/lib/reports/labels";
 import type { ReportReason, ReportTarget } from "@/types/database";
 
+const REPORT_REASONS = Object.keys(REPORT_REASON_LABEL) as ReportReason[];
+
 type Props = {
   targetTable: ReportTarget;
   targetId: string;
@@ -23,6 +25,7 @@ export function ReportButton({
   className,
 }: Props) {
   const t = useTranslations("components.report");
+  const tReasons = useTranslations("labels.reportReasons");
   const effectiveLabel = label ?? t("defaultLabel");
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -95,8 +98,8 @@ export function ReportButton({
                 onChange={(e) => setReason(e.target.value as ReportReason)}
                 className="mt-1 w-full rounded-md border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none"
               >
-                {(Object.keys(REPORT_REASON_LABEL) as ReportReason[]).map((r) => (
-                  <option key={r} value={r}>{REPORT_REASON_LABEL[r]}</option>
+                {REPORT_REASONS.map((r) => (
+                  <option key={r} value={r}>{tReasons(r)}</option>
                 ))}
               </select>
             </label>

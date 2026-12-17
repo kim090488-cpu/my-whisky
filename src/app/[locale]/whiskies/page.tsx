@@ -1,5 +1,5 @@
 import { GlassWater, Plus, Search } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { WhiskyFilters } from "@/components/filters/whisky-filters";
 import { SortSelect } from "@/components/filters/sort-select";
@@ -9,7 +9,7 @@ import { BottleCard } from "@/components/bottle/bottle-card";
 import { parseSearchParams } from "@/lib/whiskies/filters";
 import type { WhiskyCountry } from "@/types/database";
 import { FLAVOR_COLUMN, FLAVOR_THRESHOLD, FLAVOR_TAGS } from "@/lib/tastings/flavor-filters";
-import { COUNTRY_FLAG, CASK_LABEL, formatAge, formatAbv, formatKrwShort } from "@/lib/format";
+import { COUNTRY_FLAG, formatAge, formatAbv, formatKrwShort } from "@/lib/format";
 import { bottlingImageUrl } from "@/lib/uploads/storage";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +21,10 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
   const filters = parseSearchParams(spObj);
 
   const t = await getTranslations("whisky.list");
+  const tCountry = await getTranslations("labels.country");
+  const tCask = await getTranslations("labels.cask");
+  const tFlavor = await getTranslations("labels.flavor");
+  const locale = await getLocale();
   const supabase = await createClient();
 
   const { data: distRegions } = await supabase
@@ -282,9 +286,9 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
                   {d.lineup.map((b) => {
                     const imgUrl = bottlingImageUrl(b.label_image_url);
                     const metaParts = [
-                      b.cask_type && b.cask_type !== "unknown" ? CASK_LABEL[b.cask_type] : null,
+                      b.cask_type && b.cask_type !== "unknown" ? tCask(b.cask_type) : null,
                       b.abv != null ? formatAbv(b.abv) : null,
-                      b.age_years != null ? formatAge(b.age_years) : null,
+                      b.age_years != null ? formatAge(b.age_years, locale) : null,
                     ].filter(Boolean);
                     return (
                       <Link
@@ -323,7 +327,7 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
                           )}
                           {b.median_price_krw != null && (
                             <span className="tabular-nums text-foreground/90">
-                              {formatKrwShort(b.median_price_krw)}
+                              {formatKrwShort(b.median_price_krw, locale)}
                             </span>
                           )}
                         </div>
@@ -365,6 +369,9 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
               ageRangeLabel={(min, max) => t("ageRangeChip", { min, max })}
               abvRangeLabel={(min, max) => t("abvRangeChip", { min, max })}
               infinityLabel={t("infinity")}
+              countryLabel={(c) => tCountry(c)}
+              caskLabel={(c) => tCask(c)}
+              flavorLabel={(f) => tFlavor(f as never)}
             />
             <div className="ml-auto flex items-center gap-2">
               <PageSizeSelect value={filters.pageSize} />
@@ -423,13 +430,13 @@ export default async function WhiskiesPage({ searchParams }: { searchParams: Sea
   );
 }
 
-import { COUNTRY_LABEL } from "@/lib/format";
 import type { CaskType } from "@/types/database";
 import Link from "next/link";
 import type { Filters } from "@/lib/whiskies/filters";
 
 function ActiveFilterChips({
   filters, currentSP, ageRangeLabel, abvRangeLabel, infinityLabel,
+  countryLabel, caskLabel, flavorLabel,
 }: {
   filters: Filters;
   regionsByCountry: Record<string, string[]>;
@@ -437,12 +444,15 @@ function ActiveFilterChips({
   ageRangeLabel: (min: string | number, max: string | number) => string;
   abvRangeLabel: (min: string | number, max: string | number) => string;
   infinityLabel: string;
+  countryLabel: (c: WhiskyCountry) => string;
+  caskLabel: (c: CaskType) => string;
+  flavorLabel: (f: string) => string;
 }) {
   type Chip = { label: string; key: keyof Filters; flavor?: string };
   const chips: Chip[] = [];
-  if (filters.country) chips.push({ label: COUNTRY_LABEL[filters.country as WhiskyCountry], key: "country" });
+  if (filters.country) chips.push({ label: countryLabel(filters.country as WhiskyCountry), key: "country" });
   if (filters.region)  chips.push({ label: filters.region, key: "region" });
-  if (filters.cask)    chips.push({ label: CASK_LABEL[filters.cask as CaskType], key: "cask" });
+  if (filters.cask)    chips.push({ label: caskLabel(filters.cask as CaskType), key: "cask" });
   if (filters.age_min !== null || filters.age_max !== null) {
     chips.push({
       label: ageRangeLabel(filters.age_min ?? 0, filters.age_max ?? infinityLabel),
@@ -457,7 +467,7 @@ function ActiveFilterChips({
   }
   for (const tag of filters.flavors) {
     const spec = FLAVOR_TAGS.find((t) => t.value === tag);
-    if (spec) chips.push({ label: spec.label, key: "flavors", flavor: tag });
+    if (spec) chips.push({ label: flavorLabel(spec.value), key: "flavors", flavor: tag });
   }
 
   if (chips.length === 0) return <div />;

@@ -12,6 +12,8 @@ type Props = {
 
 export function BadgeStrip({ badges, displayName }: Props) {
   const t = useTranslations("components.badges");
+  const tLabels = useTranslations("labels.badges");
+  const tDesc = useTranslations("labels.badgeDescriptions");
   const [open, setOpen] = useState(false);
   if (badges.length === 0) return null;
 
@@ -25,6 +27,22 @@ export function BadgeStrip({ badges, displayName }: Props) {
   const preview = known.slice(0, previewCount);
   const rest = known.length - preview.length;
 
+  // messages에 키가 있으면 번역본 사용, 없으면 BADGE_META 기본값 fallback
+  const labelOf = (code: string): string => {
+    try {
+      return tLabels(code as never);
+    } catch {
+      return BADGE_META[code]?.label ?? code;
+    }
+  };
+  const descOf = (code: string): string => {
+    try {
+      return tDesc(code as never);
+    } catch {
+      return BADGE_META[code]?.description ?? "";
+    }
+  };
+
   return (
     <div>
       <button
@@ -35,14 +53,15 @@ export function BadgeStrip({ badges, displayName }: Props) {
       >
         {preview.map((b) => {
           const meta = BADGE_META[b.code];
+          const label = labelOf(b.code);
           return (
             <span
               key={b.code}
-              title={meta.label}
+              title={label}
               className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/[0.06] px-2 py-1 text-xs text-primary/90 transition-colors group-hover:border-primary/40 group-hover:bg-primary/10"
             >
               <span aria-hidden>{meta.emoji}</span>
-              <span className="font-medium">{meta.label}</span>
+              <span className="font-medium">{label}</span>
             </span>
           );
         })}
@@ -87,9 +106,9 @@ export function BadgeStrip({ badges, displayName }: Props) {
                       {meta.emoji}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-medium">{meta.label}</div>
+                      <div className="text-sm font-medium">{labelOf(b.code)}</div>
                       <div className="truncate text-xs text-muted-foreground">
-                        {meta.description}
+                        {descOf(b.code)}
                       </div>
                     </div>
                     <time className="shrink-0 text-[10px] tabular-nums text-muted-foreground/70">

@@ -30,6 +30,8 @@ export function FilterBar({
   const pathname = usePathname();
   const sp = useSearchParams();
   const t = useTranslations("tasting.filter");
+  const tCountry = useTranslations("labels.country");
+  const tFlavor = useTranslations("labels.flavor");
 
   const SORTS = [
     { value: "recent", label: t("sortRecent") },
@@ -96,7 +98,7 @@ export function FilterBar({
             <option value="">{t("countryAll")}</option>
             {COUNTRY_KEYS.map((c) => (
               <option key={c} value={c}>
-                {COUNTRY_LABEL[c]}
+                {tCountry(c)}
               </option>
             ))}
           </select>
@@ -168,6 +170,7 @@ export function FilterBar({
         <span className="text-muted-foreground">{t("flavorLabel")}</span>
         {FLAVOR_TAGS.map((tag) => {
           const active = flavorSet.has(tag.value);
+          const label = tFlavor(tag.value);
           return (
             <button
               key={tag.value}
@@ -185,9 +188,9 @@ export function FilterBar({
                   ? "border-amber-400/60 bg-amber-400/10 text-amber-300"
                   : "border-border text-muted-foreground hover:text-foreground",
               ].join(" ")}
-              title={t("flavorPromMinTitle", { label: tag.label })}
+              title={t("flavorPromMinTitle", { label })}
             >
-              {tag.label}
+              {label}
             </button>
           );
         })}

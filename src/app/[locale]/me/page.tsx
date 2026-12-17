@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
-import { COLLECTION_LABEL } from "@/lib/format";
 import { Avatar } from "@/components/avatar";
 import { ReferralCard } from "@/components/me/referral-card";
 import { NotebookPen, Library, Pencil, Rss, Bell, Sparkles, Trash2, Mail, KeyRound, GalleryVerticalEnd } from "lucide-react";
@@ -14,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function MePage() {
   const t = await getTranslations("me");
+  const tCollection = await getTranslations("labels.collection");
   const supabase = await createClient();
   const {
     data: { user },
@@ -100,7 +100,7 @@ export default async function MePage() {
 
       <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-5">
         {(Object.keys(counts) as CollectionStatus[]).map((s) => (
-          <StatCard key={s} href="/me/collection" label={COLLECTION_LABEL[s]} value={counts[s]} />
+          <StatCard key={s} href="/me/collection" label={tCollection(s)} value={counts[s]} />
         ))}
         <StatCard
           href="/me/tastings"

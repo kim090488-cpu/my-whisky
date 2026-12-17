@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import type { WhiskyCountry, CaskType } from "@/types/database";
-import { COUNTRY_LABEL, CASK_LABEL } from "@/lib/format";
+import { CASK_LABEL } from "@/lib/format";
 import { toQueryString, type Filters } from "@/lib/whiskies/filters";
 import { FLAVOR_TAGS } from "@/lib/tastings/flavor-filters";
 
@@ -15,6 +15,9 @@ type Props = {
 
 export function WhiskyFilters({ filters, regionsByCountry }: Props) {
   const t = useTranslations("components.filters");
+  const tCountry = useTranslations("labels.country");
+  const tCask = useTranslations("labels.cask");
+  const tFlavor = useTranslations("labels.flavor");
   const router = useRouter();
   const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
@@ -47,7 +50,7 @@ export function WhiskyFilters({ filters, regionsByCountry }: Props) {
         >
           <option value="">{t("all")}</option>
           {countries.map((c) => (
-            <option key={c} value={c}>{COUNTRY_LABEL[c] ?? c}</option>
+            <option key={c} value={c}>{tCountry(c)}</option>
           ))}
         </select>
       </Section>
@@ -77,7 +80,7 @@ export function WhiskyFilters({ filters, regionsByCountry }: Props) {
           {(Object.keys(CASK_LABEL) as CaskType[])
             .filter((k) => k !== "unknown")
             .map((k) => (
-              <option key={k} value={k}>{CASK_LABEL[k]}</option>
+              <option key={k} value={k}>{tCask(k)}</option>
             ))}
         </select>
       </Section>
@@ -106,6 +109,7 @@ export function WhiskyFilters({ filters, regionsByCountry }: Props) {
         <div className="flex flex-wrap gap-1.5">
           {FLAVOR_TAGS.map((tag) => {
             const active = filters.flavors.includes(tag.value);
+            const label = tFlavor(tag.value);
             return (
               <button
                 key={tag.value}
@@ -122,9 +126,9 @@ export function WhiskyFilters({ filters, regionsByCountry }: Props) {
                     ? "border-amber-400/60 bg-amber-400/10 text-amber-300"
                     : "border-border text-muted-foreground hover:text-foreground",
                 ].join(" ")}
-                title={t("flavorHint", { label: tag.label })}
+                title={t("flavorHint", { label })}
               >
-                {tag.label}
+                {label}
               </button>
             );
           })}

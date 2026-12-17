@@ -14,6 +14,7 @@ const todayLocal = () => {
 
 export function PriceForm({ bottlingId }: { bottlingId: string }) {
   const t = useTranslations("whisky.detail.priceForm");
+  const tSource = useTranslations("labels.priceSource");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -82,7 +83,7 @@ export function PriceForm({ bottlingId }: { bottlingId: string }) {
             className={fieldCls}
           >
             {(Object.keys(PRICE_SOURCE_LABEL) as PriceSource[]).map((s) => (
-              <option key={s} value={s}>{PRICE_SOURCE_LABEL[s]}</option>
+              <option key={s} value={s}>{tSource(s)}</option>
             ))}
           </select>
         </Field>

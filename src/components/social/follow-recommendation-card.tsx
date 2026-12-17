@@ -17,6 +17,17 @@ const TONE_CLASS: Record<TasteTagTone, string> = {
 
 export async function FollowRecommendationCard({ rec }: { rec: FollowRecommendation }) {
   const t = await getTranslations("components.followRecommendation");
+  const tTag = await getTranslations("labels.tasteTags");
+  const tHint = await getTranslations("labels.tasteTagHints");
+  const trans = (
+    key: string | undefined,
+    tr: (k: string, v?: Record<string, string | number>) => string,
+    fallback: string,
+    values?: Record<string, string | number>,
+  ) => {
+    if (!key) return fallback;
+    try { return tr(key, values); } catch { return fallback; }
+  };
   const name = rec.display_name ?? rec.username;
   return (
     <Link
@@ -45,10 +56,10 @@ export async function FollowRecommendationCard({ rec }: { rec: FollowRecommendat
           {rec.sharedTags.slice(0, 4).map((tag) => (
             <span
               key={tag.key}
-              title={tag.hint}
+              title={trans(tag.hintKey, tHint, tag.hint, tag.hintValues)}
               className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] ${TONE_CLASS[tag.tone]}`}
             >
-              {tag.label}
+              {trans(tag.labelKey, tTag, tag.label, tag.labelValues)}
             </span>
           ))}
           {rec.sharedTags.length > 4 && (

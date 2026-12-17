@@ -39,6 +39,7 @@ export default async function PicksPage({
   searchParams: SearchParams;
 }) {
   const t = await getTranslations("picks");
+  const tFlavor = await getTranslations("labels.flavor");
   const sp = await searchParams;
   const country: WhiskyCountry | null =
     sp.country && PICK_COUNTRY_SET.has(sp.country)
@@ -187,7 +188,7 @@ export default async function PicksPage({
               href={hrefForFlavor(f.value)}
               active={flavors.includes(f.value)}
             >
-              {f.label}
+              {tFlavor(f.value)}
             </FilterChip>
           ))}
         </FilterRow>

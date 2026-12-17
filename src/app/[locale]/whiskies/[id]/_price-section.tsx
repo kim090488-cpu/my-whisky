@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
-import { PRICE_SOURCE_LABEL, formatPrice } from "@/lib/format";
+import { getTranslations, getLocale } from "next-intl/server";
+import { formatPrice } from "@/lib/format";
 import { deletePriceRecord } from "@/lib/prices/actions";
 import { PriceForm } from "./_price-form";
 import type { PriceSource } from "@/types/database";
@@ -25,6 +25,8 @@ type Props = {
 
 export async function PriceSection({ bottlingId, records, currentUserId }: Props) {
   const t = await getTranslations("whisky.detail.priceSection");
+  const tSource = await getTranslations("labels.priceSource");
+  const locale = await getLocale();
   // KRW만 통계에 사용 (혼합 통화 평균은 의미없음). price가 null인 "판매처만" 제보는 제외.
   const krw = records
     .filter((r) => r.currency === "KRW" && r.price !== null)
@@ -57,9 +59,9 @@ export async function PriceSection({ bottlingId, records, currentUserId }: Props
 
       {stats ? (
         <div className="grid grid-cols-3 gap-3 text-center">
-          <StatBox label={t("min")} value={formatPrice(stats.min)} />
-          <StatBox label={t("avg")} value={formatPrice(stats.avg)} accent />
-          <StatBox label={t("max")} value={formatPrice(stats.max)} />
+          <StatBox label={t("min")} value={formatPrice(stats.min, "KRW", locale)} />
+          <StatBox label={t("avg")} value={formatPrice(stats.avg, "KRW", locale)} accent />
+          <StatBox label={t("max")} value={formatPrice(stats.max, "KRW", locale)} />
         </div>
       ) : (
         <p className="rounded-md border border-neutral-800 bg-neutral-900/40 p-4 text-center text-sm text-neutral-500">
@@ -76,10 +78,10 @@ export async function PriceSection({ bottlingId, records, currentUserId }: Props
             >
               <span className="w-20 shrink-0 text-xs text-neutral-500">{r.recorded_at}</span>
               <span className="w-24 shrink-0 text-right font-medium tabular-nums">
-                {r.price !== null ? formatPrice(Number(r.price), r.currency) : "—"}
+                {r.price !== null ? formatPrice(Number(r.price), r.currency, locale) : "—"}
               </span>
               <span className="rounded bg-neutral-800 px-1.5 py-0.5 text-[10px] text-neutral-400">
-                {PRICE_SOURCE_LABEL[r.source]}
+                {tSource(r.source)}
               </span>
               <span className="min-w-0 flex-1 truncate text-xs text-neutral-400">
                 {r.place ?? "—"}
