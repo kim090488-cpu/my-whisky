@@ -1,14 +1,25 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { AddPhotoCapture } from "./_capture";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "보틀 사진 올리기 · ds.whiskey" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "collection" });
+  return { title: t("metaTitleAddPhoto") };
+}
 
 type SearchParams = Promise<{ shelf_id?: string }>;
 
 export default async function AddPhotoPage({ searchParams }: { searchParams: SearchParams }) {
+  const t = await getTranslations("collection.addPhoto");
   const sp = await searchParams;
   const supabase = await createClient();
   const {
@@ -30,11 +41,11 @@ export default async function AddPhotoPage({ searchParams }: { searchParams: Sea
   return (
     <main className="mx-auto max-w-md px-4 py-6">
       <Link href="/me/collection/shelf" className="text-sm text-muted-foreground hover:text-foreground">
-        ← 내 선반장
+        {t("backToShelves")}
       </Link>
-      <h1 className="mt-3 font-serif text-2xl tracking-tight">보틀 사진 올리기</h1>
+      <h1 className="mt-3 font-serif text-2xl tracking-tight">{t("heading")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        가이드에 병을 맞춰 촬영 → 배경 자동 제거 → 선반에 추가
+        {t("subtitle")}
       </p>
       <div className="mt-6">
         <AddPhotoCapture

@@ -3,11 +3,13 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { updateProfile } from "@/lib/profiles/actions";
 
 type Initial = { username: string; display_name: string; bio: string };
 
 export function ProfileEditForm({ initial }: { initial: Initial }) {
+  const t = useTranslations("me.edit");
   const router = useRouter();
   const [state, setState] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -33,14 +35,14 @@ export function ProfileEditForm({ initial }: { initial: Initial }) {
         setError(res.error);
         return;
       }
-      setOkMsg("저장됐어요.");
+      setOkMsg(t("saved"));
       router.refresh();
     });
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <Field label="아이디" hint="3~30자, 한글·영문 소문자·숫자·언더스코어(_) — 공개 URL이 됨">
+      <Field label={t("fields.usernameLabel")} hint={t("fields.usernameHint")}>
         <input
           name="username"
           value={state.username}
@@ -50,7 +52,7 @@ export function ProfileEditForm({ initial }: { initial: Initial }) {
         />
       </Field>
 
-      <Field label="닉네임" hint="다른 사용자에게 보여지는 이름 (선택)">
+      <Field label={t("fields.displayLabel")} hint={t("fields.displayHint")}>
         <input
           name="display_name"
           value={state.display_name}
@@ -60,7 +62,7 @@ export function ProfileEditForm({ initial }: { initial: Initial }) {
         />
       </Field>
 
-      <Field label="소개" hint="300자 이내">
+      <Field label={t("fields.bioLabel")} hint={t("fields.bioHint")}>
         <textarea
           name="bio"
           rows={4}
@@ -81,14 +83,14 @@ export function ProfileEditForm({ initial }: { initial: Initial }) {
           disabled={pending}
           className="rounded-md bg-amber-400 px-5 py-2 text-sm font-medium text-neutral-950 hover:bg-amber-300 disabled:opacity-50"
         >
-          {pending ? "저장 중…" : "저장"}
+          {pending ? t("saving") : t("save")}
         </button>
         {state.username && (
           <Link
             href={`/profile/${encodeURIComponent(state.username)}`}
             className="rounded-md border border-neutral-700 px-5 py-2 text-sm hover:border-neutral-500"
           >
-            내 공개 프로필 보기 →
+            {t("viewPublic")}
           </Link>
         )}
       </div>

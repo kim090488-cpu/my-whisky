@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { COLLECTION_LABEL, COUNTRY_FLAG, formatAge, formatAbv } from "@/lib/format";
 import { removeFromCollection as _removeFromCollection } from "@/lib/collection/actions";
@@ -10,6 +11,7 @@ const removeFromCollection = _removeFromCollection as unknown as (fd: FormData) 
 export const dynamic = "force-dynamic";
 
 export default async function MyCollectionPage() {
+  const t = await getTranslations("collection");
   const supabase = await createClient();
   const {
     data: { user },
@@ -31,18 +33,18 @@ export default async function MyCollectionPage() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       <Link href="/me" className="text-sm text-neutral-500 hover:text-neutral-300">
-        ← 내 페이지
+        {t("backToMe")}
       </Link>
       <div className="mt-3 flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">내 컬렉션</h1>
-          <p className="mt-1 text-sm text-neutral-500">{items?.length ?? 0}개</p>
+          <h1 className="text-2xl font-semibold">{t("list.heading")}</h1>
+          <p className="mt-1 text-sm text-neutral-500">{t("list.count", { count: items?.length ?? 0 })}</p>
         </div>
         <Link
           href="/me/collection/shelf"
           className="shrink-0 rounded-md border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
         >
-          선반 보기
+          {t("list.viewShelves")}
         </Link>
       </div>
 
@@ -78,21 +80,21 @@ export default async function MyCollectionPage() {
               )}
               {it.purchase_price && (
                 <span className="text-sm text-neutral-400">
-                  {Number(it.purchase_price).toLocaleString()}원
+                  {t("list.priceLabel", { price: Number(it.purchase_price).toLocaleString() })}
                 </span>
               )}
               <form action={removeFromCollection}>
                 <input type="hidden" name="item_id" value={it.id} />
-                <button className="text-xs text-neutral-600 hover:text-red-400">삭제</button>
+                <button className="text-xs text-neutral-600 hover:text-red-400">{t("list.deleteItem")}</button>
               </form>
             </li>
           );
         })}
         {(!items || items.length === 0) && (
           <li className="rounded-md border border-neutral-800 bg-neutral-900/40 p-8 text-center text-sm text-neutral-500">
-            아직 컬렉션이 비어있어요.{" "}
+            {t("list.emptyIntro")}
             <Link href="/whiskies" className="text-amber-300 hover:underline">
-              카탈로그에서 추가
+              {t("list.emptyAddFromCatalog")}
             </Link>
           </li>
         )}

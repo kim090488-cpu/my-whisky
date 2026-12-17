@@ -1,15 +1,23 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Heart, MessageCircle, UserPlus, Settings } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/avatar";
 import { Pagination } from "@/components/pagination";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "알림 · my-whisky",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "notifications.inbox" });
+  return { title: t("metaTitle") };
+}
 
 const PAGE_SIZE = 20;
 
@@ -47,16 +55,11 @@ type BottlingLite = {
 
 const KINDS = ["all", "like", "comment", "follow"] as const;
 type KindFilter = (typeof KINDS)[number];
-const KIND_LABEL: Record<KindFilter, string> = {
-  all: "전체",
-  like: "좋아요",
-  comment: "댓글",
-  follow: "팔로우",
-};
 
 type SearchParams = Promise<{ page?: string; kind?: string }>;
 
 export default async function NotificationsPage({ searchParams }: { searchParams: SearchParams }) {
+  const t = await getTranslations("notifications.inbox");
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const offset = (page - 1) * PAGE_SIZE;
@@ -99,8 +102,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   for (const r of rows) {
     if (r.kind === "like" && r.target_id) tastingIdSet.add(r.target_id);
     if (r.kind === "comment") {
-      const t = r.payload?.tasting_id;
-      if (typeof t === "string") tastingIdSet.add(t);
+      const tv = r.payload?.tasting_id;
+      if (typeof tv === "string") tastingIdSet.add(tv);
     }
   }
   const tastingsById = new Map<string, Tasting>();
@@ -109,11 +112,11 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       .from("tastings")
       .select("id, bottling_id")
       .in("id", Array.from(tastingIdSet));
-    for (const t of (data ?? []) as unknown as Tasting[]) tastingsById.set(t.id, t);
+    for (const tv of (data ?? []) as unknown as Tasting[]) tastingsById.set(tv.id, tv);
   }
 
   const bottlingIdSet = new Set<string>();
-  for (const t of tastingsById.values()) bottlingIdSet.add(t.bottling_id);
+  for (const tv of tastingsById.values()) bottlingIdSet.add(tv.bottling_id);
   const bottlingsById = new Map<string, BottlingLite>();
   if (bottlingIdSet.size > 0) {
     const { data } = await supabase
@@ -134,22 +137,24 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       .is("read_at", null);
   }
 
+  const kindLabel = t(`kind.${kind}`);
+
   return (
     <main className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
       <header className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">알림</h1>
+          <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">{t("heading")}</h1>
           <p className="mt-1 text-xs text-muted-foreground">
-            {KIND_LABEL[kind]} · {total.toLocaleString()}개
+            {t("countLine", { kind: kindLabel, count: total.toLocaleString() })}
           </p>
         </div>
         <Link
           href="/me/notifications"
-          aria-label="알림 설정"
+          aria-label={t("settingsAria")}
           className="mt-1 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card/40 px-3 py-1.5 text-xs text-foreground/75 transition-colors hover:border-foreground/30 hover:text-foreground"
         >
           <Settings className="size-3.5" />
-          설정
+          {t("settings")}
         </Link>
       </header>
 
@@ -168,7 +173,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                   : "border border-border bg-card/40 text-foreground/70 hover:border-foreground/30 hover:bg-card")
               }
             >
-              {KIND_LABEL[k]}
+              {t(`kind.${k}`)}
             </Link>
           );
         })}
@@ -177,8 +182,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       {rows.length === 0 ? (
         <div className="rounded-2xl border border-border bg-card/40 p-12 text-center text-sm text-muted-foreground">
           {kind === "all"
-            ? "아직 도착한 알림이 없어요."
-            : `${KIND_LABEL[kind]} 알림이 없어요.`}
+            ? t("emptyAll")
+            : t("emptyKind", { kind: kindLabel })}
         </div>
       ) : (
         <ul className="divide-y divide-border/60 rounded-2xl border border-border bg-card/40">
@@ -215,7 +220,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   );
 }
 
-function NotificationItem({
+async function NotificationItem({
   row,
   actor,
   tastingsById,
@@ -228,7 +233,8 @@ function NotificationItem({
   bottlingsById: Map<string, BottlingLite>;
   wasUnread: boolean;
 }) {
-  const actorName = actor?.display_name || actor?.username || "누군가";
+  const t = await getTranslations("notifications.inbox");
+  const actorName = actor?.display_name || actor?.username || t("fallbackActor");
 
   const { href, message, bottlingLine, Icon, tint } = buildContent({
     row,
@@ -236,6 +242,7 @@ function NotificationItem({
     actor,
     tastingsById,
     bottlingsById,
+    t,
   });
 
   return (
@@ -263,7 +270,7 @@ function NotificationItem({
         {bottlingLine && (
           <p className="mt-0.5 truncate text-xs text-muted-foreground">{bottlingLine}</p>
         )}
-        <p className="mt-1 text-xs text-muted-foreground/70">{formatTime(row.created_at)}</p>
+        <p className="mt-1 text-xs text-muted-foreground/70">{formatTime(row.created_at, t)}</p>
       </div>
 
       {wasUnread && (
@@ -276,18 +283,22 @@ function NotificationItem({
   );
 }
 
+type TFn = Awaited<ReturnType<typeof getTranslations>>;
+
 function buildContent({
   row,
   actorName,
   actor,
   tastingsById,
   bottlingsById,
+  t,
 }: {
   row: NotificationRow;
   actorName: string;
   actor: Profile | null;
   tastingsById: Map<string, Tasting>;
   bottlingsById: Map<string, BottlingLite>;
+  t: TFn;
 }) {
   if (row.kind === "like") {
     const tastingId = row.target_id ?? row.payload?.tasting_id ?? null;
@@ -295,11 +306,10 @@ function buildContent({
     const bottling = tasting ? bottlingsById.get(tasting.bottling_id) : null;
     return {
       href: tastingId ? `/tastings/${tastingId}` : "/notifications",
-      message: (
-        <>
-          <strong className="font-medium">{actorName}</strong>님이 회원님의 노트를 좋아합니다.
-        </>
-      ),
+      message: t.rich("msgLike", {
+        actor: actorName,
+        strong: (chunks) => <strong className="font-medium">{chunks}</strong>,
+      }),
       bottlingLine: bottling ? formatBottlingLabel(bottling) : null,
       Icon: Heart,
       tint: "bg-rose-500",
@@ -313,6 +323,15 @@ function buildContent({
     const bottling = tasting ? bottlingsById.get(tasting.bottling_id) : null;
     const isReply = !!row.payload?.reply_to;
     const body = row.payload?.body ?? "";
+    const base = isReply
+      ? t.rich("msgCommentOnReply", {
+          actor: actorName,
+          strong: (chunks) => <strong className="font-medium">{chunks}</strong>,
+        })
+      : t.rich("msgCommentOnNote", {
+          actor: actorName,
+          strong: (chunks) => <strong className="font-medium">{chunks}</strong>,
+        });
     return {
       href: tastingId
         ? commentId
@@ -321,9 +340,13 @@ function buildContent({
         : "/notifications",
       message: (
         <>
-          <strong className="font-medium">{actorName}</strong>님이 회원님의{" "}
-          {isReply ? "댓글" : "노트"}에 댓글을 남겼습니다
-          {body ? <>: <span className="text-muted-foreground">“{body}”</span></> : null}
+          {base}
+          {body
+            ? t.rich("msgCommentBodySuffix", {
+                body,
+                quoted: (chunks) => <span className="text-muted-foreground">{chunks}</span>,
+              })
+            : null}
         </>
       ),
       bottlingLine: bottling ? formatBottlingLabel(bottling) : null,
@@ -335,11 +358,10 @@ function buildContent({
   // follow
   return {
     href: actor?.username ? `/profile/${actor.username}` : "/notifications",
-    message: (
-      <>
-        <strong className="font-medium">{actorName}</strong>님이 회원님을 팔로우했습니다.
-      </>
-    ),
+    message: t.rich("msgFollow", {
+      actor: actorName,
+      strong: (chunks) => <strong className="font-medium">{chunks}</strong>,
+    }),
     bottlingLine: actor?.username ? `@${actor.username}` : null,
     Icon: UserPlus,
     tint: "bg-emerald-500",
@@ -352,12 +374,12 @@ function formatBottlingLabel(b: BottlingLite): string {
   return `${dist} · ${name}`;
 }
 
-function formatTime(iso: string): string {
+function formatTime(iso: string, t: TFn): string {
   const d = new Date(iso);
   const diff = (Date.now() - d.getTime()) / 1000;
-  if (diff < 60) return "방금";
-  if (diff < 3600) return `${Math.floor(diff / 60)}분 전`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}시간 전`;
-  if (diff < 86400 * 7) return `${Math.floor(diff / 86400)}일 전`;
+  if (diff < 60) return t("time.justNow");
+  if (diff < 3600) return t("time.minutesAgo", { n: Math.floor(diff / 60) });
+  if (diff < 86400) return t("time.hoursAgo", { n: Math.floor(diff / 3600) });
+  if (diff < 86400 * 7) return t("time.daysAgo", { n: Math.floor(diff / 86400) });
   return d.toISOString().slice(0, 10);
 }

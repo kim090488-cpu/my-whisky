@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, ImageIcon, Loader2, RotateCcw, Check } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { SHELF_THEMES } from "@/lib/shelves/theme";
 import type { ShelfTheme } from "@/types/database";
@@ -32,6 +33,7 @@ export function AddPhotoCapture({
   shelves: ShelfOption[];
   preselectShelfId: string;
 }) {
+  const t = useTranslations("collection.addPhoto");
   const [shelfId, setShelfId] = useState<string>(preselectShelfId);
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -74,7 +76,7 @@ export function AddPhotoCapture({
           videoRef.current.srcObject = stream;
         }
       } catch (e) {
-        setCameraError((e as Error).message || "카메라를 열 수 없어요.");
+        setCameraError((e as Error).message || t("cameraErrorFallback"));
       }
     })();
     return () => {
@@ -127,7 +129,7 @@ export function AddPhotoCapture({
       setCutoutUrl(URL.createObjectURL(result));
       setStage("removed");
     } catch (e) {
-      setSaveError((e as Error).message || "배경 제거 실패");
+      setSaveError((e as Error).message || t("removeFail"));
       setStage("preview");
     }
   };
@@ -213,14 +215,14 @@ export function AddPhotoCapture({
           <>
             {cameraError ? (
               <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">
-                <p>카메라를 열 수 없어요: {cameraError}</p>
-                <p className="text-xs">대신 갤러리에서 선택해주세요.</p>
+                <p>{t("cameraErrorPrefix")}{cameraError}</p>
+                <p className="text-xs">{t("cameraErrorFallbackHint")}</p>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-4 py-2 text-sm text-primary"
                 >
-                  <ImageIcon className="size-4" /> 사진 선택
+                  <ImageIcon className="size-4" /> {t("pickFromGallery")}
                 </button>
               </div>
             ) : (
@@ -242,13 +244,13 @@ export function AddPhotoCapture({
         {(stage === "preview" || stage === "removing") && capturedUrl && (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={capturedUrl} alt="촬영" className="h-full w-full object-contain" />
+            <img src={capturedUrl} alt={t("capturedAlt")} className="h-full w-full object-contain" />
             {stage === "removing" && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/60">
                 <div className="flex flex-col items-center gap-2 text-white">
                   <Loader2 className="size-8 animate-spin" />
-                  <p className="text-sm">배경 제거 중...</p>
-                  <p className="text-[11px] text-white/70">첫 실행은 모델 다운로드로 느릴 수 있어요</p>
+                  <p className="text-sm">{t("removingLine1")}</p>
+                  <p className="text-[11px] text-white/70">{t("removingLine2")}</p>
                 </div>
               </div>
             )}
@@ -259,13 +261,13 @@ export function AddPhotoCapture({
           <>
             <div className="h-full w-full bg-[linear-gradient(45deg,#1a1a1a_25%,transparent_25%),linear-gradient(-45deg,#1a1a1a_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#1a1a1a_75%),linear-gradient(-45deg,transparent_75%,#1a1a1a_75%)] [background-position:0_0,0_8px,8px_-8px,-8px_0] [background-size:16px_16px]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={cutoutUrl} alt="배경 제거됨" className="h-full w-full object-contain" />
+              <img src={cutoutUrl} alt={t("removedAlt")} className="h-full w-full object-contain" />
             </div>
             {stage === "saving" && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/60">
                 <div className="flex flex-col items-center gap-2 text-white">
                   <Loader2 className="size-8 animate-spin" />
-                  <p className="text-sm">저장 중...</p>
+                  <p className="text-sm">{t("savingLine")}</p>
                 </div>
               </div>
             )}
@@ -280,7 +282,7 @@ export function AddPhotoCapture({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             className="rounded-md border border-border p-3 text-muted-foreground hover:text-foreground"
-            aria-label="갤러리에서 선택"
+            aria-label={t("pickAria")}
           >
             <ImageIcon className="size-5" />
           </button>
@@ -289,7 +291,7 @@ export function AddPhotoCapture({
             onClick={capture}
             className="flex-1 inline-flex items-center justify-center gap-2 rounded-md bg-primary py-3 text-sm font-medium text-primary-foreground"
           >
-            <Camera className="size-5" /> 촬영
+            <Camera className="size-5" /> {t("shoot")}
           </button>
         </div>
       )}
@@ -301,14 +303,14 @@ export function AddPhotoCapture({
             onClick={retake}
             className="rounded-md border border-border px-4 py-3 text-sm text-muted-foreground hover:text-foreground"
           >
-            <RotateCcw className="mr-1 inline size-4" /> 다시 찍기
+            <RotateCcw className="mr-1 inline size-4" /> {t("retake")}
           </button>
           <button
             type="button"
             onClick={removeBg}
             className="flex-1 rounded-md bg-primary py-3 text-sm font-medium text-primary-foreground"
           >
-            배경 제거하기
+            {t("removeBg")}
           </button>
         </div>
       )}
@@ -321,13 +323,13 @@ export function AddPhotoCapture({
               onClick={retake}
               className="rounded-md border border-border px-4 py-3 text-sm text-muted-foreground hover:text-foreground"
             >
-              <RotateCcw className="mr-1 inline size-4" /> 다시 찍기
+              <RotateCcw className="mr-1 inline size-4" /> {t("retake")}
             </button>
           </div>
 
           <div className="rounded-lg border border-border bg-card/40 p-4">
             <label className="text-xs font-medium text-muted-foreground">
-              어느 선반에 올릴까요?
+              {t("chooseShelfLabel")}
             </label>
             <div className="mt-2 flex flex-wrap gap-2">
               <button
@@ -339,7 +341,7 @@ export function AddPhotoCapture({
                     : "border-border text-muted-foreground hover:text-foreground"
                 }`}
               >
-                🪵 기본
+                {t("baseShelfChip")}
               </button>
               {shelves.map((s) => {
                 const spec = SHELF_THEMES[s.theme];
@@ -364,14 +366,14 @@ export function AddPhotoCapture({
                 rel="noopener"
                 className="rounded-md border border-dashed border-border px-3 py-1.5 text-xs text-muted-foreground hover:border-primary/60 hover:text-primary"
               >
-                + 새 선반
+                {t("newShelfChip")}
               </a>
             </div>
           </div>
 
           <div className="rounded-lg border border-border bg-card/40 p-4">
             <label className="text-xs font-medium text-muted-foreground">
-              어느 보틀링인가요?
+              {t("chooseBottlingLabel")}
             </label>
             <input
               type="text"
@@ -380,11 +382,11 @@ export function AddPhotoCapture({
                 setQuery(e.target.value);
                 setSelectedBottling(null);
               }}
-              placeholder="맥캘란 12년..."
+              placeholder={t("bottlingPlaceholder")}
               className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
             />
             {searching && (
-              <div className="mt-2 text-xs text-muted-foreground">검색 중...</div>
+              <div className="mt-2 text-xs text-muted-foreground">{t("searching")}</div>
             )}
             {bottlings.length > 0 && !selectedBottling && (
               <ul className="mt-2 max-h-48 overflow-y-auto rounded-md border border-border bg-background">
@@ -401,7 +403,7 @@ export function AddPhotoCapture({
                     >
                       <div className="font-medium">{b.name_kr ?? b.name}</div>
                       <div className="text-xs text-muted-foreground">
-                        {b.distillery_name_kr ?? b.distillery_name ?? "증류소 미상"}
+                        {b.distillery_name_kr ?? b.distillery_name ?? t("distilleryUnknown")}
                       </div>
                     </button>
                   </li>
@@ -410,14 +412,14 @@ export function AddPhotoCapture({
             )}
             {query.trim().length > 0 && !searching && bottlings.length === 0 && !selectedBottling && (
               <div className="mt-2 text-xs text-muted-foreground">
-                결과 없음 ·{" "}
+                {t("emptyResults")}
                 <a
                   href={`/contribute/bottling/new?name_kr=${encodeURIComponent(query.trim())}`}
                   className="text-primary hover:underline"
                   target="_blank"
                   rel="noopener"
                 >
-                  새 보틀링 등록하기
+                  {t("registerNew")}
                 </a>
               </div>
             )}
@@ -435,7 +437,7 @@ export function AddPhotoCapture({
             disabled={!selectedBottling}
             className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary py-3 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Check className="size-4" /> 선반에 올리기
+            <Check className="size-4" /> {t("putOnShelf")}
           </button>
         </>
       )}
@@ -453,6 +455,7 @@ export function AddPhotoCapture({
 }
 
 function BottleGuide() {
+  const t = useTranslations("collection.addPhoto");
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
       <svg
@@ -482,7 +485,7 @@ function BottleGuide() {
         />
       </svg>
       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-md bg-black/50 px-3 py-1 text-[11px] text-white backdrop-blur">
-        병을 가이드에 맞춰주세요
+        {t("guideHint")}
       </div>
     </div>
   );

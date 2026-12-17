@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUp, RefreshCw, Wine } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 
 const MAX_LOADED_MESSAGES = 50;
@@ -10,15 +11,10 @@ const MAX_LOADED_MESSAGES = 50;
 type WhiskyMatch = { id: string; name: string; name_kr: string | null };
 type Message = { role: "user" | "assistant"; content: string; matches?: WhiskyMatch[] };
 
-const SUGGESTED_PROMPTS = [
-  "10만원 이하 입문 스카치 3개 추천",
-  "선물용 위스키 추천 (30만원대)",
-  "피트 강한 아일라 스타일 추천",
-  "가성비 좋은 셰리 캐스크",
-  "위스키 초보인데 뭘로 시작할까요?",
-];
+const SUGGESTED_PROMPT_KEYS = ["s1", "s2", "s3", "s4", "s5"] as const;
 
 export function CuratorChat({ userId }: { userId: string }) {
+  const t = useTranslations("curator.chat");
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
@@ -61,7 +57,7 @@ export function CuratorChat({ userId }: { userId: string }) {
 
   async function resetChat() {
     if (messages.length === 0) return;
-    if (!confirm("지금까지 나눈 대화를 모두 지울까요?")) return;
+    if (!confirm(t("resetConfirm"))) return;
     setMessages([]);
     const supabase = createClient();
     await supabase.from("curator_messages").delete().eq("user_id", userId);
@@ -205,23 +201,26 @@ export function CuratorChat({ userId }: { userId: string }) {
           <div className="flex flex-col items-center gap-2 py-12 text-center">
             <div className="text-5xl">🥃</div>
             <h2 className="mt-2 font-serif text-lg text-foreground">
-              위스키 큐레이터에게 물어보세요
+              {t("emptyTitle")}
             </h2>
             <p className="text-xs text-muted-foreground">
-              예산·취향·용도를 알려주면 맞춤 추천을 도와드려요.
+              {t("emptyDesc")}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
-              {SUGGESTED_PROMPTS.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => void send(p)}
-                  disabled={pending}
-                  className="rounded-full border border-primary/35 bg-primary/5 px-3.5 py-2 text-xs text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
-                >
-                  {p}
-                </button>
-              ))}
+              {SUGGESTED_PROMPT_KEYS.map((key) => {
+                const label = t(`suggestedPrompts.${key}`);
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => void send(label)}
+                    disabled={pending}
+                    className="rounded-full border border-primary/35 bg-primary/5 px-3.5 py-2 text-xs text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         ) : (
@@ -245,7 +244,7 @@ export function CuratorChat({ userId }: { userId: string }) {
           onKeyDown={onKeyDown}
           rows={1}
           maxLength={2000}
-          placeholder="예: 아일라 스타일 추천"
+          placeholder={t("inputPlaceholder")}
           disabled={pending}
           className="max-h-32 flex-1 resize-none rounded-2xl border border-border bg-card px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary/50 disabled:opacity-50"
         />
@@ -253,7 +252,7 @@ export function CuratorChat({ userId }: { userId: string }) {
           <button
             type="button"
             onClick={resetChat}
-            aria-label="대화 초기화"
+            aria-label={t("resetAria")}
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
           >
             <RefreshCw className="size-4" />
@@ -262,7 +261,7 @@ export function CuratorChat({ userId }: { userId: string }) {
         <button
           type="submit"
           disabled={pending || !input.trim()}
-          aria-label="보내기"
+          aria-label={t("sendAria")}
           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/80 disabled:opacity-40"
         >
           <ArrowUp className="size-4" />
@@ -273,6 +272,7 @@ export function CuratorChat({ userId }: { userId: string }) {
 }
 
 function Bubble({ message }: { message: Message }) {
+  const t = useTranslations("curator.chat");
   const isUser = message.role === "user";
   const isEmptyAssistant = !isUser && message.content.length === 0;
   return (
@@ -290,7 +290,7 @@ function Bubble({ message }: { message: Message }) {
         </div>
         {!isUser && message.matches && message.matches.length > 0 && (
           <div className="flex max-w-full flex-col gap-1">
-            <p className="text-[10px] text-muted-foreground">언급된 위스키 · 클릭하면 상세로</p>
+            <p className="text-[10px] text-muted-foreground">{t("matchesLabel")}</p>
             <div className="flex flex-wrap gap-1.5">
               {message.matches.map((w) => (
                 <Link

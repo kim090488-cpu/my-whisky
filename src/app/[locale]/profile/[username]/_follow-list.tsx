@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/avatar";
 import { FollowButton } from "@/components/social/follow-button";
@@ -16,6 +17,7 @@ export async function FollowListPage({
   username: string;
   direction: Direction;
 }) {
+  const t = await getTranslations("profile.followList");
   const username = decodeURIComponent(rawUsername).toLowerCase();
   const supabase = await createClient();
 
@@ -81,7 +83,7 @@ export async function FollowListPage({
   }
 
   const displayName = owner.display_name ?? owner.username;
-  const title = direction === "followers" ? "팔로워" : "팔로잉";
+  const title = direction === "followers" ? t("headingFollowers") : t("headingFollowing");
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
@@ -98,8 +100,8 @@ export async function FollowListPage({
       {profiles.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {direction === "followers"
-            ? "아직 팔로워가 없어요."
-            : "아직 팔로잉이 없어요."}
+            ? t("emptyFollowers")
+            : t("emptyFollowing")}
         </p>
       ) : (
         <ul className="divide-y divide-neutral-900">

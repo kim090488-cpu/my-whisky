@@ -1,13 +1,25 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { createShelf } from "@/lib/shelves/actions";
 import { SHELF_THEMES, SHELF_THEME_LIST } from "@/lib/shelves/theme";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "새 선반 · ds.whiskey" };
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "collection" });
+  return { title: t("metaTitleNewShelf") };
+}
 
 export default async function NewShelfPage() {
+  const t = await getTranslations("collection.shelfNew");
   const supabase = await createClient();
   const {
     data: { user },
@@ -17,14 +29,14 @@ export default async function NewShelfPage() {
   return (
     <main className="mx-auto max-w-md px-4 py-8">
       <Link href="/me/collection/shelf" className="text-sm text-muted-foreground hover:text-foreground">
-        ← 선반 목록
+        {t("backToShelves")}
       </Link>
-      <h1 className="mt-3 font-serif text-2xl tracking-tight">새 선반 만들기</h1>
+      <h1 className="mt-3 font-serif text-2xl tracking-tight">{t("heading")}</h1>
 
       <form action={createShelf} className="mt-6 space-y-6">
         <div>
           <label htmlFor="name" className="text-xs font-medium text-muted-foreground">
-            선반 이름
+            {t("nameLabel")}
           </label>
           <input
             id="name"
@@ -32,13 +44,13 @@ export default async function NewShelfPage() {
             type="text"
             required
             maxLength={40}
-            placeholder="예: 홈바 · 위시리스트 · 숙성중"
+            placeholder={t("namePlaceholder")}
             className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
           />
         </div>
 
         <div>
-          <div className="text-xs font-medium text-muted-foreground">테마</div>
+          <div className="text-xs font-medium text-muted-foreground">{t("themeLabel")}</div>
           <div className="mt-2 grid grid-cols-2 gap-3">
             {SHELF_THEME_LIST.map((theme, idx) => {
               const spec = SHELF_THEMES[theme];
@@ -76,14 +88,14 @@ export default async function NewShelfPage() {
             defaultChecked
             className="size-4 accent-primary"
           />
-          <span>공개 (다른 유저가 내 프로필에서 볼 수 있어요)</span>
+          <span>{t("publicLabel")}</span>
         </label>
 
         <button
           type="submit"
           className="w-full rounded-md bg-primary py-3 text-sm font-medium text-primary-foreground"
         >
-          선반 만들기
+          {t("create")}
         </button>
       </form>
     </main>

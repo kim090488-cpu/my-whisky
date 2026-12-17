@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { ShelfThumbnail } from "@/app/[locale]/me/collection/shelf/_shelf";
 import type { ShelfBottle } from "@/app/[locale]/me/collection/shelf/_types";
@@ -13,6 +14,7 @@ export async function ShelfPreview({
   username: string;
   isSelf: boolean;
 }) {
+  const t = await getTranslations("profile.shelfPreview");
   const supabase = await createClient();
 
   let shelvesQ = supabase
@@ -77,13 +79,13 @@ export async function ShelfPreview({
     <section className="mb-8">
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="font-serif text-lg">
-          선반장 <span className="text-sm text-muted-foreground">({totalBottles}병)</span>
+          {t("heading")} <span className="text-sm text-muted-foreground">{t("bottlesCount", { count: totalBottles })}</span>
         </h2>
         <Link
           href={`/profile/${username}/shelf`}
           className="text-xs text-primary hover:underline"
         >
-          전체 보기 →
+          {t("viewAll")}
         </Link>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

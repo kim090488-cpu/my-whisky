@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/avatar";
 import { BottleCard } from "@/components/bottle/bottle-card";
@@ -8,10 +10,18 @@ import { COUNTRY_FLAG } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "랭킹 · my-whisky",
-  description: "트렌딩 테이스팅 노트, 탑 리뷰어, 인기 보틀링·증류소",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "ranking" });
+  return {
+    title: t("metaTitle"),
+    description: t("metaDesc"),
+  };
+}
 
 const TRENDING_LIMIT = 8;
 const SEGMENT_LIMIT = 3;
@@ -20,6 +30,7 @@ const HIGH_AGE = 16;
 const VALUE_MIN = 4;
 
 export default async function RankingPage() {
+  const t = await getTranslations("ranking");
   const supabase = await createClient();
 
   const [
@@ -102,17 +113,17 @@ export default async function RankingPage() {
   const bottlings = bottlingsRes.data ?? [];
   const distilleries = distilleriesRes.data ?? [];
   const segments: { key: string; title: string; hint: string; items: typeof bottlings }[] = [
-    { key: "sherry",  title: "🍷 셰리캐스크 top",  hint: "셰리 오크",              items: sherryRes.data ?? [] },
-    { key: "bourbon", title: "🌾 버번캐스크 top",  hint: "버번 배럴",              items: bourbonRes.data ?? [] },
-    { key: "high_age", title: "🕰️ 고숙성 top",     hint: `${HIGH_AGE}년+`,          items: highAgeRes.data ?? [] },
-    { key: "value",   title: "💸 가성비 top",      hint: `가성비 ${VALUE_MIN}점 이상`, items: valueRes.data ?? [] },
+    { key: "sherry",  title: t("sections.segSherryTitle"),  hint: t("sections.segSherryHint"),              items: sherryRes.data ?? [] },
+    { key: "bourbon", title: t("sections.segBourbonTitle"),  hint: t("sections.segBourbonHint"),              items: bourbonRes.data ?? [] },
+    { key: "high_age", title: t("sections.segHighAgeTitle"),     hint: t("sections.segHighAgeHint", { age: HIGH_AGE }),          items: highAgeRes.data ?? [] },
+    { key: "value",   title: t("sections.segValueTitle"),      hint: t("sections.segValueHint", { min: VALUE_MIN }), items: valueRes.data ?? [] },
   ].filter((s) => s.items.length > 0);
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const trendingIds = trendingHeads.map((t) => t.id);
+  const trendingIds = trendingHeads.map((tt) => tt.id);
   const trendingTiles = await loadTastingTilesByIds(
     supabase,
     trendingIds,
@@ -121,20 +132,20 @@ export default async function RankingPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:py-14">
-      <h1 className="font-serif text-3xl tracking-tight">랭킹</h1>
+      <h1 className="font-serif text-3xl tracking-tight">{t("heading")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        커뮤니티가 만든 흐름 — 평균 점수는 공개 노트 기준
+        {t("subtitle")}
       </p>
 
-      <Section title="🔥 트렌딩 노트" hint="최근 7일 좋아요 가중">
+      <Section title={t("sections.trendingTitle")} hint={t("sections.trendingHint")}>
         {trendingTiles.length === 0 ? (
-          <Empty>아직 좋아요가 쌓인 노트가 없어요.</Empty>
+          <Empty>{t("sections.trendingEmpty")}</Empty>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 sm:gap-4">
-            {trendingTiles.map((t) => (
-              <li key={t.id}>
+            {trendingTiles.map((tt) => (
+              <li key={tt.id}>
                 <TastingTile
-                  tasting={t}
+                  tasting={tt}
                   currentUserId={user?.id ?? null}
                   loginHref="/login?next=/ranking"
                 />
@@ -144,9 +155,9 @@ export default async function RankingPage() {
         )}
       </Section>
 
-      <Section title="👑 탑 리뷰어" hint="받은 좋아요 기준">
+      <Section title={t("sections.reviewersTitle")} hint={t("sections.reviewersHint")}>
         {reviewers.length === 0 ? (
-          <Empty>아직 충분한 노트를 작성한 사용자가 없어요.</Empty>
+          <Empty>{t("sections.reviewersEmpty")}</Empty>
         ) : (
           <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {reviewers.map((r, i) => {
@@ -164,14 +175,14 @@ export default async function RankingPage() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{name}</div>
                       <div className="text-xs text-muted-foreground">
-                        노트 {r.public_note_count}
-                        {r.avg_score !== null && ` · 평균 ${r.avg_score}`}
-                        {" · "}♡ {r.total_likes_received}
+                        {t("sections.reviewerNotes", { count: r.public_note_count })}
+                        {r.avg_score !== null && ` · ${t("sections.reviewerAvg", { avg: r.avg_score })}`}
+                        {" · "}{t("sections.reviewerLikes", { count: r.total_likes_received })}
                       </div>
                     </div>
                     {r.follower_count > 0 && (
                       <div className="shrink-0 text-right text-xs text-muted-foreground">
-                        팔로워{" "}
+                        {t("sections.reviewerFollowers")}{" "}
                         <span className="text-foreground/85 tabular-nums">
                           {r.follower_count}
                         </span>
@@ -185,9 +196,9 @@ export default async function RankingPage() {
         )}
       </Section>
 
-      <Section title="인기 보틀링" hint="평균 점수 + 노트 수">
+      <Section title={t("sections.bottlingsTitle")} hint={t("sections.bottlingsHint")}>
         {bottlings.length === 0 ? (
-          <Empty>아직 평가된 보틀링이 없어요.</Empty>
+          <Empty>{t("sections.bottlingsEmpty")}</Empty>
         ) : (
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {bottlings.map((b) => (
@@ -202,8 +213,8 @@ export default async function RankingPage() {
       {segments.length > 0 && (
         <section className="mt-12">
           <div className="mb-4 flex items-baseline gap-3">
-            <h2 className="font-serif text-xl tracking-tight">취향별 랭킹</h2>
-            <span className="text-xs text-muted-foreground">세그먼트 · 최소 {SEGMENT_MIN_NOTES}개 노트</span>
+            <h2 className="font-serif text-xl tracking-tight">{t("sections.segmentsTitle")}</h2>
+            <span className="text-xs text-muted-foreground">{t("sections.segmentsHint", { min: SEGMENT_MIN_NOTES })}</span>
           </div>
           <div className="flex flex-col gap-8">
             {segments.map((seg) => (
@@ -225,9 +236,9 @@ export default async function RankingPage() {
         </section>
       )}
 
-      <Section title="🏭 인기 증류소" hint="노트 수 기준">
+      <Section title={t("sections.distilleriesTitle")} hint={t("sections.distilleriesHint")}>
         {distilleries.length === 0 ? (
-          <Empty>아직 노트가 쌓인 증류소가 없어요.</Empty>
+          <Empty>{t("sections.distilleriesEmpty")}</Empty>
         ) : (
           <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {distilleries.map((d, i) => (
@@ -252,8 +263,8 @@ export default async function RankingPage() {
                       </span>
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {d.region ?? "—"} · 노트 {d.note_count}
-                      {d.avg_score !== null && ` · 평균 ${d.avg_score}`}
+                      {d.region ?? "—"} · {t("sections.distilleryNotes", { count: d.note_count })}
+                      {d.avg_score !== null && ` · ${t("sections.distilleryAvg", { avg: d.avg_score })}`}
                     </div>
                   </div>
                 </Link>

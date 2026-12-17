@@ -1,15 +1,19 @@
 /* eslint-disable @next/next/no-img-element */
 import { ImageResponse } from "next/og";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { bottlingImageUrl, collectionCutoutUrl } from "@/lib/uploads/storage";
 
 export const runtime = "nodejs";
-export const alt = "ds.whiskey 선반장";
+// TODO(i18n): `alt` is a static export and can't call getTranslations; using a neutral fallback.
+export const alt = "ds.whiskey shelves";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default async function OgImage({ params }: { params: { username: string } }) {
+export default async function OgImage({ params }: { params: { username: string; locale?: string } }) {
   const username = decodeURIComponent(params.username).toLowerCase();
+  const locale = params.locale ?? "ko";
+  const t = await getTranslations({ locale, namespace: "profile.shelfOg" });
   const supabase = await createClient();
 
   const { data: profile } = await supabase
@@ -98,14 +102,14 @@ export default async function OgImage({ params }: { params: { username: string }
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ fontSize: 28, color: "#fbbf24" }}>ds.whiskey</div>
-          <div style={{ fontSize: 22, color: "#78716c" }}>{totalBottles}병 소장</div>
+          <div style={{ fontSize: 22, color: "#78716c" }}>{t("ownedSuffix", { count: totalBottles })}</div>
         </div>
 
         <div style={{ marginTop: 20, fontSize: 72, fontWeight: 600 }}>
-          {name}의 선반장
+          {t("heading", { name })}
         </div>
         <div style={{ marginTop: 10, fontSize: 28, color: "#a8a29e" }}>
-          위스키 컬렉션
+          {t("subheading")}
         </div>
 
         {/* 보틀 선반 미리보기 */}
@@ -139,7 +143,7 @@ export default async function OgImage({ params }: { params: { username: string }
                 />
               ))
             ) : (
-              <div style={{ fontSize: 24, color: "#57534e" }}>보틀을 모아보세요</div>
+              <div style={{ fontSize: 24, color: "#57534e" }}>{t("empty")}</div>
             )}
           </div>
           {/* 나무 선반 bar */}

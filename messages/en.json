@@ -455,6 +455,10 @@
       "backToShelves": "← {name}'s shelves",
       "subtitle": "{name} · {theme} · {count} bottles",
       "edit": "Edit"
+    },
+    "thumb": {
+      "empty": "empty",
+      "bottlesCount": "{count}"
     }
   },
   "profile": {
@@ -463,6 +467,38 @@
     "following": "Following",
     "joinedSuffix": "joined",
     "blockedNotice": "This user is blocked. You can unblock from the \"Blocked\" button at the top.",
+    "followList": {
+      "metaTitleFollowers": "@{username}'s followers · my-whisky",
+      "metaTitleFollowing": "@{username}'s following · my-whisky",
+      "headingFollowers": "Followers",
+      "headingFollowing": "Following",
+      "emptyFollowers": "No followers yet.",
+      "emptyFollowing": "Not following anyone yet."
+    },
+    "shelfPreview": {
+      "heading": "Shelves",
+      "bottlesCount": "({count} bottles)",
+      "viewAll": "View all →"
+    },
+    "shelfList": {
+      "notFoundTitle": "Shelf not found",
+      "metaTitle": "{name}'s shelves · ds.whiskey",
+      "metaDesc": "Whisky bottles collected by {name}",
+      "metaOgDesc": "{name}'s whisky shelves",
+      "backToProfile": "← {name}'s profile",
+      "heading": "{name}'s shelves",
+      "summary": "{shelves} public shelves · {bottles} bottles",
+      "manageMine": "Manage my shelves",
+      "emptySelf": "No public shelves yet.",
+      "emptyOther": "{name} hasn't made a public shelf yet."
+    },
+    "shelfOg": {
+      "alt": "ds.whiskey shelves",
+      "ownedSuffix": "{count} bottles",
+      "heading": "{name}'s shelves",
+      "subheading": "Whisky collection",
+      "empty": "Start building a collection"
+    },
     "stats": {
       "myNotes": "My notes",
       "publicNotes": "Public notes",
@@ -900,7 +936,321 @@
     "footerNote": "Changes apply to new notifications after saving.",
     "save": "Save",
     "pending": "Saving…",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "inbox": {
+      "metaTitle": "Notifications · my-whisky",
+      "heading": "Notifications",
+      "countLine": "{kind} · {count}",
+      "settings": "Settings",
+      "settingsAria": "Notification settings",
+      "emptyAll": "No notifications yet.",
+      "emptyKind": "No {kind} notifications.",
+      "kind": {
+        "all": "All",
+        "like": "Likes",
+        "comment": "Comments",
+        "follow": "Follows"
+      },
+      "fallbackActor": "Someone",
+      "msgLike": "<strong>{actor}</strong> liked your note.",
+      "msgCommentOnNote": "<strong>{actor}</strong> commented on your note",
+      "msgCommentOnReply": "<strong>{actor}</strong> replied to your comment",
+      "msgCommentBodySuffix": ": <quoted>“{body}”</quoted>",
+      "msgFollow": "<strong>{actor}</strong> started following you.",
+      "time": {
+        "justNow": "just now",
+        "minutesAgo": "{n}m ago",
+        "hoursAgo": "{n}h ago",
+        "daysAgo": "{n}d ago"
+      }
+    }
+  },
+  "curator": {
+    "metaTitle": "AI curator · my-whisky",
+    "metaDesc": "Tell us your budget, taste, and purpose — we'll recommend whiskies for you.",
+    "heading": "AI curator",
+    "subheading": "Share your budget, taste, and purpose and we'll pick from the catalog for you.",
+    "remaining": "Remaining today {remaining}/{total}",
+    "remainingTitle": "Used {used} of {total} today",
+    "chat": {
+      "resetConfirm": "Clear the entire conversation so far?",
+      "emptyTitle": "Ask the whisky curator",
+      "emptyDesc": "Tell us your budget, taste, and purpose — we'll help you pick.",
+      "inputPlaceholder": "e.g. recommend an Islay-style one",
+      "resetAria": "Reset conversation",
+      "sendAria": "Send",
+      "matchesLabel": "Whiskies mentioned · tap for details",
+      "suggestedPrompts": {
+        "s1": "Three entry-level scotches under 100 USD",
+        "s2": "Gift-worthy whisky around 250 USD",
+        "s3": "Something peated, Islay style",
+        "s4": "Good-value sherry cask",
+        "s5": "I'm new to whisky — where do I start?"
+      }
+    }
+  },
+  "picks": {
+    "home": "Home",
+    "heading": "Recommended for you",
+    "subtitle": "Scenario-based picks. They get sharper as more reviews roll in.",
+    "filterRegionLabel": "Region",
+    "filterFlavorLabel": "Flavor",
+    "filterAll": "All",
+    "clearFilters": "Clear filters",
+    "emptyFiltered": "No bottles match these filters. Try adjusting them.",
+    "emptyNoSignal": "Not enough signal yet.",
+    "country": {
+      "scotland": "Scotch",
+      "japan": "Japanese",
+      "usa": "American",
+      "ireland": "Irish",
+      "taiwan": "Taiwanese",
+      "south_korea": "Korean"
+    },
+    "sections": {
+      "rebuyTitle": "Would buy again",
+      "rebuySubtitle": "High repurchase rate means no regrets · {min}+ reviews",
+      "beginnerTitle": "If you're new",
+      "beginnerSubtitle": "Most often recommended for beginners",
+      "intermediateTitle": "For intermediates",
+      "intermediateSubtitle": "Picked for drinkers familiar with whisky",
+      "expertTitle": "For experts",
+      "expertSubtitle": "Deep picks from expert-level reviewers",
+      "giftTitle": "Great for gifting",
+      "giftSubtitle": "Most often recommended as a gift",
+      "valueTitle": "Best value",
+      "valueSubtitle": "Value rating 4+ · {min}+ reviews"
+    }
+  },
+  "ranking": {
+    "metaTitle": "Ranking · my-whisky",
+    "metaDesc": "Trending tasting notes, top reviewers, popular bottlings and distilleries",
+    "heading": "Ranking",
+    "subtitle": "Signals from the community — averages based on public notes",
+    "sections": {
+      "trendingTitle": "🔥 Trending notes",
+      "trendingHint": "Weighted by likes in the last 7 days",
+      "trendingEmpty": "No notes have gathered likes yet.",
+      "reviewersTitle": "👑 Top reviewers",
+      "reviewersHint": "By likes received",
+      "reviewersEmpty": "Not enough reviewers yet.",
+      "reviewerNotes": "Notes {count}",
+      "reviewerAvg": "avg {avg}",
+      "reviewerLikes": "♡ {count}",
+      "reviewerFollowers": "Followers",
+      "bottlingsTitle": "Popular bottlings",
+      "bottlingsHint": "Average score + note count",
+      "bottlingsEmpty": "No bottles have been rated yet.",
+      "distilleriesTitle": "🏭 Popular distilleries",
+      "distilleriesHint": "By note count",
+      "distilleriesEmpty": "No distillery has collected notes yet.",
+      "distilleryNotes": "Notes {count}",
+      "distilleryAvg": "avg {avg}",
+      "segmentsTitle": "By taste",
+      "segmentsHint": "Segments · at least {min} notes",
+      "segSherryTitle": "🍷 Sherry cask top",
+      "segSherryHint": "Sherry oak",
+      "segBourbonTitle": "🌾 Bourbon cask top",
+      "segBourbonHint": "Bourbon barrel",
+      "segHighAgeTitle": "🕰️ Aged top",
+      "segHighAgeHint": "{age}yo+",
+      "segValueTitle": "💸 Best value",
+      "segValueHint": "Value {min}+"
+    }
+  },
+  "wrapped": {
+    "eyebrow": "Monthly wrap-up",
+    "headingSuffix": "wrap-up",
+    "futureEmpty": "This month hasn't happened yet.",
+    "currentEmpty": "No notes this month yet.",
+    "pastEmpty": "No notes in this month.",
+    "browseNotes": "Browse notes →",
+    "stats": {
+      "notes": "Notes",
+      "notesSuffix": "drams",
+      "avg": "Avg. score",
+      "rebuy": "Repurchase",
+      "newBottles": "New bottles",
+      "newSuffix": "kinds"
+    },
+    "tagTopPick": "Pick of the month",
+    "tagMostLiked": "Most loved",
+    "topPickScore": "{score}",
+    "sectionFlavors": "Flavor of the month",
+    "flavorAvg": "{avg}/10",
+    "sectionCasks": "Casks you met",
+    "sectionCountries": "Countries you met",
+    "totalLikesLabel": "Likes received",
+    "totalCommentsLabel": "Comments received"
+  },
+  "blog": {
+    "eyebrow": "Blog",
+    "metaTitle": "Blog",
+    "metaDesc": "Whisky guides, beginner tips, and product updates from ds.whiskey",
+    "heading": "Enjoy whisky more deeply",
+    "intro": "Whisky guides, beginner tips, and product updates.",
+    "empty": "No posts yet.",
+    "readingMinutes": "{min} min",
+    "notFoundTitle": "Post not found",
+    "breadcrumbHome": "Home",
+    "breadcrumbBlog": "Blog",
+    "footerLine": "If you enjoyed this, follow <ig>@ds.whiskey</ig> or <signup>sign up</signup> to start your own tasting notes."
+  },
+  "me": {
+    "fallbackDisplayName": "User",
+    "followers": "Followers",
+    "following": "Following",
+    "actions": {
+      "publicProfile": "My public profile",
+      "feed": "Feed",
+      "editProfile": "Edit profile",
+      "notificationSettings": "Notification settings",
+      "feedback": "Feedback",
+      "changePassword": "Change password"
+    },
+    "statLabels": {
+      "tasting": "Tasting"
+    },
+    "tasteSummaryHeading": "My taste summary",
+    "tasteSummaryEmpty": "Once you log 5+ notes, taste tags will appear automatically.",
+    "tiles": {
+      "collection": "My collection",
+      "shelves": "My shelves",
+      "tastings": "My tasting notes",
+      "wrappedThisMonth": "This month's wrap-up"
+    },
+    "deleteAccount": "Delete account",
+    "backToMe": "← My page",
+    "edit": {
+      "heading": "Edit profile",
+      "desc": "Your username becomes your public profile URL (e.g. <path>/profile/&lt;username&gt;</path>).",
+      "fields": {
+        "usernameLabel": "Username",
+        "usernameHint": "3–30 chars, lowercase letters, digits, underscores — becomes your public URL",
+        "displayLabel": "Display name",
+        "displayHint": "How your name shows to others (optional)",
+        "bioLabel": "Bio",
+        "bioHint": "Up to 300 chars"
+      },
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "viewPublic": "View my public profile →"
+    },
+    "feed": {
+      "heading": "Feed",
+      "subtitle": "Recent tasting notes from people you follow",
+      "emptyNoFollows": "You aren't following anyone yet. Follow authors of notes you like from the <link>catalog</link>.",
+      "emptyNoNotes": "No one you follow has written a note yet.",
+      "anonymous": "Anonymous",
+      "followersOnly": "Followers only"
+    },
+    "tastings": {
+      "metaTitle": "My tasting notes · my-whisky",
+      "heading": "My tasting notes",
+      "countLine": "Total {count}",
+      "filteredSuffix": " (filtered)",
+      "newNote": "Note",
+      "emptyFiltered": "No notes match these filters. Try adjusting them.",
+      "emptyIntro": "No tasting notes yet. ",
+      "emptyCatalogCta": "Pick a whisky",
+      "emptyAfterCta": " to begin."
+    }
+  },
+  "collection": {
+    "metaTitleShelves": "My shelves · ds.whiskey",
+    "metaTitleBaseShelf": "Default shelf · ds.whiskey",
+    "metaTitleShelf": "{name} · ds.whiskey",
+    "metaTitleShelfFallback": "Shelf · ds.whiskey",
+    "metaTitleShelfEdit": "Edit {name} · ds.whiskey",
+    "metaTitleShelfEditFallback": "Edit shelf · ds.whiskey",
+    "metaTitleNewShelf": "New shelf · ds.whiskey",
+    "metaTitleAddPhoto": "Add bottle photo · ds.whiskey",
+    "backToMe": "← My page",
+    "list": {
+      "heading": "My collection",
+      "count": "{count}",
+      "viewShelves": "View shelves",
+      "deleteItem": "Delete",
+      "priceLabel": "{price}",
+      "emptyIntro": "Your collection is empty. ",
+      "emptyAddFromCatalog": "Add from the catalog"
+    },
+    "shelvesList": {
+      "backToMe": "← My page",
+      "heading": "My shelves",
+      "summary": "{shelves} shelves · {bottles} bottles",
+      "viewList": "List view",
+      "baseName": "Default",
+      "createNew": "Create new shelf"
+    },
+    "shelfDetail": {
+      "backToShelves": "← Shelf list",
+      "baseName": "Default",
+      "subtitle": "{theme} · {count} bottles",
+      "addPhoto": "+ Add photo",
+      "edit": "Edit",
+      "badgePublic": "Public",
+      "badgePrivate": "Private",
+      "publicLineOn": "This shelf is visible to the community",
+      "publicLineOff": "Only you can see it",
+      "publicDescOn": "Switching to private immediately hides it from community lists and bottling pages",
+      "publicDescOff": "Publishing lists it on /community/shelves",
+      "toToPrivate": "Make private",
+      "toToPublic": "Make public",
+      "emptyShelf": "This shelf is empty.",
+      "emptyShelfCta": "📷 Add a photo to this shelf →",
+      "emptyDefaultCta": "Add your first bottle →"
+    },
+    "shelfEdit": {
+      "backToShelf": "← Back to shelf",
+      "heading": "Edit shelf",
+      "nameLabel": "Shelf name",
+      "themeLabel": "Theme",
+      "publicLabel": "Public (visible on your profile to other users)",
+      "save": "Save",
+      "deleteHint": "Deleting a shelf moves its bottles to the Default shelf.",
+      "deleteShelf": "Delete shelf"
+    },
+    "shelfNew": {
+      "backToShelves": "← Shelf list",
+      "heading": "Create a new shelf",
+      "nameLabel": "Shelf name",
+      "namePlaceholder": "e.g. Home bar · Wishlist · Aging",
+      "themeLabel": "Theme",
+      "publicLabel": "Public (visible on your profile to other users)",
+      "create": "Create shelf"
+    },
+    "addPhoto": {
+      "backToShelves": "← My shelves",
+      "heading": "Add bottle photo",
+      "subtitle": "Line the bottle up in the guide → auto background removal → add to shelf",
+      "cameraErrorPrefix": "Can't open the camera: ",
+      "cameraErrorFallback": "Can't open the camera.",
+      "cameraErrorFallbackHint": "Pick from the gallery instead.",
+      "pickFromGallery": "Pick a photo",
+      "pickAria": "Pick from gallery",
+      "shoot": "Shoot",
+      "capturedAlt": "captured",
+      "retake": "Retake",
+      "removeBg": "Remove background",
+      "removingLine1": "Removing background...",
+      "removingLine2": "First run may be slow — the model is downloading",
+      "removedAlt": "background removed",
+      "removeFail": "Background removal failed",
+      "savingLine": "Saving...",
+      "chooseShelfLabel": "Which shelf?",
+      "baseShelfChip": "🪵 Default",
+      "newShelfChip": "+ New shelf",
+      "chooseBottlingLabel": "Which bottling?",
+      "bottlingPlaceholder": "Macallan 12...",
+      "searching": "Searching...",
+      "distilleryUnknown": "Unknown distillery",
+      "emptyResults": "No results · ",
+      "registerNew": "Register a new bottling",
+      "putOnShelf": "Put on shelf",
+      "guideHint": "Align the bottle to the guide"
+    }
   },
   "tasting": {
     "list": {

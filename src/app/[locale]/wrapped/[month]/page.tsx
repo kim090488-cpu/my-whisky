@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight, Heart, MessageCircle, Sparkles } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   loadWrappedMonth,
@@ -16,6 +17,7 @@ export const dynamic = "force-dynamic";
 type Params = Promise<{ month: string }>;
 
 export default async function WrappedPage({ params }: { params: Params }) {
+  const t = await getTranslations("wrapped");
   const { month } = await params;
   const parsed = parseMonth(month);
   if (!parsed) notFound();
@@ -39,38 +41,39 @@ export default async function WrappedPage({ params }: { params: Params }) {
 
       <header className="mt-4">
         <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-          월별 회고
+          {t("eyebrow")}
         </p>
-        <h1 className="mt-1 font-serif text-4xl tracking-tight">{wrapped.monthLabel} 회고</h1>
+        <h1 className="mt-1 font-serif text-4xl tracking-tight">{wrapped.monthLabel} {t("headingSuffix")}</h1>
         <p className="mt-1 text-xs text-muted-foreground/70">{parsed.month}</p>
       </header>
 
       {isFuture ? (
-        <EmptyState message="아직 오지 않은 달이에요." />
+        <EmptyState message={t("futureEmpty")} browseLabel={t("browseNotes")} />
       ) : !wrapped.hasData ? (
         <EmptyState
           message={
             parsed.month === currentMonth
-              ? "이번 달 아직 노트를 쌓지 않았어요."
-              : "이 달에는 노트가 없어요."
+              ? t("currentEmpty")
+              : t("pastEmpty")
           }
+          browseLabel={t("browseNotes")}
         />
       ) : (
         <>
-          <StatsGrid wrapped={wrapped} />
+          <StatsGrid wrapped={wrapped} t={t} />
 
           {wrapped.topPick && (
             <HighlightCard
-              tag="이 달의 픽"
+              tag={t("tagTopPick")}
               accent="amber"
               note={wrapped.topPick}
-              subtitle={`${wrapped.topPick.score}점`}
+              subtitle={t("topPickScore", { score: wrapped.topPick.score })}
             />
           )}
 
           {wrapped.mostLiked && wrapped.mostLiked.likeCount > 0 && (
             <HighlightCard
-              tag="가장 많은 공감"
+              tag={t("tagMostLiked")}
               accent="rose"
               note={wrapped.mostLiked}
               subtitle={
@@ -84,7 +87,7 @@ export default async function WrappedPage({ params }: { params: Params }) {
           {wrapped.flavorTop.length > 0 && (
             <section className="mt-8">
               <h2 className="mb-2 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                이 달 향미
+                {t("sectionFlavors")}
               </h2>
               <div className="flex flex-wrap gap-2">
                 {wrapped.flavorTop.map((f) => (
@@ -93,7 +96,7 @@ export default async function WrappedPage({ params }: { params: Params }) {
                     className="inline-flex items-center gap-2 rounded-lg border border-amber-400/30 bg-amber-400/5 px-3 py-1.5"
                   >
                     <span className="text-sm text-amber-200">{f.label}</span>
-                    <span className="text-xs tabular-nums text-amber-300/80">{f.avg}/10</span>
+                    <span className="text-xs tabular-nums text-amber-300/80">{t("flavorAvg", { avg: f.avg })}</span>
                   </div>
                 ))}
               </div>
@@ -103,10 +106,10 @@ export default async function WrappedPage({ params }: { params: Params }) {
           {(wrapped.topCasks.length > 0 || wrapped.topCountries.length > 0) && (
             <section className="mt-8 grid gap-4 sm:grid-cols-2">
               {wrapped.topCasks.length > 0 && (
-                <DistBox title="자주 만난 캐스크" items={wrapped.topCasks} />
+                <DistBox title={t("sectionCasks")} items={wrapped.topCasks} />
               )}
               {wrapped.topCountries.length > 0 && (
-                <DistBox title="자주 만난 국가" items={wrapped.topCountries} />
+                <DistBox title={t("sectionCountries")} items={wrapped.topCountries} />
               )}
             </section>
           )}
@@ -115,14 +118,14 @@ export default async function WrappedPage({ params }: { params: Params }) {
             <section className="mt-8 flex flex-wrap gap-4 rounded-xl border border-border bg-card/40 p-4 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <Heart className="size-4 text-rose-400" />
-                받은 좋아요{" "}
+                {t("totalLikesLabel")}{" "}
                 <span className="font-semibold text-foreground tabular-nums">
                   {wrapped.totalLikes.toLocaleString()}
                 </span>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <MessageCircle className="size-4 text-sky-400" />
-                받은 댓글{" "}
+                {t("totalCommentsLabel")}{" "}
                 <span className="font-semibold text-foreground tabular-nums">
                   {wrapped.totalComments.toLocaleString()}
                 </span>
@@ -174,24 +177,24 @@ function MonthNav({
   );
 }
 
-function StatsGrid({ wrapped }: { wrapped: WrappedMonth }) {
+function StatsGrid({ wrapped, t }: { wrapped: WrappedMonth; t: (key: string) => string }) {
   return (
     <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <StatBox label="노트" value={wrapped.count.toLocaleString()} suffix="잔" />
+      <StatBox label={t("stats.notes")} value={wrapped.count.toLocaleString()} suffix={t("stats.notesSuffix")} />
       <StatBox
-        label="평균 점수"
+        label={t("stats.avg")}
         value={wrapped.avgScore !== null ? wrapped.avgScore.toFixed(1) : "—"}
         accent
       />
       <StatBox
-        label="재구매"
+        label={t("stats.rebuy")}
         value={wrapped.buybackPct !== null ? String(wrapped.buybackPct) : "—"}
         suffix={wrapped.buybackPct !== null ? "%" : undefined}
       />
       <StatBox
-        label="새로 만남"
+        label={t("stats.newBottles")}
         value={wrapped.newBottlingCount.toLocaleString()}
-        suffix={wrapped.newBottlingCount > 0 ? "종" : undefined}
+        suffix={wrapped.newBottlingCount > 0 ? t("stats.newSuffix") : undefined}
       />
     </section>
   );
@@ -285,7 +288,7 @@ function DistBox({
   );
 }
 
-function EmptyState({ message }: { message: string }) {
+function EmptyState({ message, browseLabel }: { message: string; browseLabel: string }) {
   return (
     <div className="mt-10 rounded-xl border border-dashed border-border bg-card/30 p-10 text-center">
       <p className="text-sm text-muted-foreground">{message}</p>
@@ -293,7 +296,7 @@ function EmptyState({ message }: { message: string }) {
         href="/tastings"
         className="mt-3 inline-block text-xs text-primary hover:underline"
       >
-        노트 둘러보기 →
+        {browseLabel}
       </Link>
     </div>
   );

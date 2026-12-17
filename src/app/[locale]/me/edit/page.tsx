@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileEditForm } from "./profile-edit-form";
 
 export const dynamic = "force-dynamic";
 
 export default async function MeEditPage() {
+  const t = await getTranslations("me");
   const supabase = await createClient();
   const {
     data: { user },
@@ -21,11 +23,13 @@ export default async function MeEditPage() {
   return (
     <main className="mx-auto max-w-xl px-4 py-8">
       <Link href="/me" className="text-sm text-neutral-500 hover:text-neutral-300">
-        ← 내 페이지
+        {t("backToMe")}
       </Link>
-      <h1 className="mt-3 text-2xl font-semibold">프로필 편집</h1>
+      <h1 className="mt-3 text-2xl font-semibold">{t("edit.heading")}</h1>
       <p className="mt-1 text-sm text-neutral-500">
-        username은 공개 프로필 URL이 돼요 (예: <span className="text-neutral-300">/profile/&lt;username&gt;</span>).
+        {t.rich("edit.desc", {
+          path: (chunks) => <span className="text-neutral-300">{chunks}</span>,
+        })}
       </p>
 
       <div className="mt-8">

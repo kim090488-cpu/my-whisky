@@ -2,20 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, Clock } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { getBlogPost, getAllBlogSlugs, categoryLabel } from "@/lib/blog/posts";
 import { renderBlogBody } from "@/lib/blog/render";
 import { ShareButton } from "@/components/share-button";
 
-type Params = Promise<{ slug: string }>;
+type Params = Promise<{ slug: string; locale: string }>;
 
 export async function generateStaticParams() {
   return getAllBlogSlugs().map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { slug } = await params;
+  const { slug, locale } = await params;
   const post = getBlogPost(slug);
-  if (!post) return { title: "글을 찾을 수 없어요" };
+  const t = await getTranslations({ locale, namespace: "blog" });
+  if (!post) return { title: t("notFoundTitle") };
 
   const url = `https://dswhiskey.com/blog/${slug}`;
   return {
@@ -44,6 +46,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
   const { slug } = await params;
   const post = getBlogPost(slug);
   if (!post) notFound();
+  const t = await getTranslations("blog");
 
   const articleLd = {
     "@context": "https://schema.org",
@@ -64,8 +67,8 @@ export default async function BlogPostPage({ params }: { params: Params }) {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "홈", item: "https://dswhiskey.com/" },
-      { "@type": "ListItem", position: 2, name: "블로그", item: "https://dswhiskey.com/blog" },
+      { "@type": "ListItem", position: 1, name: t("breadcrumbHome"), item: "https://dswhiskey.com/" },
+      { "@type": "ListItem", position: 2, name: t("breadcrumbBlog"), item: "https://dswhiskey.com/blog" },
       { "@type": "ListItem", position: 3, name: post.title },
     ],
   };
@@ -86,7 +89,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
         className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ChevronLeft className="size-3.5" />
-        블로그
+        {t("breadcrumbBlog")}
       </Link>
 
       <header className="mt-6 border-b border-border pb-8">
@@ -97,7 +100,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
           <time>{post.date}</time>
           <span className="inline-flex items-center gap-1">
             <Clock className="size-3" />
-            {post.readingMinutes}분
+            {t("readingMinutes", { min: post.readingMinutes })}
           </span>
         </div>
         <h1 className="mt-4 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
@@ -133,20 +136,23 @@ export default async function BlogPostPage({ params }: { params: Params }) {
 
       <footer className="mt-16 border-t border-border/60 pt-8">
         <p className="text-sm text-muted-foreground">
-          이 글이 유용했다면{" "}
-          <a
-            href="https://instagram.com/ds.whiskey"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary underline underline-offset-4"
-          >
-            @ds.whiskey
-          </a>
-          를 팔로우하거나{" "}
-          <Link href="/signup" className="text-primary underline underline-offset-4">
-            가입
-          </Link>
-          해서 테이스팅 노트를 시작해보세요.
+          {t.rich("footerLine", {
+            ig: (chunks) => (
+              <a
+                href="https://instagram.com/ds.whiskey"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary underline underline-offset-4"
+              >
+                {chunks}
+              </a>
+            ),
+            signup: (chunks) => (
+              <Link href="/signup" className="text-primary underline underline-offset-4">
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       </footer>
     </main>

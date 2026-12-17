@@ -455,6 +455,10 @@
       "backToShelves": "← {name}의 선반 목록",
       "subtitle": "{name} · {theme} · {count}병",
       "edit": "편집"
+    },
+    "thumb": {
+      "empty": "비어있음",
+      "bottlesCount": "{count}병"
     }
   },
   "profile": {
@@ -463,6 +467,38 @@
     "following": "팔로잉",
     "joinedSuffix": "가입",
     "blockedNotice": "차단한 사용자입니다. 상단 \"차단됨\" 버튼으로 차단을 해제할 수 있어요.",
+    "followList": {
+      "metaTitleFollowers": "@{username}의 팔로워 · my-whisky",
+      "metaTitleFollowing": "@{username}의 팔로잉 · my-whisky",
+      "headingFollowers": "팔로워",
+      "headingFollowing": "팔로잉",
+      "emptyFollowers": "아직 팔로워가 없어요.",
+      "emptyFollowing": "아직 팔로잉이 없어요."
+    },
+    "shelfPreview": {
+      "heading": "선반장",
+      "bottlesCount": "({count}병)",
+      "viewAll": "전체 보기 →"
+    },
+    "shelfList": {
+      "notFoundTitle": "선반장을 찾을 수 없어요",
+      "metaTitle": "{name}의 선반장 · ds.whiskey",
+      "metaDesc": "{name}님이 소장 중인 위스키 보틀들",
+      "metaOgDesc": "{name}님의 위스키 선반장",
+      "backToProfile": "← {name} 프로필",
+      "heading": "{name}의 선반장",
+      "summary": "공개 선반 {shelves}개 · {bottles}병",
+      "manageMine": "내 선반 관리",
+      "emptySelf": "아직 공개 선반이 없어요.",
+      "emptyOther": "{name}님이 아직 공개 선반을 만들지 않았어요."
+    },
+    "shelfOg": {
+      "alt": "ds.whiskey 선반장",
+      "ownedSuffix": "{count}병 소장",
+      "heading": "{name}의 선반장",
+      "subheading": "위스키 컬렉션",
+      "empty": "보틀을 모아보세요"
+    },
     "stats": {
       "myNotes": "내 노트",
       "publicNotes": "공개 노트",
@@ -900,7 +936,321 @@
     "footerNote": "변경사항은 저장 후 새 알림부터 반영돼요.",
     "save": "저장",
     "pending": "저장 중…",
-    "saved": "저장됐어요."
+    "saved": "저장됐어요.",
+    "inbox": {
+      "metaTitle": "알림 · my-whisky",
+      "heading": "알림",
+      "countLine": "{kind} · {count}개",
+      "settings": "설정",
+      "settingsAria": "알림 설정",
+      "emptyAll": "아직 도착한 알림이 없어요.",
+      "emptyKind": "{kind} 알림이 없어요.",
+      "kind": {
+        "all": "전체",
+        "like": "좋아요",
+        "comment": "댓글",
+        "follow": "팔로우"
+      },
+      "fallbackActor": "누군가",
+      "msgLike": "<strong>{actor}</strong>님이 회원님의 노트를 좋아합니다.",
+      "msgCommentOnNote": "<strong>{actor}</strong>님이 회원님의 노트에 댓글을 남겼습니다",
+      "msgCommentOnReply": "<strong>{actor}</strong>님이 회원님의 댓글에 댓글을 남겼습니다",
+      "msgCommentBodySuffix": ": <quoted>“{body}”</quoted>",
+      "msgFollow": "<strong>{actor}</strong>님이 회원님을 팔로우했습니다.",
+      "time": {
+        "justNow": "방금",
+        "minutesAgo": "{n}분 전",
+        "hoursAgo": "{n}시간 전",
+        "daysAgo": "{n}일 전"
+      }
+    }
+  },
+  "curator": {
+    "metaTitle": "AI 큐레이터 · my-whisky",
+    "metaDesc": "예산·취향·용도를 알려주면 맞춤 위스키를 추천해드립니다.",
+    "heading": "AI 큐레이터",
+    "subheading": "예산·취향·용도를 알려주면 카탈로그에서 맞춤 추천을 도와드려요.",
+    "remaining": "오늘 남은 {remaining}/{total}",
+    "remainingTitle": "오늘 하루 {total}건 중 {used}건 사용",
+    "chat": {
+      "resetConfirm": "지금까지 나눈 대화를 모두 지울까요?",
+      "emptyTitle": "위스키 큐레이터에게 물어보세요",
+      "emptyDesc": "예산·취향·용도를 알려주면 맞춤 추천을 도와드려요.",
+      "inputPlaceholder": "예: 아일라 스타일 추천",
+      "resetAria": "대화 초기화",
+      "sendAria": "보내기",
+      "matchesLabel": "언급된 위스키 · 클릭하면 상세로",
+      "suggestedPrompts": {
+        "s1": "10만원 이하 입문 스카치 3개 추천",
+        "s2": "선물용 위스키 추천 (30만원대)",
+        "s3": "피트 강한 아일라 스타일 추천",
+        "s4": "가성비 좋은 셰리 캐스크",
+        "s5": "위스키 초보인데 뭘로 시작할까요?"
+      }
+    }
+  },
+  "picks": {
+    "home": "홈",
+    "heading": "맞춤 추천",
+    "subtitle": "시나리오별로 골라봤어요. 후기가 모일수록 정확해집니다.",
+    "filterRegionLabel": "지역",
+    "filterFlavorLabel": "향미",
+    "filterAll": "전체",
+    "clearFilters": "필터 초기화",
+    "emptyFiltered": "선택한 필터에 맞는 보틀링이 없어요. 필터를 조정해보세요.",
+    "emptyNoSignal": "아직 신호가 모이지 않았어요.",
+    "country": {
+      "scotland": "스카치",
+      "japan": "재패니즈",
+      "usa": "아메리칸",
+      "ireland": "아이리시",
+      "taiwan": "타이완",
+      "south_korea": "국산"
+    },
+    "sections": {
+      "rebuyTitle": "다시 사고 싶은 위스키",
+      "rebuySubtitle": "재구매율이 높다는 건 후회 없는 선택 · 후기 {min}개 이상",
+      "beginnerTitle": "처음이라면",
+      "beginnerSubtitle": "입문자에게 추천한다는 후기가 가장 많이 모인 보틀링",
+      "intermediateTitle": "중급자에게",
+      "intermediateSubtitle": "위스키에 익숙한 사람들이 중급자용으로 추천한 보틀링",
+      "expertTitle": "전문가에게",
+      "expertSubtitle": "전문가급이 꼽은 깊이 있는 보틀링",
+      "giftTitle": "선물하기 좋은",
+      "giftSubtitle": "선물용으로 추천받은 보틀링",
+      "valueTitle": "가성비 갑",
+      "valueSubtitle": "가격 대비 만족도 4점 이상 · 후기 {min}개 이상"
+    }
+  },
+  "ranking": {
+    "metaTitle": "랭킹 · my-whisky",
+    "metaDesc": "트렌딩 테이스팅 노트, 탑 리뷰어, 인기 보틀링·증류소",
+    "heading": "랭킹",
+    "subtitle": "커뮤니티가 만든 흐름 — 평균 점수는 공개 노트 기준",
+    "sections": {
+      "trendingTitle": "🔥 트렌딩 노트",
+      "trendingHint": "최근 7일 좋아요 가중",
+      "trendingEmpty": "아직 좋아요가 쌓인 노트가 없어요.",
+      "reviewersTitle": "👑 탑 리뷰어",
+      "reviewersHint": "받은 좋아요 기준",
+      "reviewersEmpty": "아직 충분한 노트를 작성한 사용자가 없어요.",
+      "reviewerNotes": "노트 {count}",
+      "reviewerAvg": "평균 {avg}",
+      "reviewerLikes": "♡ {count}",
+      "reviewerFollowers": "팔로워",
+      "bottlingsTitle": "인기 보틀링",
+      "bottlingsHint": "평균 점수 + 노트 수",
+      "bottlingsEmpty": "아직 평가된 보틀링이 없어요.",
+      "distilleriesTitle": "🏭 인기 증류소",
+      "distilleriesHint": "노트 수 기준",
+      "distilleriesEmpty": "아직 노트가 쌓인 증류소가 없어요.",
+      "distilleryNotes": "노트 {count}",
+      "distilleryAvg": "평균 {avg}",
+      "segmentsTitle": "취향별 랭킹",
+      "segmentsHint": "세그먼트 · 최소 {min}개 노트",
+      "segSherryTitle": "🍷 셰리캐스크 top",
+      "segSherryHint": "셰리 오크",
+      "segBourbonTitle": "🌾 버번캐스크 top",
+      "segBourbonHint": "버번 배럴",
+      "segHighAgeTitle": "🕰️ 고숙성 top",
+      "segHighAgeHint": "{age}년+",
+      "segValueTitle": "💸 가성비 top",
+      "segValueHint": "가성비 {min}점 이상"
+    }
+  },
+  "wrapped": {
+    "eyebrow": "월별 회고",
+    "headingSuffix": "회고",
+    "futureEmpty": "아직 오지 않은 달이에요.",
+    "currentEmpty": "이번 달 아직 노트를 쌓지 않았어요.",
+    "pastEmpty": "이 달에는 노트가 없어요.",
+    "browseNotes": "노트 둘러보기 →",
+    "stats": {
+      "notes": "노트",
+      "notesSuffix": "잔",
+      "avg": "평균 점수",
+      "rebuy": "재구매",
+      "newBottles": "새로 만남",
+      "newSuffix": "종"
+    },
+    "tagTopPick": "이 달의 픽",
+    "tagMostLiked": "가장 많은 공감",
+    "topPickScore": "{score}점",
+    "sectionFlavors": "이 달 향미",
+    "flavorAvg": "{avg}/10",
+    "sectionCasks": "자주 만난 캐스크",
+    "sectionCountries": "자주 만난 국가",
+    "totalLikesLabel": "받은 좋아요",
+    "totalCommentsLabel": "받은 댓글"
+  },
+  "blog": {
+    "eyebrow": "블로그",
+    "metaTitle": "블로그",
+    "metaDesc": "ds.whiskey가 전하는 위스키 가이드·입문 팁·서비스 소식",
+    "heading": "위스키를 더 깊이 즐기는 법",
+    "intro": "위스키 가이드·입문 팁·서비스 소식을 정리해요.",
+    "empty": "아직 글이 없어요.",
+    "readingMinutes": "{min}분",
+    "notFoundTitle": "글을 찾을 수 없어요",
+    "breadcrumbHome": "홈",
+    "breadcrumbBlog": "블로그",
+    "footerLine": "이 글이 유용했다면 <ig>@ds.whiskey</ig>를 팔로우하거나 <signup>가입</signup>해서 테이스팅 노트를 시작해보세요."
+  },
+  "me": {
+    "fallbackDisplayName": "사용자",
+    "followers": "팔로워",
+    "following": "팔로잉",
+    "actions": {
+      "publicProfile": "내 공개 프로필",
+      "feed": "피드",
+      "editProfile": "프로필 편집",
+      "notificationSettings": "알림 설정",
+      "feedback": "문의·건의",
+      "changePassword": "비밀번호 변경"
+    },
+    "statLabels": {
+      "tasting": "테이스팅"
+    },
+    "tasteSummaryHeading": "내 취향 요약",
+    "tasteSummaryEmpty": "노트를 5개 이상 쌓으면 취향 태그가 자동으로 생겨요.",
+    "tiles": {
+      "collection": "내 컬렉션",
+      "shelves": "내 선반",
+      "tastings": "내 테이스팅 노트",
+      "wrappedThisMonth": "이번 달 회고"
+    },
+    "deleteAccount": "계정 삭제",
+    "backToMe": "← 내 페이지",
+    "edit": {
+      "heading": "프로필 편집",
+      "desc": "username은 공개 프로필 URL이 돼요 (예: <path>/profile/&lt;username&gt;</path>).",
+      "fields": {
+        "usernameLabel": "아이디",
+        "usernameHint": "3~30자, 한글·영문 소문자·숫자·언더스코어(_) — 공개 URL이 됨",
+        "displayLabel": "닉네임",
+        "displayHint": "다른 사용자에게 보여지는 이름 (선택)",
+        "bioLabel": "소개",
+        "bioHint": "300자 이내"
+      },
+      "save": "저장",
+      "saving": "저장 중…",
+      "saved": "저장됐어요.",
+      "viewPublic": "내 공개 프로필 보기 →"
+    },
+    "feed": {
+      "heading": "피드",
+      "subtitle": "팔로우한 사람들의 최근 테이스팅 노트",
+      "emptyNoFollows": "아직 팔로우하는 사람이 없어요. <link>카탈로그</link>에서 마음에 드는 노트의 작성자를 팔로우해보세요.",
+      "emptyNoNotes": "팔로우한 사용자들이 아직 노트를 작성하지 않았어요.",
+      "anonymous": "익명",
+      "followersOnly": "팔로워만"
+    },
+    "tastings": {
+      "metaTitle": "내 테이스팅 노트 · my-whisky",
+      "heading": "내 테이스팅 노트",
+      "countLine": "총 {count}개",
+      "filteredSuffix": " (필터됨)",
+      "newNote": "노트",
+      "emptyFiltered": "조건에 맞는 노트가 없어요. 필터를 조정해보세요.",
+      "emptyIntro": "아직 테이스팅 노트가 없어요. ",
+      "emptyCatalogCta": "위스키",
+      "emptyAfterCta": "를 골라보세요."
+    }
+  },
+  "collection": {
+    "metaTitleShelves": "내 선반장 · ds.whiskey",
+    "metaTitleBaseShelf": "기본 선반 · ds.whiskey",
+    "metaTitleShelf": "{name} · ds.whiskey",
+    "metaTitleShelfFallback": "선반 · ds.whiskey",
+    "metaTitleShelfEdit": "{name} 편집 · ds.whiskey",
+    "metaTitleShelfEditFallback": "선반 편집 · ds.whiskey",
+    "metaTitleNewShelf": "새 선반 · ds.whiskey",
+    "metaTitleAddPhoto": "보틀 사진 올리기 · ds.whiskey",
+    "backToMe": "← 내 페이지",
+    "list": {
+      "heading": "내 컬렉션",
+      "count": "{count}개",
+      "viewShelves": "선반 보기",
+      "deleteItem": "삭제",
+      "priceLabel": "{price}원",
+      "emptyIntro": "아직 컬렉션이 비어있어요. ",
+      "emptyAddFromCatalog": "카탈로그에서 추가"
+    },
+    "shelvesList": {
+      "backToMe": "← 내 페이지",
+      "heading": "내 선반장",
+      "summary": "선반 {shelves}개 · 총 {bottles}병",
+      "viewList": "리스트 보기",
+      "baseName": "기본",
+      "createNew": "새 선반 만들기"
+    },
+    "shelfDetail": {
+      "backToShelves": "← 선반 목록",
+      "baseName": "기본",
+      "subtitle": "{theme} · {count}병",
+      "addPhoto": "+ 사진 올리기",
+      "edit": "편집",
+      "badgePublic": "공개",
+      "badgePrivate": "비공개",
+      "publicLineOn": "이 선반은 커뮤니티에서 볼 수 있어요",
+      "publicLineOff": "나만 볼 수 있어요",
+      "publicDescOn": "비공개로 바꾸면 커뮤니티 목록·보틀링 상세에서 즉시 사라집니다",
+      "publicDescOff": "공개하면 /community/shelves 에 노출됩니다",
+      "toToPrivate": "비공개로",
+      "toToPublic": "공개로",
+      "emptyShelf": "선반이 비어있어요.",
+      "emptyShelfCta": "📷 이 선반에 사진으로 올리기 →",
+      "emptyDefaultCta": "첫 보틀 올리기 →"
+    },
+    "shelfEdit": {
+      "backToShelf": "← 선반으로",
+      "heading": "선반 편집",
+      "nameLabel": "선반 이름",
+      "themeLabel": "테마",
+      "publicLabel": "공개 (다른 유저가 내 프로필에서 볼 수 있어요)",
+      "save": "저장",
+      "deleteHint": "선반을 삭제해도 안의 보틀은 '기본 선반'으로 이동돼요.",
+      "deleteShelf": "선반 삭제"
+    },
+    "shelfNew": {
+      "backToShelves": "← 선반 목록",
+      "heading": "새 선반 만들기",
+      "nameLabel": "선반 이름",
+      "namePlaceholder": "예: 홈바 · 위시리스트 · 숙성중",
+      "themeLabel": "테마",
+      "publicLabel": "공개 (다른 유저가 내 프로필에서 볼 수 있어요)",
+      "create": "선반 만들기"
+    },
+    "addPhoto": {
+      "backToShelves": "← 내 선반장",
+      "heading": "보틀 사진 올리기",
+      "subtitle": "가이드에 병을 맞춰 촬영 → 배경 자동 제거 → 선반에 추가",
+      "cameraErrorPrefix": "카메라를 열 수 없어요: ",
+      "cameraErrorFallback": "카메라를 열 수 없어요.",
+      "cameraErrorFallbackHint": "대신 갤러리에서 선택해주세요.",
+      "pickFromGallery": "사진 선택",
+      "pickAria": "갤러리에서 선택",
+      "shoot": "촬영",
+      "capturedAlt": "촬영",
+      "retake": "다시 찍기",
+      "removeBg": "배경 제거하기",
+      "removingLine1": "배경 제거 중...",
+      "removingLine2": "첫 실행은 모델 다운로드로 느릴 수 있어요",
+      "removedAlt": "배경 제거됨",
+      "removeFail": "배경 제거 실패",
+      "savingLine": "저장 중...",
+      "chooseShelfLabel": "어느 선반에 올릴까요?",
+      "baseShelfChip": "🪵 기본",
+      "newShelfChip": "+ 새 선반",
+      "chooseBottlingLabel": "어느 보틀링인가요?",
+      "bottlingPlaceholder": "맥캘란 12년...",
+      "searching": "검색 중...",
+      "distilleryUnknown": "증류소 미상",
+      "emptyResults": "결과 없음 · ",
+      "registerNew": "새 보틀링 등록하기",
+      "putOnShelf": "선반에 올리기",
+      "guideHint": "병을 가이드에 맞춰주세요"
+    }
   },
   "tasting": {
     "list": {

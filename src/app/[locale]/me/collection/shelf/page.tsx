@@ -1,13 +1,23 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { ShelfThumbnail } from "./_shelf";
 import type { ShelfBottle } from "./_types";
 import type { ShelfTheme } from "@/types/database";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "내 선반장 · ds.whiskey" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "collection" });
+  return { title: t("metaTitleShelves") };
+}
 
 const BASE_SHELF_ID = "base"; // shelf_id=null 아이템 가상 묶음
 
@@ -21,6 +31,7 @@ type ShelfRow = {
 };
 
 export default async function CollectionShelvesPage() {
+  const t = await getTranslations("collection");
   const supabase = await createClient();
   const {
     data: { user },
@@ -91,7 +102,7 @@ export default async function CollectionShelvesPage() {
   if (baseBottles.length > 0 || userShelves.length === 0) {
     shelves.push({
       id: BASE_SHELF_ID,
-      name: "기본",
+      name: t("shelvesList.baseName"),
       theme: "wood",
       bottles: baseBottles,
       count: baseBottles.length,
@@ -115,20 +126,20 @@ export default async function CollectionShelvesPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">
       <Link href="/me" className="text-sm text-muted-foreground hover:text-foreground">
-        ← 내 페이지
+        {t("shelvesList.backToMe")}
       </Link>
       <div className="mt-3 flex items-start justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl tracking-tight">내 선반장</h1>
+          <h1 className="font-serif text-3xl tracking-tight">{t("shelvesList.heading")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            선반 {shelves.length}개 · 총 {items.length}병
+            {t("shelvesList.summary", { shelves: shelves.length, bottles: items.length })}
           </p>
         </div>
         <Link
           href="/me/collection"
           className="shrink-0 rounded-md border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
         >
-          리스트 보기
+          {t("shelvesList.viewList")}
         </Link>
       </div>
 
@@ -151,7 +162,7 @@ export default async function CollectionShelvesPage() {
           <div className="rounded-full border border-current p-2">
             <Plus className="size-5" />
           </div>
-          <div className="text-xs">새 선반 만들기</div>
+          <div className="text-xs">{t("shelvesList.createNew")}</div>
         </Link>
       </div>
     </main>

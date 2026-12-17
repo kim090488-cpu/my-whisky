@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { bottlingImageUrl, collectionCutoutUrl } from "@/lib/uploads/storage";
 import { SHELF_THEMES } from "@/lib/shelves/theme";
 import type { ShelfTheme } from "@/types/database";
@@ -7,7 +8,7 @@ import type { ShelfBottle } from "./_types";
 const PER_SHELF = 7;
 const MIN_SHELVES = 3;
 
-export function Shelf({
+export async function Shelf({
   bottles,
   theme = "wood",
   emptyHref,
@@ -18,6 +19,7 @@ export function Shelf({
   emptyHref?: string;
   emptyLabel?: string;
 }) {
+  const t = await getTranslations("collection.shelfDetail");
   const spec = SHELF_THEMES[theme];
   const rows: ShelfBottle[][] = [];
   for (let i = 0; i < bottles.length; i += PER_SHELF) {
@@ -33,12 +35,12 @@ export function Shelf({
       {isEmpty && emptyHref && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="pointer-events-auto rounded-lg border border-border/60 bg-background/80 px-5 py-4 text-center backdrop-blur">
-            <p className="text-sm text-muted-foreground">선반이 비어있어요.</p>
+            <p className="text-sm text-muted-foreground">{t("emptyShelf")}</p>
             <Link
               href={emptyHref}
               className="mt-2 inline-block text-sm text-primary hover:underline"
             >
-              {emptyLabel ?? "첫 보틀 올리기 →"}
+              {emptyLabel ?? t("emptyDefaultCta")}
             </Link>
           </div>
         </div>
@@ -130,7 +132,7 @@ function BottleSvg({ name, heightCls }: { name: string; heightCls: string }) {
 }
 
 // ─── 썸네일 (목록 뷰용) ──────────────────────────────────────────
-export function ShelfThumbnail({
+export async function ShelfThumbnail({
   bottles,
   theme,
   name,
@@ -145,6 +147,10 @@ export function ShelfThumbnail({
   href: string;
   isPublic?: boolean | null;
 }) {
+  const [tThumb, tPublic] = await Promise.all([
+    getTranslations("shelf.thumb"),
+    getTranslations("collection.shelfDetail"),
+  ]);
   const spec = SHELF_THEMES[theme];
   // 2단 썸네일 — 각 단 4개까지
   const row1 = bottles.slice(0, 4);
@@ -164,7 +170,7 @@ export function ShelfThumbnail({
               : "border-border bg-background/70 text-muted-foreground")
           }
         >
-          {isPublic ? "공개" : "비공개"}
+          {isPublic ? tPublic("badgePublic") : tPublic("badgePrivate")}
         </span>
       )}
       <div className="p-3">
@@ -175,7 +181,7 @@ export function ShelfThumbnail({
                 <ThumbBottle key={b.itemId} bottle={b} />
               ))}
               {row.length === 0 && i === 0 && (
-                <span className="text-[10px] text-muted-foreground/60">비어있음</span>
+                <span className="text-[10px] text-muted-foreground/60">{tThumb("empty")}</span>
               )}
             </div>
             <div className={`mt-0.5 h-1 rounded-sm ${spec.plankCls}`} />
@@ -192,7 +198,7 @@ export function ShelfThumbnail({
             <div className="text-[10px] text-muted-foreground">{spec.label}</div>
           </div>
           <div className="shrink-0 text-xs tabular-nums text-muted-foreground">
-            {count}병
+            {tThumb("bottlesCount", { count })}
           </div>
         </div>
       </div>

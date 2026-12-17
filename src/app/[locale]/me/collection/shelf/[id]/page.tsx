@@ -1,5 +1,7 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { Shelf } from "../_shelf";
 import { SHELF_THEMES } from "@/lib/shelves/theme";
@@ -15,11 +17,12 @@ export const dynamic = "force-dynamic";
 
 const BASE_SHELF_ID = "base";
 
-type Params = Promise<{ id: string }>;
+type Params = Promise<{ id: string; locale: string }>;
 
-export async function generateMetadata({ params }: { params: Params }) {
-  const { id } = await params;
-  if (id === BASE_SHELF_ID) return { title: "기본 선반 · ds.whiskey" };
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { id, locale } = await params;
+  const t = await getTranslations({ locale, namespace: "collection" });
+  if (id === BASE_SHELF_ID) return { title: t("metaTitleBaseShelf") };
 
   const supabase = await createClient();
   const { data } = await supabase
@@ -27,10 +30,15 @@ export async function generateMetadata({ params }: { params: Params }) {
     .select("name")
     .eq("id", id)
     .maybeSingle();
-  return { title: `${data?.name ?? "선반"} · ds.whiskey` };
+  return {
+    title: data?.name
+      ? t("metaTitleShelf", { name: data.name })
+      : t("metaTitleShelfFallback"),
+  };
 }
 
 export default async function ShelfDetailPage({ params }: { params: Params }) {
+  const t = await getTranslations("collection.shelfDetail");
   const { id } = await params;
   const supabase = await createClient();
   const {
@@ -39,7 +47,7 @@ export default async function ShelfDetailPage({ params }: { params: Params }) {
   if (!user) redirect(`/login?next=/me/collection/shelf/${id}`);
 
   const isBase = id === BASE_SHELF_ID;
-  let shelfName = "기본";
+  let shelfName = t("baseName");
   let theme: ShelfTheme = "wood";
   let isPublic = false;
 
@@ -102,7 +110,7 @@ export default async function ShelfDetailPage({ params }: { params: Params }) {
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">
       <Link href="/me/collection/shelf" className="text-sm text-muted-foreground hover:text-foreground">
-        ← 선반 목록
+        {t("backToShelves")}
       </Link>
       <div className="mt-3 flex items-start justify-between gap-4">
         <div className="min-w-0">
@@ -111,7 +119,7 @@ export default async function ShelfDetailPage({ params }: { params: Params }) {
             {shelfName}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {spec.label} · {bottles.length}병
+            {t("subtitle", { theme: spec.label, count: bottles.length })}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -119,14 +127,14 @@ export default async function ShelfDetailPage({ params }: { params: Params }) {
             href={`/me/collection/add-photo?shelf_id=${id}`}
             className="rounded-md border border-border bg-card px-3 py-1.5 text-xs text-primary transition-colors hover:border-primary/60"
           >
-            + 사진 올리기
+            {t("addPhoto")}
           </Link>
           {!isBase && (
             <Link
               href={`/me/collection/shelf/${id}/edit`}
               className="rounded-md border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
-              편집
+              {t("edit")}
             </Link>
           )}
         </div>
@@ -154,18 +162,18 @@ export default async function ShelfDetailPage({ params }: { params: Params }) {
                     : "border-border text-muted-foreground")
                 }
               >
-                {isPublic ? "공개" : "비공개"}
+                {isPublic ? t("badgePublic") : t("badgePrivate")}
               </span>
               <span className="text-xs text-foreground">
                 {isPublic
-                  ? "이 선반은 커뮤니티에서 볼 수 있어요"
-                  : "나만 볼 수 있어요"}
+                  ? t("publicLineOn")
+                  : t("publicLineOff")}
               </span>
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">
               {isPublic
-                ? "비공개로 바꾸면 커뮤니티 목록·보틀링 상세에서 즉시 사라집니다"
-                : "공개하면 /community/shelves 에 노출됩니다"}
+                ? t("publicDescOn")
+                : t("publicDescOff")}
             </p>
           </div>
           <button
@@ -177,7 +185,7 @@ export default async function ShelfDetailPage({ params }: { params: Params }) {
                 : "border-amber-400/60 bg-amber-400/20 text-amber-200 hover:bg-amber-400/30")
             }
           >
-            {isPublic ? "비공개로" : "공개로"}
+            {isPublic ? t("toToPrivate") : t("toToPublic")}
           </button>
         </form>
       )}
@@ -187,7 +195,7 @@ export default async function ShelfDetailPage({ params }: { params: Params }) {
           bottles={bottles}
           theme={theme}
           emptyHref={`/me/collection/add-photo?shelf_id=${id}`}
-          emptyLabel="📷 이 선반에 사진으로 올리기 →"
+          emptyLabel={t("emptyShelfCta")}
         />
       </div>
     </main>

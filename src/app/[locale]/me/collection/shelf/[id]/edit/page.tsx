@@ -1,21 +1,29 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { updateShelf, deleteShelf } from "@/lib/shelves/actions";
 import { SHELF_THEMES, SHELF_THEME_LIST } from "@/lib/shelves/theme";
 
 export const dynamic = "force-dynamic";
 
-type Params = Promise<{ id: string }>;
+type Params = Promise<{ id: string; locale: string }>;
 
-export async function generateMetadata({ params }: { params: Params }) {
-  const { id } = await params;
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { id, locale } = await params;
+  const t = await getTranslations({ locale, namespace: "collection" });
   const supabase = await createClient();
   const { data } = await supabase.from("collection_shelves").select("name").eq("id", id).maybeSingle();
-  return { title: `${data?.name ?? "선반"} 편집 · ds.whiskey` };
+  return {
+    title: data?.name
+      ? t("metaTitleShelfEdit", { name: data.name })
+      : t("metaTitleShelfEditFallback"),
+  };
 }
 
 export default async function EditShelfPage({ params }: { params: Params }) {
+  const t = await getTranslations("collection.shelfEdit");
   const { id } = await params;
   const supabase = await createClient();
   const {
@@ -33,16 +41,16 @@ export default async function EditShelfPage({ params }: { params: Params }) {
   return (
     <main className="mx-auto max-w-md px-4 py-8">
       <Link href={`/me/collection/shelf/${id}`} className="text-sm text-muted-foreground hover:text-foreground">
-        ← 선반으로
+        {t("backToShelf")}
       </Link>
-      <h1 className="mt-3 font-serif text-2xl tracking-tight">선반 편집</h1>
+      <h1 className="mt-3 font-serif text-2xl tracking-tight">{t("heading")}</h1>
 
       <form action={updateShelf} className="mt-6 space-y-6">
         <input type="hidden" name="id" value={shelf.id} />
 
         <div>
           <label htmlFor="name" className="text-xs font-medium text-muted-foreground">
-            선반 이름
+            {t("nameLabel")}
           </label>
           <input
             id="name"
@@ -56,7 +64,7 @@ export default async function EditShelfPage({ params }: { params: Params }) {
         </div>
 
         <div>
-          <div className="text-xs font-medium text-muted-foreground">테마</div>
+          <div className="text-xs font-medium text-muted-foreground">{t("themeLabel")}</div>
           <div className="mt-2 grid grid-cols-2 gap-3">
             {SHELF_THEME_LIST.map((theme) => {
               const spec = SHELF_THEMES[theme];
@@ -91,27 +99,27 @@ export default async function EditShelfPage({ params }: { params: Params }) {
             defaultChecked={shelf.is_public}
             className="size-4 accent-primary"
           />
-          <span>공개 (다른 유저가 내 프로필에서 볼 수 있어요)</span>
+          <span>{t("publicLabel")}</span>
         </label>
 
         <button
           type="submit"
           className="w-full rounded-md bg-primary py-3 text-sm font-medium text-primary-foreground"
         >
-          저장
+          {t("save")}
         </button>
       </form>
 
       <form action={deleteShelf} className="mt-8 border-t border-border pt-6">
         <input type="hidden" name="id" value={shelf.id} />
         <p className="text-xs text-muted-foreground">
-          선반을 삭제해도 안의 보틀은 '기본 선반'으로 이동돼요.
+          {t("deleteHint")}
         </p>
         <button
           type="submit"
           className="mt-3 w-full rounded-md border border-rose-900/60 bg-rose-950/20 py-2 text-sm text-rose-300 hover:bg-rose-950/40"
         >
-          선반 삭제
+          {t("deleteShelf")}
         </button>
       </form>
     </main>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { COLLECTION_LABEL } from "@/lib/format";
 import { Avatar } from "@/components/avatar";
@@ -12,6 +13,7 @@ import { TasteProfileChips } from "@/components/social/taste-profile-chips";
 export const dynamic = "force-dynamic";
 
 export default async function MePage() {
+  const t = await getTranslations("me");
   const supabase = await createClient();
   const {
     data: { user },
@@ -51,7 +53,7 @@ export default async function MePage() {
     publicOnly: false,
   });
 
-  const displayName = profile?.display_name ?? profile?.username ?? user.email ?? "사용자";
+  const displayName = profile?.display_name ?? profile?.username ?? user.email ?? t("fallbackDisplayName");
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:py-14">
@@ -64,10 +66,10 @@ export default async function MePage() {
           )}
           <div className="mt-3 flex gap-5 text-sm text-muted-foreground">
             <span>
-              팔로워 <span className="font-semibold text-foreground tabular-nums">{profile?.follower_count ?? 0}</span>
+              {t("followers")} <span className="font-semibold text-foreground tabular-nums">{profile?.follower_count ?? 0}</span>
             </span>
             <span>
-              팔로잉 <span className="font-semibold text-foreground tabular-nums">{profile?.following_count ?? 0}</span>
+              {t("following")} <span className="font-semibold text-foreground tabular-nums">{profile?.following_count ?? 0}</span>
             </span>
           </div>
         </div>
@@ -75,23 +77,23 @@ export default async function MePage() {
         <div className="flex flex-wrap gap-2 text-xs">
           {profile?.username && (
             <ActionLink href={`/profile/${profile.username}`} icon={<Library className="size-3.5" />}>
-              내 공개 프로필
+              {t("actions.publicProfile")}
             </ActionLink>
           )}
           <ActionLink href="/me/feed" icon={<Rss className="size-3.5" />}>
-            피드
+            {t("actions.feed")}
           </ActionLink>
           <ActionLink href="/me/edit" icon={<Pencil className="size-3.5" />}>
-            프로필 편집
+            {t("actions.editProfile")}
           </ActionLink>
           <ActionLink href="/me/notifications" icon={<Bell className="size-3.5" />}>
-            알림 설정
+            {t("actions.notificationSettings")}
           </ActionLink>
           <ActionLink href="/me/settings/feedback" icon={<Mail className="size-3.5" />}>
-            문의·건의
+            {t("actions.feedback")}
           </ActionLink>
           <ActionLink href="/me/settings/password" icon={<KeyRound className="size-3.5" />}>
-            비밀번호 변경
+            {t("actions.changePassword")}
           </ActionLink>
         </div>
       </header>
@@ -102,7 +104,7 @@ export default async function MePage() {
         ))}
         <StatCard
           href="/me/tastings"
-          label="테이스팅"
+          label={t("statLabels.tasting")}
           value={tastingCount ?? 0}
           accent
         />
@@ -111,11 +113,11 @@ export default async function MePage() {
       {tasteProfile.total > 0 && (
         <section className="mt-6">
           <h2 className="mb-2 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-            내 취향 요약
+            {t("tasteSummaryHeading")}
           </h2>
           <TasteProfileChips
             profile={tasteProfile}
-            emptyMessage="노트를 5개 이상 쌓으면 취향 태그가 자동으로 생겨요."
+            emptyMessage={t("tasteSummaryEmpty")}
           />
         </section>
       )}
@@ -126,28 +128,28 @@ export default async function MePage() {
           className="inline-flex items-center gap-2 rounded-md border border-border bg-card/40 px-4 py-2 transition-colors hover:border-foreground/30 hover:bg-card"
         >
           <Library className="size-4" />
-          내 컬렉션
+          {t("tiles.collection")}
         </Link>
         <Link
           href="/me/collection/shelf"
           className="inline-flex items-center gap-2 rounded-md border border-border bg-card/40 px-4 py-2 transition-colors hover:border-foreground/30 hover:bg-card"
         >
           <GalleryVerticalEnd className="size-4" />
-          내 선반
+          {t("tiles.shelves")}
         </Link>
         <Link
           href="/me/tastings"
           className="inline-flex items-center gap-2 rounded-md border border-border bg-card/40 px-4 py-2 transition-colors hover:border-foreground/30 hover:bg-card"
         >
           <NotebookPen className="size-4" />
-          내 테이스팅 노트
+          {t("tiles.tastings")}
         </Link>
         <Link
           href="/wrapped"
           className="inline-flex items-center gap-2 rounded-md border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-amber-200 transition-colors hover:bg-amber-400/20"
         >
           <Sparkles className="size-4" />
-          이번 달 회고
+          {t("tiles.wrappedThisMonth")}
         </Link>
       </div>
 
@@ -161,7 +163,7 @@ export default async function MePage() {
           className="inline-flex items-center gap-1.5 text-xs text-muted-foreground/70 transition-colors hover:text-rose-300"
         >
           <Trash2 className="size-3.5" />
-          계정 삭제
+          {t("deleteAccount")}
         </Link>
       </div>
     </main>

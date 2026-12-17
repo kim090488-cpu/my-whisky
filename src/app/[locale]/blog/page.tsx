@@ -1,34 +1,44 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Clock } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { listBlogPosts, categoryLabel } from "@/lib/blog/posts";
 
-export const metadata: Metadata = {
-  title: "블로그",
-  description: "ds.whiskey가 전하는 위스키 가이드·입문 팁·서비스 소식",
-  alternates: { canonical: "https://dswhiskey.com/blog" },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "blog" });
+  return {
+    title: t("metaTitle"),
+    description: t("metaDesc"),
+    alternates: { canonical: "https://dswhiskey.com/blog" },
+  };
+}
 
-export default function BlogIndexPage() {
+export default async function BlogIndexPage() {
+  const t = await getTranslations("blog");
   const posts = listBlogPosts();
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 sm:py-16">
       <header className="mb-12">
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          블로그
+          {t("eyebrow")}
         </p>
         <h1 className="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">
-          위스키를 더 깊이 즐기는 법
+          {t("heading")}
         </h1>
         <p className="mt-4 text-base text-muted-foreground">
-          위스키 가이드·입문 팁·서비스 소식을 정리해요.
+          {t("intro")}
         </p>
       </header>
 
       {posts.length === 0 ? (
         <p className="rounded-xl border border-border bg-card/40 p-10 text-center text-sm text-muted-foreground">
-          아직 글이 없어요.
+          {t("empty")}
         </p>
       ) : (
         <div className="space-y-6">
@@ -45,7 +55,7 @@ export default function BlogIndexPage() {
                 <time>{post.date}</time>
                 <span className="inline-flex items-center gap-1">
                   <Clock className="size-3" />
-                  {post.readingMinutes}분
+                  {t("readingMinutes", { min: post.readingMinutes })}
                 </span>
               </div>
               <h2 className="mt-3 font-serif text-xl tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-2xl">

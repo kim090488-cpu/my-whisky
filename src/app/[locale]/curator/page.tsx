@@ -1,15 +1,26 @@
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { CuratorChat } from "./curator-chat";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "AI 큐레이터 · my-whisky",
-  description: "예산·취향·용도를 알려주면 맞춤 위스키를 추천해드립니다.",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "curator" });
+  return {
+    title: t("metaTitle"),
+    description: t("metaDesc"),
+  };
+}
 
 export default async function CuratorPage() {
+  const t = await getTranslations("curator");
   const supabase = await createClient();
   const {
     data: { user },
@@ -31,7 +42,7 @@ export default async function CuratorPage() {
     <main className="mx-auto flex h-[calc(100vh-56px)] max-w-3xl flex-col px-4 sm:px-6">
       <header className="border-b border-border/60 py-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h1 className="font-serif text-2xl tracking-tight">AI 큐레이터</h1>
+          <h1 className="font-serif text-2xl tracking-tight">{t("heading")}</h1>
           <span
             className={
               "shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] tabular-nums " +
@@ -41,13 +52,13 @@ export default async function CuratorPage() {
                 ? "border-amber-700/50 bg-amber-900/15 text-amber-200"
                 : "border-neutral-700 bg-neutral-900/40 text-neutral-400")
             }
-            title={`오늘 하루 ${dailyLimit}건 중 ${dailyLimit - remaining}건 사용`}
+            title={t("remainingTitle", { total: dailyLimit, used: dailyLimit - remaining })}
           >
-            오늘 남은 {remaining}/{dailyLimit}
+            {t("remaining", { remaining, total: dailyLimit })}
           </span>
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          예산·취향·용도를 알려주면 카탈로그에서 맞춤 추천을 도와드려요.
+          {t("subheading")}
         </p>
       </header>
       <CuratorChat userId={user.id} />

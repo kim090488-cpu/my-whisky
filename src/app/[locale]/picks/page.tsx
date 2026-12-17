@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { BottleCard } from "@/components/bottle/bottle-card";
 import type { WhiskyCountry, CaskType } from "@/types/database";
@@ -17,15 +18,15 @@ const MIN_REBUY_RESPONSES = 3;
 const MIN_VALUE_RESPONSES = 3;
 const SECTION_LIMIT = 8;
 
-const PICK_COUNTRIES: readonly { value: WhiskyCountry; label: string }[] = [
-  { value: "scotland",    label: "스카치" },
-  { value: "japan",       label: "재패니즈" },
-  { value: "usa",         label: "아메리칸" },
-  { value: "ireland",     label: "아이리시" },
-  { value: "taiwan",      label: "타이완" },
-  { value: "south_korea", label: "국산" },
+const PICK_COUNTRY_VALUES: readonly WhiskyCountry[] = [
+  "scotland",
+  "japan",
+  "usa",
+  "ireland",
+  "taiwan",
+  "south_korea",
 ];
-const PICK_COUNTRY_SET = new Set<string>(PICK_COUNTRIES.map((c) => c.value));
+const PICK_COUNTRY_SET = new Set<string>(PICK_COUNTRY_VALUES);
 
 type SearchParams = Promise<{
   country?: string;
@@ -37,6 +38,7 @@ export default async function PicksPage({
 }: {
   searchParams: SearchParams;
 }) {
+  const t = await getTranslations("picks");
   const sp = await searchParams;
   const country: WhiskyCountry | null =
     sp.country && PICK_COUNTRY_SET.has(sp.country)
@@ -143,6 +145,9 @@ export default async function PicksPage({
     return `/picks${qs ? `?${qs}` : ""}`;
   };
 
+  const emptyMessage = (hasFiltersArg: boolean) =>
+    hasFiltersArg ? t("emptyFiltered") : t("emptyNoSignal");
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
       <Link
@@ -150,115 +155,91 @@ export default async function PicksPage({
         className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ChevronLeft className="size-3.5" />
-        홈
+        {t("home")}
       </Link>
 
       <header className="mt-6 mb-8">
-        <h1 className="font-serif text-4xl tracking-tight">맞춤 추천</h1>
+        <h1 className="font-serif text-4xl tracking-tight">{t("heading")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          시나리오별로 골라봤어요. 후기가 모일수록 정확해집니다.
+          {t("subtitle")}
         </p>
       </header>
 
-      <FilterBar
-        country={country}
-        flavors={flavors}
-        hrefForCountry={hrefForCountry}
-        hrefForFlavor={hrefForFlavor}
-        hasFilters={hasFilters}
-      />
+      <div className="mb-10 space-y-3 rounded-xl border border-border bg-card/40 p-4">
+        <FilterRow label={t("filterRegionLabel")}>
+          <FilterChip href={hrefForCountry(null)} active={country === null}>
+            {t("filterAll")}
+          </FilterChip>
+          {PICK_COUNTRY_VALUES.map((c) => (
+            <FilterChip
+              key={c}
+              href={hrefForCountry(c)}
+              active={country === c}
+            >
+              {t(`country.${c}`)}
+            </FilterChip>
+          ))}
+        </FilterRow>
+        <FilterRow label={t("filterFlavorLabel")}>
+          {FLAVOR_TAGS.map((f) => (
+            <FilterChip
+              key={f.value}
+              href={hrefForFlavor(f.value)}
+              active={flavors.includes(f.value)}
+            >
+              {f.label}
+            </FilterChip>
+          ))}
+        </FilterRow>
+        {hasFilters && (
+          <div className="pt-1">
+            <Link
+              href="/picks"
+              className="text-[11px] text-muted-foreground hover:text-foreground"
+            >
+              {t("clearFilters")}
+            </Link>
+          </div>
+        )}
+      </div>
 
       <PicksSection
-        title="다시 사고 싶은 위스키"
-        subtitle={`재구매율이 높다는 건 후회 없는 선택 · 후기 ${MIN_REBUY_RESPONSES}개 이상`}
+        title={t("sections.rebuyTitle")}
+        subtitle={t("sections.rebuySubtitle", { min: MIN_REBUY_RESPONSES })}
         bottles={rebuy ?? []}
-        hasFilters={hasFilters}
+        emptyMessage={emptyMessage(hasFilters)}
       />
       <PicksSection
-        title="처음이라면"
-        subtitle="입문자에게 추천한다는 후기가 가장 많이 모인 보틀링"
+        title={t("sections.beginnerTitle")}
+        subtitle={t("sections.beginnerSubtitle")}
         bottles={beginner ?? []}
-        hasFilters={hasFilters}
+        emptyMessage={emptyMessage(hasFilters)}
       />
       <PicksSection
-        title="중급자에게"
-        subtitle="위스키에 익숙한 사람들이 중급자용으로 추천한 보틀링"
+        title={t("sections.intermediateTitle")}
+        subtitle={t("sections.intermediateSubtitle")}
         bottles={intermediate ?? []}
-        hasFilters={hasFilters}
+        emptyMessage={emptyMessage(hasFilters)}
       />
       <PicksSection
-        title="전문가에게"
-        subtitle="전문가급이 꼽은 깊이 있는 보틀링"
+        title={t("sections.expertTitle")}
+        subtitle={t("sections.expertSubtitle")}
         bottles={expert ?? []}
-        hasFilters={hasFilters}
+        emptyMessage={emptyMessage(hasFilters)}
       />
       <PicksSection
-        title="선물하기 좋은"
-        subtitle="선물용으로 추천받은 보틀링"
+        title={t("sections.giftTitle")}
+        subtitle={t("sections.giftSubtitle")}
         bottles={gift ?? []}
-        hasFilters={hasFilters}
+        emptyMessage={emptyMessage(hasFilters)}
       />
       <PicksSection
-        title="가성비 갑"
-        subtitle={`가격 대비 만족도 4점 이상 · 후기 ${MIN_VALUE_RESPONSES}개 이상`}
+        title={t("sections.valueTitle")}
+        subtitle={t("sections.valueSubtitle", { min: MIN_VALUE_RESPONSES })}
         bottles={value ?? []}
-        hasFilters={hasFilters}
+        emptyMessage={emptyMessage(hasFilters)}
       />
     </main>
-  );
-}
-
-function FilterBar({
-  country,
-  flavors,
-  hrefForCountry,
-  hrefForFlavor,
-  hasFilters,
-}: {
-  country: WhiskyCountry | null;
-  flavors: FlavorTag[];
-  hrefForCountry: (target: WhiskyCountry | null) => string;
-  hrefForFlavor: (target: FlavorTag) => string;
-  hasFilters: boolean;
-}) {
-  return (
-    <div className="mb-10 space-y-3 rounded-xl border border-border bg-card/40 p-4">
-      <FilterRow label="지역">
-        <FilterChip href={hrefForCountry(null)} active={country === null}>
-          전체
-        </FilterChip>
-        {PICK_COUNTRIES.map((c) => (
-          <FilterChip
-            key={c.value}
-            href={hrefForCountry(c.value)}
-            active={country === c.value}
-          >
-            {c.label}
-          </FilterChip>
-        ))}
-      </FilterRow>
-      <FilterRow label="향미">
-        {FLAVOR_TAGS.map((f) => (
-          <FilterChip
-            key={f.value}
-            href={hrefForFlavor(f.value)}
-            active={flavors.includes(f.value)}
-          >
-            {f.label}
-          </FilterChip>
-        ))}
-      </FilterRow>
-      {hasFilters && (
-        <div className="pt-1">
-          <Link
-            href="/picks"
-            className="text-[11px] text-muted-foreground hover:text-foreground"
-          >
-            필터 초기화
-          </Link>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -326,12 +307,12 @@ function PicksSection({
   title,
   subtitle,
   bottles,
-  hasFilters,
+  emptyMessage,
 }: {
   title: string;
   subtitle: string;
   bottles: BottleRow[];
-  hasFilters: boolean;
+  emptyMessage: string;
 }) {
   return (
     <section className="mt-12">
@@ -341,9 +322,7 @@ function PicksSection({
       </div>
       {bottles.length === 0 ? (
         <p className="rounded-xl border border-border bg-card/40 p-8 text-center text-sm text-muted-foreground">
-          {hasFilters
-            ? "선택한 필터에 맞는 보틀링이 없어요. 필터를 조정해보세요."
-            : "아직 신호가 모이지 않았어요."}
+          {emptyMessage}
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

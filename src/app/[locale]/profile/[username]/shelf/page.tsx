@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { ShelfThumbnail } from "@/app/[locale]/me/collection/shelf/_shelf";
 import type { ShelfBottle } from "@/app/[locale]/me/collection/shelf/_types";
@@ -8,27 +9,29 @@ import type { ShelfTheme } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
-type Params = Promise<{ username: string }>;
+type Params = Promise<{ username: string; locale: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { username } = await params;
+  const { username, locale } = await params;
+  const t = await getTranslations({ locale, namespace: "profile.shelfList" });
   const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
     .select("display_name, username")
     .eq("username", decodeURIComponent(username).toLowerCase())
     .maybeSingle();
-  if (!profile) return { title: "선반장을 찾을 수 없어요" };
+  if (!profile) return { title: t("notFoundTitle") };
   const name = profile.display_name || `@${profile.username}`;
-  const title = `${name}의 선반장 · ds.whiskey`;
+  const title = t("metaTitle", { name });
   return {
     title,
-    description: `${name}님이 소장 중인 위스키 보틀들`,
-    openGraph: { title, description: `${name}님의 위스키 선반장` },
+    description: t("metaDesc", { name }),
+    openGraph: { title, description: t("metaOgDesc", { name }) },
   };
 }
 
 export default async function PublicShelvesPage({ params }: { params: Params }) {
+  const t = await getTranslations("profile.shelfList");
   const { username: usernameRaw } = await params;
   const username = decodeURIComponent(usernameRaw).toLowerCase();
   const supabase = await createClient();
@@ -109,15 +112,15 @@ export default async function PublicShelvesPage({ params }: { params: Params }) 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">
       <Link href={`/profile/${profile.username}`} className="text-sm text-muted-foreground hover:text-foreground">
-        ← {displayName} 프로필
+        {t("backToProfile", { name: displayName })}
       </Link>
       <div className="mt-3 flex items-start justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl tracking-tight">
-            {displayName}의 선반장
+            {t("heading", { name: displayName })}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            공개 선반 {userShelves.filter((s) => s.is_public).length}개 · {totalBottles}병
+            {t("summary", { shelves: userShelves.filter((s) => s.is_public).length, bottles: totalBottles })}
           </p>
         </div>
         {isSelf && (
@@ -125,7 +128,7 @@ export default async function PublicShelvesPage({ params }: { params: Params }) 
             href="/me/collection/shelf"
             className="shrink-0 rounded-md border border-border bg-card px-3 py-1.5 text-xs text-primary transition-colors hover:border-primary/60"
           >
-            내 선반 관리
+            {t("manageMine")}
           </Link>
         )}
       </div>
@@ -133,8 +136,8 @@ export default async function PublicShelvesPage({ params }: { params: Params }) 
       {userShelves.length === 0 ? (
         <div className="mt-8 rounded-xl border border-border bg-card/40 p-16 text-center text-sm text-muted-foreground">
           {isSelf
-            ? "아직 공개 선반이 없어요."
-            : `${displayName}님이 아직 공개 선반을 만들지 않았어요.`}
+            ? t("emptySelf")
+            : t("emptyOther", { name: displayName })}
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
