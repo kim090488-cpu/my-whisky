@@ -1,18 +1,46 @@
+// 뱃지 라벨/설명은 번역 리소스(labels.badges / labels.badgeDescriptions) 사용.
+// 코드와 이모지는 DB에 의존하지 않는 로컬 메타.
+import { i18n } from "@/lib/i18n";
+
 export type BadgeMeta = { label: string; emoji: string; description: string };
 
-export const BADGE_META: Record<string, BadgeMeta> = {
-  first_note:            { emoji: "🥃", label: "첫 노트",       description: "테이스팅 노트 1개 작성" },
-  ten_notes:             { emoji: "📝", label: "10 노트",        description: "테이스팅 노트 10개 작성" },
-  fifty_notes:           { emoji: "🏆", label: "50 노트",        description: "테이스팅 노트 50개 작성" },
-  century_notes:         { emoji: "👑", label: "100 노트",       description: "테이스팅 노트 100개 작성" },
-  first_follower:        { emoji: "❤️", label: "첫 팔로워",     description: "첫 팔로워 획득" },
-  ten_followers:         { emoji: "⭐", label: "10 팔로워",     description: "팔로워 10명 달성" },
-  first_moment:          { emoji: "📷", label: "첫 모먼트",     description: "모먼트 1개 등록" },
-  ten_moments:           { emoji: "📸", label: "10 모먼트",     description: "모먼트 10개 등록" },
-  first_collection:      { emoji: "📦", label: "첫 컬렉션",     description: "컬렉션 첫 등록" },
-  collector_ten:         { emoji: "🏛", label: "컬렉터",         description: "컬렉션 10개 달성" },
-  first_community_post:  { emoji: "💬", label: "첫 게시글",     description: "커뮤니티 첫 게시글" },
-  community_regular:     { emoji: "🗣", label: "활동가",         description: "커뮤니티 게시글 5개" },
-  first_edit:            { emoji: "✏️", label: "첫 편집",       description: "위스키 정보 수정 참여" },
-  curator_ten:           { emoji: "🎨", label: "큐레이터",       description: "위스키 편집 10회" },
+const EMOJI: Record<string, string> = {
+  first_note:            "🥃",
+  ten_notes:             "📝",
+  fifty_notes:           "🏆",
+  century_notes:         "👑",
+  first_follower:        "❤️",
+  ten_followers:         "⭐",
+  first_moment:          "📷",
+  ten_moments:           "📸",
+  first_collection:      "📦",
+  collector_ten:         "🏛",
+  first_community_post:  "💬",
+  community_regular:     "🗣",
+  first_edit:            "✏️",
+  curator_ten:           "🎨",
 };
+
+/** 등록된 badge 코드 목록 (BADGE_META 키 셋과 동일). */
+export const BADGE_CODES = Object.freeze(Object.keys(EMOJI));
+
+/** 런타임마다 현재 locale로 라벨을 꺼낸다. 리렌더가 필요한 곳은 호출부에서 다시 조회해야 함. */
+export const BADGE_META: Record<string, BadgeMeta> = new Proxy(
+  {} as Record<string, BadgeMeta>,
+  {
+    get: (_t, code: string) => {
+      if (!EMOJI[code]) return undefined;
+      return {
+        emoji: EMOJI[code],
+        label: i18n.t(`labels.badges.${code}`),
+        description: i18n.t(`labels.badgeDescriptions.${code}`),
+      };
+    },
+    has: (_t, code: string) => typeof code === "string" && !!EMOJI[code],
+    ownKeys: () => BADGE_CODES as string[],
+    getOwnPropertyDescriptor: (_t, code: string) => {
+      if (!EMOJI[code as string]) return undefined;
+      return { enumerable: true, configurable: true };
+    },
+  },
+);

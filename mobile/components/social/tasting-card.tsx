@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { adminRpc } from "@/lib/admin-rpc";
 import { tastingPhotoUrl } from "@/lib/uploads";
 import { isEdited } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n-context";
 import { CommentsThread } from "@/app/tastings/[id]/_comments-thread";
 import type { TastingVisibility } from "@/types/database";
 
@@ -40,6 +41,7 @@ export function TastingCard({
   tasting: t, currentUserId, initialLiked, isAdmin, onAdminHide,
 }: Props) {
   const router = useRouter();
+  const { t: tr } = useTranslation("mobileComponents.tastingCard");
   const [liked, setLiked] = useState(initialLiked ?? false);
   const [likeCount, setLikeCount] = useState(t.like_count);
   const [commentCount, setCommentCount] = useState(t.comment_count);
@@ -69,9 +71,9 @@ export function TastingCard({
     if (!currentUserId || adminPending) return;
     setAdminPending(true);
     // RPC 중앙화: security definer + is_admin 체크 + 원자적 update+log
-    const { error } = await adminRpc.hideTasting(t.id, "관리자 숨김 (보틀링 상세)");
+    const { error } = await adminRpc.hideTasting(t.id, tr("adminHideReason"));
     if (error) {
-      Alert.alert("실패", error.message);
+      Alert.alert(tr("adminHideFailed"), error.message);
       setAdminPending(false);
       return;
     }
@@ -81,11 +83,11 @@ export function TastingCard({
 
   function confirmAdminHide() {
     Alert.alert(
-      "관리자 숨김",
-      "이 평점을 숨길까요?\n(/admin/tastings?hidden=1 에서 복구 가능)",
+      tr("adminHideConfirmTitle"),
+      tr("adminHideConfirmBody"),
       [
-        { text: "취소", style: "cancel" },
-        { text: "숨김", style: "destructive", onPress: () => void adminHide() },
+        { text: tr("confirmCancel"), style: "cancel" },
+        { text: tr("confirmHide"), style: "destructive", onPress: () => void adminHide() },
       ],
     );
   }
@@ -123,19 +125,19 @@ export function TastingCard({
         >
           <Text style={styles.author} numberOfLines={1}>
             <Text style={styles.authorName}>
-              {t.profile?.display_name ?? t.profile?.username ?? "익명"}
+              {t.profile?.display_name ?? t.profile?.username ?? tr("anonymous")}
             </Text>
             {"  "}
             <Text style={styles.date}>· {t.tasted_at}</Text>
             {isEdited(t.created_at, t.updated_at) && (
-              <Text style={styles.editedBadge}>  · 수정됨</Text>
+              <Text style={styles.editedBadge}>  {tr("edited")}</Text>
             )}
             {t.user_id === currentUserId && (
-              <Text style={styles.myNoteBadge}>  내 노트</Text>
+              <Text style={styles.myNoteBadge}>  {tr("myNote")}</Text>
             )}
             {t.visibility !== "public" && (
               <Text style={styles.visibilityBadge}>
-                {"  "}{t.visibility === "private" ? "비공개" : "팔로워만"}
+                {"  "}{t.visibility === "private" ? tr("visibilityPrivate") : tr("visibilityFollowers")}
               </Text>
             )}
           </Text>
@@ -189,7 +191,7 @@ export function TastingCard({
             hitSlop={8}
             style={({ pressed }) => [styles.adminHideBtn, pressed && { opacity: 0.6 }]}
           >
-            <Text style={styles.adminHideText}>{adminPending ? "처리 중" : "관리자 숨김"}</Text>
+            <Text style={styles.adminHideText}>{adminPending ? tr("adminProcessing") : tr("adminHide")}</Text>
           </Pressable>
         )}
 
@@ -198,7 +200,7 @@ export function TastingCard({
           hitSlop={8}
           style={({ pressed }) => [pressed && { opacity: 0.6 }]}
         >
-          <Text style={styles.detailLink}>자세히 →</Text>
+          <Text style={styles.detailLink}>{tr("detail")}</Text>
         </Pressable>
       </View>
 

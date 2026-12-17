@@ -1,4 +1,5 @@
 import { View, Text, StyleSheet } from "react-native";
+import { useTranslation } from "@/lib/i18n-context";
 import type {
   DistItem,
   ScoreBucket,
@@ -14,6 +15,7 @@ export function TasteDashboardCard({
   dashboard: TasteDashboard;
   isSelf: boolean;
 }) {
+  const { t } = useTranslation("mobileComponents.tasteDashboard");
   if (dashboard.total < MIN_TOTAL) return null;
 
   const hasFlavor = dashboard.flavors.some((f) => f.count > 0);
@@ -29,41 +31,42 @@ export function TasteDashboardCard({
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>취향 상세</Text>
+      <Text style={styles.sectionTitle}>{t("heading")}</Text>
       <View style={styles.card}>
         {hasFlavor && <FlavorBars flavors={dashboard.flavors} />}
         {dashboard.topCountries.length > 0 && (
-          <DistributionRow title="즐겨 마신 국가" items={dashboard.topCountries} />
+          <DistributionRow title={t("countriesTitle")} items={dashboard.topCountries} />
         )}
         {dashboard.topCasks.length > 0 && (
-          <DistributionRow title="캐스크" items={dashboard.topCasks} />
+          <DistributionRow title={t("casksTitle")} items={dashboard.topCasks} />
         )}
         {dashboard.topRegions.length > 0 && (
-          <DistributionRow title="서브지역" items={dashboard.topRegions} />
+          <DistributionRow title={t("regionsTitle")} items={dashboard.topRegions} />
         )}
         {dashboard.ageBands.length > 0 && (
-          <DistributionRow title="숙성대" items={dashboard.ageBands} />
+          <DistributionRow title={t("ageBandsTitle")} items={dashboard.ageBands} />
         )}
         {dashboard.scoreBuckets.some((b) => b.count > 0) && (
-          <ScoreDistribution buckets={dashboard.scoreBuckets} />
+          <ScoreDistribution buckets={dashboard.scoreBuckets} title={t("scoreTitle")} />
         )}
         {dashboard.abvBuckets.length > 0 && (
-          <DistributionBars title="ABV 분포" items={dashboard.abvBuckets} />
+          <DistributionBars title={t("abvTitle")} items={dashboard.abvBuckets} />
         )}
       </View>
       {isSelf && dashboard.total < 10 && (
-        <Text style={styles.hint}>노트가 쌓일수록 세밀해져요 (지금 {dashboard.total}개).</Text>
+        <Text style={styles.hint}>{t("moreNotesHint", { total: dashboard.total })}</Text>
       )}
     </View>
   );
 }
 
 function FlavorBars({ flavors }: { flavors: TasteDashboard["flavors"] }) {
+  const { t } = useTranslation("mobileComponents.tasteDashboard");
   const visible = flavors.filter((f) => f.count > 0);
   if (visible.length === 0) return null;
   return (
     <View style={styles.group}>
-      <Text style={styles.groupTitle}>향미 프로파일</Text>
+      <Text style={styles.groupTitle}>{t("flavorsTitle")}</Text>
       {visible.map((f) => {
         const pct = Math.max(0, Math.min(100, (f.avg / 10) * 100));
         return (
@@ -114,11 +117,11 @@ function DistributionBars({ title, items }: { title: string; items: DistItem[] }
   );
 }
 
-function ScoreDistribution({ buckets }: { buckets: ScoreBucket[] }) {
+function ScoreDistribution({ buckets, title }: { buckets: ScoreBucket[]; title: string }) {
   const max = buckets.reduce((m, b) => Math.max(m, b.count), 0);
   return (
     <View style={styles.group}>
-      <Text style={styles.groupTitle}>점수 분포</Text>
+      <Text style={styles.groupTitle}>{title}</Text>
       {buckets.map((b) => (
         <BucketBar
           key={b.label}

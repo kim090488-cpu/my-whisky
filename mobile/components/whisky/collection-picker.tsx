@@ -3,17 +3,19 @@ import { View, Text, Pressable, StyleSheet, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/auth-context";
+import { useTranslation } from "@/lib/i18n-context";
 import type { CollectionStatus } from "@/types/database";
 
-const STATUSES: { v: CollectionStatus; label: string; icon: React.ComponentProps<typeof Ionicons>["name"] }[] = [
-  { v: "wishlist", label: "위시리스트", icon: "bookmark-outline" },
-  { v: "owned",    label: "소장",       icon: "cube-outline" },
-  { v: "opened",   label: "오픈됨",     icon: "wine-outline" },
-  { v: "finished", label: "비움",       icon: "checkmark-done-outline" },
+const STATUS_ORDER: { v: CollectionStatus; labelKey: string; icon: React.ComponentProps<typeof Ionicons>["name"] }[] = [
+  { v: "wishlist", labelKey: "wishlist", icon: "bookmark-outline" },
+  { v: "owned",    labelKey: "owned",    icon: "cube-outline" },
+  { v: "opened",   labelKey: "opened",   icon: "wine-outline" },
+  { v: "finished", labelKey: "finished", icon: "checkmark-done-outline" },
 ];
 
 export function CollectionPicker({ bottlingId }: { bottlingId: string }) {
   const { session } = useSession();
+  const { t } = useTranslation("mobileComponents.collectionPicker");
   const [current, setCurrent] = useState<CollectionStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState<CollectionStatus | "delete" | null>(null);
@@ -43,7 +45,7 @@ export function CollectionPicker({ bottlingId }: { bottlingId: string }) {
         .eq("user_id", session.user.id)
         .eq("bottling_id", bottlingId);
       setPending(null);
-      if (error) return Alert.alert("삭제 실패", error.message);
+      if (error) return Alert.alert(t("deleteFailed"), error.message);
       setCurrent(null);
       return;
     }
@@ -55,7 +57,7 @@ export function CollectionPicker({ bottlingId }: { bottlingId: string }) {
         { onConflict: "user_id,bottling_id" },
       );
     setPending(null);
-    if (error) return Alert.alert("저장 실패", error.message);
+    if (error) return Alert.alert(t("saveFailed"), error.message);
     setCurrent(next);
   }
 
@@ -66,11 +68,11 @@ export function CollectionPicker({ bottlingId }: { bottlingId: string }) {
     <View style={styles.card}>
       <View style={styles.head}>
         <Ionicons name="bookmark" size={14} color="#fbbf24" />
-        <Text style={styles.title}>내 컬렉션</Text>
-        {current && <Text style={styles.currentHint}>· 다시 탭하면 제거</Text>}
+        <Text style={styles.title}>{t("heading")}</Text>
+        {current && <Text style={styles.currentHint}>{t("tapToRemove")}</Text>}
       </View>
       <View style={styles.pillRow}>
-        {STATUSES.map((s) => {
+        {STATUS_ORDER.map((s) => {
           const active = s.v === current;
           const busy = pending === s.v;
           return (
@@ -91,7 +93,7 @@ export function CollectionPicker({ bottlingId }: { bottlingId: string }) {
                 color={active ? "#0a0a0a" : "#a3a3a3"}
               />
               <Text style={[styles.pillText, active && styles.pillTextActive]}>
-                {s.label}
+                {t(s.labelKey)}
               </Text>
             </Pressable>
           );

@@ -3,12 +3,14 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { bottlingImageUrl, collectionCutoutUrl } from "@/lib/uploads";
 import { SHELF_THEMES } from "@/lib/shelves/theme";
+import { useTranslation } from "@/lib/i18n-context";
 import type { PublicShelf, PublicShelfBottle } from "@/lib/shelves/load-public-shelves";
 
 const ROW_CAPACITY = 4;
 
 export function PublicShelfCard({ shelf }: { shelf: PublicShelf }) {
   const router = useRouter();
+  const { t } = useTranslation("mobileComponents.publicShelfCard");
   const spec = SHELF_THEMES[shelf.theme];
   const row1 = shelf.bottles.slice(0, ROW_CAPACITY);
   const row2 = shelf.bottles.slice(ROW_CAPACITY, ROW_CAPACITY * 2);
@@ -53,7 +55,7 @@ export function PublicShelfCard({ shelf }: { shelf: PublicShelf }) {
                   <ThumbBottle key={b.itemId} bottle={b} />
                 ))}
                 {row.length === 0 && i === 0 && (
-                  <Text style={styles.thumbEmpty}>비어있음</Text>
+                  <Text style={styles.thumbEmpty}>{t("empty")}</Text>
                 )}
               </View>
               <LinearGradient colors={spec.plankGradient} style={styles.plank} />
@@ -67,7 +69,7 @@ export function PublicShelfCard({ shelf }: { shelf: PublicShelf }) {
             </Text>
             <Text style={styles.cardLabel}>{spec.label}</Text>
           </View>
-          <Text style={styles.cardCount}>{shelf.totalCount}병</Text>
+          <Text style={styles.cardCount}>{t("bottlesCount", { count: shelf.totalCount })}</Text>
         </View>
       </Pressable>
     </View>

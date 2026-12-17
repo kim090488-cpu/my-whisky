@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CaskType, Database, WhiskyCountry } from "@/types/database";
+import { i18n } from "@/lib/i18n";
 
 export type WrappedTopNote = {
   tastingId: string;
@@ -44,41 +45,17 @@ export type WrappedMonth = {
   flavorTop: WrappedFlavor[];
 };
 
-const CASK_LABEL_KO: Partial<Record<CaskType, string>> = {
-  bourbon:    "버번",
-  sherry:     "셰리",
-  port:       "포트",
-  wine:       "와인",
-  rum:        "럼",
-  virgin_oak: "버진오크",
-  refill:     "리필",
-  mixed:      "믹스드",
-};
-
-const COUNTRY_LABEL_KO: Partial<Record<WhiskyCountry, string>> = {
-  scotland:    "스코틀랜드",
-  ireland:     "아일랜드",
-  usa:         "미국",
-  canada:      "캐나다",
-  japan:       "일본",
-  india:       "인도",
-  taiwan:      "대만",
-  australia:   "호주",
-  france:      "프랑스",
-  sweden:      "스웨덴",
-  germany:     "독일",
-  south_korea: "한국",
-};
-
-const FLAVOR_LABELS: Record<string, string> = {
-  smokiness:     "스모키",
-  sweetness:     "달콤",
-  fruitiness:    "과일",
-  spiciness:     "스파이시",
-  smoothness:    "부드러움",
-  complexity:    "복잡함",
-  finish_length: "긴 여운",
-};
+// locale에 반응하는 label 헬퍼. 호출 시점의 i18n.locale 기준.
+function caskLabelShort(c: CaskType): string | undefined {
+  const v = i18n.t(`labels.cask.${c}`);
+  return v && v !== "—" ? v : undefined;
+}
+function countryLabelShort(c: WhiskyCountry): string | undefined {
+  return i18n.t(`labels.country.${c}`) || undefined;
+}
+function flavorLabelShort(k: string): string {
+  return i18n.t(`labels.flavorShort.${k}`);
+}
 
 function mean(values: number[]): number | null {
   if (values.length === 0) return null;
@@ -125,7 +102,9 @@ export async function loadWrappedMonth(
   month: string,
 ): Promise<WrappedMonth> {
   const parsed = parseMonth(month);
-  const monthLabel = parsed ? `${Number(parsed.month.split("-")[1])}월` : month;
+  const monthLabel = parsed
+    ? i18n.t("mobileWrapped.monthLabelFormat").replace(/\{\{?n\}?\}/, String(Number(parsed.month.split("-")[1])))
+    : month;
   const empty: WrappedMonth = {
     month,
     monthLabel,
@@ -210,7 +189,7 @@ export async function loadWrappedMonth(
     .slice(0, 3);
   const flavorTop: WrappedFlavor[] = flavorStats.map((f) => ({
     key: f.key,
-    label: FLAVOR_LABELS[f.key] ?? f.key,
+    label: flavorLabelShort(f.key),
     avg: Math.round(f.avg * 10) / 10,
   }));
 
@@ -307,11 +286,11 @@ export async function loadWrappedMonth(
   const topCasks: WrappedDistCount[] = Array.from(caskCount.entries())
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
-    .map(([k, n]) => ({ key: `cask:${k}`, label: CASK_LABEL_KO[k] ?? k, count: n }));
+    .map(([k, n]) => ({ key: `cask:${k}`, label: caskLabelShort(k) ?? k, count: n }));
   const topCountries: WrappedDistCount[] = Array.from(countryCount.entries())
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
-    .map(([k, n]) => ({ key: `country:${k}`, label: COUNTRY_LABEL_KO[k] ?? k, count: n }));
+    .map(([k, n]) => ({ key: `country:${k}`, label: countryLabelShort(k) ?? k, count: n }));
 
   let newBottlingCount = 0;
   if (monthBottlingIds.length > 0) {

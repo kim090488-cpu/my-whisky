@@ -13,6 +13,7 @@ import {
   registerForPushNotifications, setPushEnabled, sendTestPush,
 } from "@/lib/push";
 import { signInWithProvider, signInWithApple, type OAuthProvider } from "@/lib/oauth";
+import { useTranslation } from "@/lib/i18n-context";
 
 export default function MeScreen() {
   const { session, loading } = useSession();
@@ -31,6 +32,7 @@ export default function MeScreen() {
 // ───────────────────────── 비로그인: 로그인/가입 폼 ─────────────────────────
 function LoggedOut() {
   const router = useRouter();
+  const { t } = useTranslation("mobileMe");
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -50,11 +52,11 @@ function LoggedOut() {
     setError(null);
     setInfo(null);
     if (!email || !password) {
-      setError("이메일과 비밀번호를 입력해주세요.");
+      setError(t("emailOrPasswordMissing"));
       return;
     }
     if (mode === "signup" && password.length < 8) {
-      setError("비밀번호는 8자 이상이어야 합니다.");
+      setError(t("passwordTooShort"));
       return;
     }
     setPending(true);
@@ -68,13 +70,13 @@ function LoggedOut() {
         // 이메일 확인이 켜져 있으면 session이 null로 반환됨 → 메일 확인 안내 후 로그인 모드로 전환
         // identities가 빈 배열이면 "이미 가입된 이메일" 케이스 — 유저 열거 방지로 같은 메시지
         if (!data.session) {
-          setInfo(`${email}로 확인 메일을 보냈어요. 메일함에서 링크를 눌러 인증한 뒤 로그인해주세요.`);
+          setInfo(t("signupConfirmEmail", { email }));
           setMode("login");
           setPassword("");
         }
       }
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "오류가 발생했어요.");
+      setError(e instanceof Error ? e.message : t("genericError"));
     } finally {
       setPending(false);
     }
@@ -86,7 +88,7 @@ function LoggedOut() {
     try {
       const res = await signInWithProvider(provider);
       if (!res.ok && !("cancelled" in res && res.cancelled)) {
-        setError("error" in res ? res.error : "로그인에 실패했어요.");
+        setError("error" in res ? res.error : t("oauthFailed"));
       }
     } finally {
       setOauthPending(null);
@@ -99,7 +101,7 @@ function LoggedOut() {
     try {
       const res = await signInWithApple();
       if (!res.ok && !("cancelled" in res && res.cancelled)) {
-        setError("error" in res ? res.error : "로그인에 실패했어요.");
+        setError("error" in res ? res.error : t("oauthFailed"));
       }
     } finally {
       setOauthPending(null);
@@ -120,7 +122,7 @@ function LoggedOut() {
         extraScrollHeight={80}
       >
         <Text style={styles.brand}>my-whisky</Text>
-        <Text style={styles.formTitle}>{mode === "login" ? "로그인" : "가입"}</Text>
+        <Text style={styles.formTitle}>{mode === "login" ? t("loggedIn") : t("signUp")}</Text>
 
         <Pressable
           onPress={() => oauth("google")}
@@ -133,7 +135,7 @@ function LoggedOut() {
           ]}
         >
           <Text style={styles.oauthGoogleText}>
-            {oauthPending === "google" ? "Google로 이동 중…" : "Google로 계속하기"}
+            {oauthPending === "google" ? t("googlePending") : t("googleContinue")}
           </Text>
         </Pressable>
 
@@ -158,20 +160,20 @@ function LoggedOut() {
           ]}
         >
           <Text style={styles.oauthKakaoText}>
-            {oauthPending === "kakao" ? "카카오로 이동 중…" : "카카오로 계속하기"}
+            {oauthPending === "kakao" ? t("kakaoPending") : t("kakaoContinue")}
           </Text>
         </Pressable>
 
         <View style={styles.divider}>
           <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>또는 이메일</Text>
+          <Text style={styles.dividerText}>{t("orEmail")}</Text>
           <View style={styles.dividerLine} />
         </View>
 
         <TextInput
           value={email}
           onChangeText={setEmail}
-          placeholder="이메일"
+          placeholder={t("emailPlaceholder")}
           placeholderTextColor="#525252"
           autoCapitalize="none"
           autoCorrect={false}
@@ -182,7 +184,7 @@ function LoggedOut() {
         <TextInput
           value={password}
           onChangeText={setPassword}
-          placeholder={mode === "signup" ? "비밀번호 (8자 이상)" : "비밀번호"}
+          placeholder={mode === "signup" ? t("passwordPlaceholderSignup") : t("passwordPlaceholder")}
           placeholderTextColor="#525252"
           secureTextEntry
           autoComplete={mode === "login" ? "current-password" : "new-password"}
@@ -202,19 +204,19 @@ function LoggedOut() {
           ]}
         >
           <Text style={styles.primaryButtonText}>
-            {pending ? "잠시만요…" : mode === "login" ? "로그인" : "가입"}
+            {pending ? t("loginPending") : mode === "login" ? t("loggedIn") : t("signUp")}
           </Text>
         </Pressable>
 
         {mode === "login" && (
           <Pressable onPress={() => router.push("/auth/forgot-password" as never)}>
-            <Text style={styles.forgotText}>비밀번호를 잊으셨나요?</Text>
+            <Text style={styles.forgotText}>{t("forgotPassword")}</Text>
           </Pressable>
         )}
 
         <Pressable onPress={() => { setMode(mode === "login" ? "signup" : "login"); setError(null); setInfo(null); }}>
           <Text style={styles.toggleText}>
-            {mode === "login" ? "계정이 없으신가요? 가입" : "이미 계정이 있나요? 로그인"}
+            {mode === "login" ? t("toggleToSignup") : t("toggleToLogin")}
           </Text>
         </Pressable>
       </KeyboardAwareScrollView>
@@ -235,6 +237,7 @@ type Profile = {
 function LoggedIn() {
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileMe");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [counts, setCounts] = useState({ tastings: 0, collection: 0 });
   const [signingOut, setSigningOut] = useState(false);
@@ -295,10 +298,10 @@ function LoggedIn() {
     setPushBusy(false);
     if (!res.ok) {
       const msg =
-        res.reason === "not_device" ? "실기기에서만 푸시 알림이 동작해요."
-        : res.reason === "permission_denied" ? "알림 권한이 거부됐어요. 설정에서 허용해주세요."
-        : res.reason === "expo_go_limit" ? "Expo Go에서는 실제 푸시 알림을 받을 수 없어요.\n정식 앱 빌드가 준비되면 활성화됩니다."
-        : res.message ?? "푸시 등록 실패";
+        res.reason === "not_device" ? t("push.notDevice")
+        : res.reason === "permission_denied" ? t("push.permissionDenied")
+        : res.reason === "expo_go_limit" ? t("push.expoGoLimit")
+        : res.message ?? t("push.registerFailed");
       return alert(msg);
     }
     setPushToken(res.token);
@@ -312,7 +315,7 @@ function LoggedIn() {
       await setPushEnabled(session.user.id, pushToken, !pushEnabled);
       setPushEnabledState(!pushEnabled);
     } catch (e) {
-      alert(e instanceof Error ? e.message : "실패");
+      alert(e instanceof Error ? e.message : t("push.genericFailed"));
     } finally {
       setPushBusy(false);
     }
@@ -321,10 +324,10 @@ function LoggedIn() {
   async function testPush() {
     if (!pushToken) return;
     try {
-      await sendTestPush(pushToken, "my-whisky 테스트", "푸시 알림이 정상적으로 동작합니다 🥃");
-      alert("Expo에 발송됨 — 잠시 후 알림 뜸 (앱이 백그라운드일 때 더 잘 보임)");
+      await sendTestPush(pushToken, t("push.testTitle"), t("push.testBody"));
+      alert(t("push.testSent"));
     } catch (e) {
-      alert(e instanceof Error ? e.message : "실패");
+      alert(e instanceof Error ? e.message : t("push.genericFailed"));
     }
   }
 
@@ -359,7 +362,7 @@ function LoggedIn() {
           )}
         </View>
         <Text style={styles.meName}>
-          {profile?.display_name ?? profile?.username ?? "사용자"}
+          {profile?.display_name ?? profile?.username ?? t("fallbackDisplayName")}
         </Text>
         {profile?.username && <Text style={styles.meHandle}>@{profile.username}</Text>}
         <Text style={styles.meEmail}>{session!.user.email}</Text>
@@ -369,7 +372,7 @@ function LoggedIn() {
             onPress={() => router.push(`/profile/${profile.username}`)}
             style={({ pressed }) => [styles.profileCta, pressed && { opacity: 0.7 }]}
           >
-            <Text style={styles.profileCtaText}>내 공개 프로필 보기</Text>
+            <Text style={styles.profileCtaText}>{t("viewPublicProfile")}</Text>
             <Ionicons name="chevron-forward" size={14} color="#fbbf24" />
           </Pressable>
         )}
@@ -378,22 +381,22 @@ function LoggedIn() {
       {/* Stats 2×2 */}
       <View style={styles.statsGrid}>
         <Stat
-          label="팔로워"
+          label={t("statFollowers")}
           value={profile?.follower_count ?? 0}
           onPress={profile?.username ? () => router.push(`/profile/${profile.username}/followers`) : undefined}
         />
         <Stat
-          label="팔로잉"
+          label={t("statFollowing")}
           value={profile?.following_count ?? 0}
           onPress={profile?.username ? () => router.push(`/profile/${profile.username}/following`) : undefined}
         />
         <Stat
-          label="내 노트"
+          label={t("statMyNotes")}
           value={counts.tastings}
           onPress={profile?.username ? () => router.push(`/profile/${profile.username}`) : undefined}
         />
         <Stat
-          label="컬렉션"
+          label={t("statCollection")}
           value={counts.collection}
           onPress={() => router.push("/(tabs)/collection" as never)}
         />
@@ -403,67 +406,67 @@ function LoggedIn() {
       <View style={styles.menuCard}>
         <MenuItem
           icon="person-outline"
-          label="프로필 편집"
+          label={t("menu.editProfile")}
           onPress={() => router.push("/settings/profile-edit" as never)}
         />
         <MenuDivider />
         <MenuItem
           icon="albums-outline"
-          label="내 컬렉션"
+          label={t("menu.collection")}
           onPress={() => router.push("/(tabs)/collection" as never)}
         />
         <MenuDivider />
         <MenuItem
           icon="library-outline"
-          label="내 선반장"
+          label={t("menu.shelves")}
           onPress={() => router.push("/collection/shelf" as never)}
         />
         <MenuDivider />
         <MenuItem
           icon="camera-outline"
-          label="내 모먼트"
+          label={t("menu.moments")}
           onPress={() => router.push("/posts?mine=1" as never)}
         />
         <MenuDivider />
         <MenuItem
           icon="sparkles-outline"
-          label="AI 큐레이터"
+          label={t("menu.curator")}
           onPress={() => router.push("/curator" as never)}
         />
         <MenuDivider />
         <MenuItem
           icon="notifications-outline"
-          label="알림"
+          label={t("menu.notifications")}
           onPress={() => router.push("/notifications")}
         />
         <MenuDivider />
         <MenuItem
           icon="settings-outline"
-          label="알림 설정"
+          label={t("menu.notificationSettings")}
           onPress={() => router.push("/notification-settings")}
         />
         <MenuDivider />
         <MenuItem
           icon="mail-outline"
-          label="문의·건의"
+          label={t("menu.feedback")}
           onPress={() => router.push("/settings/feedback" as never)}
         />
         <MenuDivider />
         <MenuItem
           icon="key-outline"
-          label="비밀번호 변경"
+          label={t("menu.changePassword")}
           onPress={() => router.push("/settings/password" as never)}
         />
         <MenuDivider />
         <MenuItem
           icon="language-outline"
-          label="언어 / Language"
+          label={t("menu.language")}
           onPress={() => router.push("/settings/language" as never)}
         />
         <MenuDivider />
         <MenuItem
           icon="logo-instagram"
-          label="공식 인스타그램"
+          label={t("menu.instagram")}
           onPress={() => Linking.openURL("https://instagram.com/ds.whiskey")}
           accent
         />
@@ -472,7 +475,7 @@ function LoggedIn() {
             <MenuDivider />
             <MenuItem
               icon="shield-checkmark-outline"
-              label="관리자"
+              label={t("menu.admin")}
               onPress={() => router.push("/admin" as never)}
             />
           </>
@@ -483,7 +486,7 @@ function LoggedIn() {
       <View style={styles.pushBox}>
         <View style={styles.pushHead}>
           <Ionicons name="phone-portrait-outline" size={16} color="#a3a3a3" />
-          <Text style={styles.pushTitle}>푸시 알림</Text>
+          <Text style={styles.pushTitle}>{t("push.title")}</Text>
         </View>
         {!pushToken ? (
           <Pressable
@@ -491,7 +494,7 @@ function LoggedIn() {
             disabled={pushBusy}
             style={({ pressed }) => [styles.pushBtn, pressed && { opacity: 0.85 }, pushBusy && { opacity: 0.5 }]}
           >
-            <Text style={styles.pushBtnText}>{pushBusy ? "등록 중…" : "푸시 알림 받기"}</Text>
+            <Text style={styles.pushBtnText}>{pushBusy ? t("push.enabling") : t("push.enableCta")}</Text>
           </Pressable>
         ) : (
           <>
@@ -511,7 +514,7 @@ function LoggedIn() {
               </Pressable>
               {__DEV__ && (
                 <Pressable onPress={testPush}>
-                  <Text style={styles.pushTest}>테스트 발송</Text>
+                  <Text style={styles.pushTest}>{t("push.testSend")}</Text>
                 </Pressable>
               )}
             </View>
@@ -531,7 +534,7 @@ function LoggedIn() {
         ]}
       >
         <Ionicons name="log-out-outline" size={16} color="#f43f5e" />
-        <Text style={styles.signOutText}>{signingOut ? "로그아웃 중…" : "로그아웃"}</Text>
+        <Text style={styles.signOutText}>{signingOut ? t("signingOut") : t("signOut")}</Text>
       </Pressable>
 
       <Pressable
@@ -539,7 +542,7 @@ function LoggedIn() {
         style={({ pressed }) => [styles.deleteLink, pressed && { opacity: 0.6 }]}
       >
         <Ionicons name="trash-outline" size={13} color="#737373" />
-        <Text style={styles.deleteLinkText}>계정 삭제</Text>
+        <Text style={styles.deleteLinkText}>{t("deleteAccount")}</Text>
       </Pressable>
     </ScrollView>
   );

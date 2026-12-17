@@ -5,6 +5,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSession } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
+import { useTranslation } from "@/lib/i18n-context";
 
 type Settings = {
   notify_like: boolean;
@@ -18,25 +19,26 @@ const DEFAULT_SETTINGS: Settings = {
   notify_follow: true,
 };
 
-const ITEMS: {
-  key: keyof Settings;
-  label: string;
-  desc: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  color: string;
-}[] = [
-  { key: "notify_like",    label: "좋아요",  desc: "내 노트를 누가 좋아요 했을 때",       icon: "heart",       color: "#f43f5e" },
-  { key: "notify_comment", label: "댓글",    desc: "내 노트나 내 댓글에 답이 달렸을 때",  icon: "chatbubble",  color: "#0ea5e9" },
-  { key: "notify_follow",  label: "팔로우",  desc: "누가 나를 팔로우했을 때",             icon: "person-add",  color: "#10b981" },
-];
-
 export default function NotificationSettingsScreen() {
   const { session, loading: sessionLoading } = useSession();
+  const { t } = useTranslation("mobileNotificationSettings");
   const [initial, setInitial] = useState<Settings>(DEFAULT_SETTINGS);
   const [state, setState] = useState<Settings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
+  const items: {
+    key: keyof Settings;
+    labelKey: string;
+    descKey: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    color: string;
+  }[] = [
+    { key: "notify_like",    labelKey: "likeLabel",    descKey: "likeDesc",    icon: "heart",       color: "#f43f5e" },
+    { key: "notify_comment", labelKey: "commentLabel", descKey: "commentDesc", icon: "chatbubble",  color: "#0ea5e9" },
+    { key: "notify_follow",  labelKey: "followLabel",  descKey: "followDesc",  icon: "person-add",  color: "#10b981" },
+  ];
 
   useEffect(() => {
     if (sessionLoading) return;
@@ -83,7 +85,7 @@ export default function NotificationSettingsScreen() {
     if (error) {
       setStatusMsg({ kind: "err", text: error.message });
     } else {
-      setStatusMsg({ kind: "ok", text: "저장됐어요." });
+      setStatusMsg({ kind: "ok", text: t("saved") });
       setInitial(state);
     }
     setSaving(false);
@@ -99,7 +101,7 @@ export default function NotificationSettingsScreen() {
   if (!session) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>로그인 후 설정할 수 있어요.</Text>
+        <Text style={styles.muted}>{t("loginRequired")}</Text>
       </View>
     );
   }
@@ -112,11 +114,11 @@ export default function NotificationSettingsScreen() {
   return (
     <ScrollView style={{ backgroundColor: "#0a0a0a" }} contentContainerStyle={{ padding: 16, gap: 12 }}>
       <Text style={styles.desc}>
-        받을 알림 종류를 선택할 수 있어요. 끄면 새 알림이 만들어지지 않아요.
+        {t("desc")}
       </Text>
 
       <View style={styles.card}>
-        {ITEMS.map((it, i) => {
+        {items.map((it, i) => {
           const on = state[it.key];
           return (
             <View key={it.key} style={[styles.row, i > 0 && styles.rowBorder]}>
@@ -124,8 +126,8 @@ export default function NotificationSettingsScreen() {
                 <Ionicons name={it.icon} color="#fff" size={14} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.rowLabel}>{it.label}</Text>
-                <Text style={styles.rowDesc}>{it.desc}</Text>
+                <Text style={styles.rowLabel}>{t(it.labelKey)}</Text>
+                <Text style={styles.rowDesc}>{t(it.descKey)}</Text>
               </View>
               <Pressable
                 onPress={() => toggle(it.key)}
@@ -151,11 +153,11 @@ export default function NotificationSettingsScreen() {
           pressed && dirty && { opacity: 0.85 },
         ]}
       >
-        <Text style={styles.saveBtnText}>{saving ? "저장 중…" : "저장"}</Text>
+        <Text style={styles.saveBtnText}>{saving ? t("saving") : t("save")}</Text>
       </Pressable>
 
       <Text style={styles.hint}>
-        변경사항은 저장 후 새 알림부터 반영돼요.
+        {t("footerNote")}
       </Text>
     </ScrollView>
   );

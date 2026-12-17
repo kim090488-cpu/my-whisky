@@ -1,5 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CaskType, Database, WhiskyCountry } from "@/types/database";
+import { i18n } from "@/lib/i18n";
+
+// useTranslation과 같은 single-brace 치환을 non-React 코드에서 쓰기 위한 헬퍼.
+function tx(key: string, params?: Record<string, string | number>): string {
+  const raw = i18n.t(key);
+  if (!params) return raw;
+  return raw.replace(/\{\{?(\w+)\}?\}/g, (_, k: string) => {
+    const v = params[k];
+    return v === undefined || v === null ? "" : String(v);
+  });
+}
 
 export type TasteSample = {
   sweetness: number | null;
@@ -74,49 +85,36 @@ type FlavorKey =
   | "complexity"
   | "finish_length";
 
-const FLAVOR_FIELDS: readonly { key: FlavorKey; label: string; antiLabel: string }[] = [
-  { key: "smokiness",     label: "스모키 애호",     antiLabel: "스모키 기피" },
-  { key: "sweetness",     label: "달콤 애호",       antiLabel: "달콤함 기피" },
-  { key: "fruitiness",    label: "과일향 애호",     antiLabel: "과일향 기피" },
-  { key: "spiciness",     label: "스파이시 애호",   antiLabel: "스파이시 기피" },
-  { key: "smoothness",    label: "부드러움 선호",   antiLabel: "부드러움 기피" },
-  { key: "complexity",    label: "복잡함 선호",     antiLabel: "단순함 선호" },
-  { key: "finish_length", label: "긴 여운 선호",    antiLabel: "짧은 여운 선호" },
+// 현재 locale에서 라벨을 뽑는 헬퍼. 호출 시점의 locale을 따른다.
+const FLAVOR_KEYS: readonly FlavorKey[] = [
+  "smokiness", "sweetness", "fruitiness", "spiciness",
+  "smoothness", "complexity", "finish_length",
 ];
+function flavorLabel(k: FlavorKey): string { return i18n.t(`labels.tasteTags.flavor.${k}`); }
+function antiFlavorLabel(k: FlavorKey): string { return i18n.t(`labels.tasteTags.antiFlavor.${k}`); }
 
-const COUNTRY_LABEL: Partial<Record<WhiskyCountry, string>> = {
-  scotland:    "스카치 러버",
-  ireland:     "아이리시 러버",
-  usa:         "아메리칸 러버",
-  canada:      "캐나디안 러버",
-  japan:       "재패니즈 러버",
-  india:       "인디안 러버",
-  taiwan:      "타이완 러버",
-  australia:   "오지 러버",
-  france:      "프렌치 러버",
-  sweden:      "스웨디시 러버",
-  germany:     "저먼 러버",
-  south_korea: "국산 러버",
-};
+// country label — 번역이 없으면 undefined → 태그 안 뽑음(기존 동작과 호환).
+const SUPPORTED_COUNTRY_TAGS: readonly WhiskyCountry[] = [
+  "scotland", "ireland", "usa", "canada", "japan",
+  "india", "taiwan", "australia", "france", "sweden",
+  "germany", "south_korea",
+];
+function countryTagLabel(c: WhiskyCountry): string | undefined {
+  if (!SUPPORTED_COUNTRY_TAGS.includes(c)) return undefined;
+  return i18n.t(`labels.tasteTags.country.${c}`);
+}
 
-const CASK_LABEL: Partial<Record<CaskType, string>> = {
-  bourbon:    "버번캐스크 러버",
-  sherry:     "셰리캐스크 러버",
-  port:       "포트캐스크 러버",
-  wine:       "와인캐스크 러버",
-  rum:        "럼캐스크 러버",
-  virgin_oak: "버진오크 러버",
-  refill:     "리필캐스크 선호",
-  mixed:      "믹스드캐스크 애호",
-};
+const SUPPORTED_CASK_TAGS: readonly CaskType[] = [
+  "bourbon", "sherry", "port", "wine", "rum",
+  "virgin_oak", "refill", "mixed",
+];
+function caskTagLabel(c: CaskType): string | undefined {
+  if (!SUPPORTED_CASK_TAGS.includes(c)) return undefined;
+  return i18n.t(`labels.tasteTags.cask.${c}`);
+}
 
 type AgeBand = "young" | "mid" | "old" | "nas";
-const AGE_BAND_LABEL: Record<AgeBand, string> = {
-  young: "젊은 위스키 선호",
-  mid:   "중간 숙성 선호",
-  old:   "고숙성 러버",
-  nas:   "NAS 애호",
-};
+function ageBandTagLabel(b: AgeBand): string { return i18n.t(`labels.tasteTags.age.${b}`); }
 
 function ageToBand(age: number | null): AgeBand {
   if (age === null) return "nas";
@@ -167,12 +165,7 @@ const DASHBOARD_MAX_CASKS = 5;
 const DASHBOARD_MAX_REGIONS = 3;
 
 const AGE_BAND_ORDER: AgeBand[] = ["young", "mid", "old", "nas"];
-const AGE_BAND_SHORT: Record<AgeBand, string> = {
-  young: "≤7년",
-  mid:   "8~15년",
-  old:   "16년+",
-  nas:   "NAS",
-};
+function ageBandShortLabel(b: AgeBand): string { return i18n.t(`labels.ageBandShort.${b}`); }
 
 const ABV_BUCKETS: readonly { key: string; label: string; test: (v: number) => boolean }[] = [
   { key: "abv:<40",    label: "<40%",   test: (v) => v < 40 },
@@ -196,14 +189,14 @@ export function buildTasteDashboard(samples: TasteSample[]): TasteDashboard {
   const avgScoreRaw = mean(scores);
   const avgScore = avgScoreRaw === null ? null : Math.round(avgScoreRaw * 10) / 10;
 
-  const flavors: FlavorAverage[] = FLAVOR_FIELDS.map((f) => {
+  const flavors: FlavorAverage[] = FLAVOR_KEYS.map((k) => {
     const vals = samples
-      .map((s) => s[f.key])
+      .map((s) => s[k])
       .filter((v): v is number => typeof v === "number");
     const avg = mean(vals);
     return {
-      key: f.key,
-      label: f.label.replace(/\s?(애호|선호)$/, ""),
+      key: k,
+      label: i18n.t(`labels.flavorShort.${k}`),
       avg: avg ?? 0,
       count: vals.length,
     };
@@ -218,7 +211,7 @@ export function buildTasteDashboard(samples: TasteSample[]): TasteDashboard {
     .slice(0, DASHBOARD_MAX_COUNTRIES)
     .map(([c, n]) => ({
       key: `country:${c}`,
-      label: COUNTRY_LABEL[c]?.replace(/\s?러버$/, "") ?? c,
+      label: i18n.t(`labels.country.${c}`) || c,
       count: n,
       pct: total > 0 ? Math.round((n / total) * 100) : 0,
     }));
@@ -234,7 +227,7 @@ export function buildTasteDashboard(samples: TasteSample[]): TasteDashboard {
     .slice(0, DASHBOARD_MAX_CASKS)
     .map(([c, n]) => ({
       key: `cask:${c}`,
-      label: CASK_LABEL[c]?.replace(/\s?(러버|선호|애호)$/, "") ?? c,
+      label: i18n.t(`labels.cask.${c}`) || c,
       count: n,
       pct: total > 0 ? Math.round((n / total) * 100) : 0,
     }));
@@ -263,7 +256,7 @@ export function buildTasteDashboard(samples: TasteSample[]): TasteDashboard {
       const n = ageBandCount.get(b) ?? 0;
       return {
         key: `age:${b}`,
-        label: AGE_BAND_SHORT[b],
+        label: ageBandShortLabel(b),
         count: n,
         pct: total > 0 ? Math.round((n / total) * 100) : 0,
       };
@@ -319,16 +312,16 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
 
   const tags: TasteTag[] = [];
 
-  const flavorStats = FLAVOR_FIELDS.map((f) => {
+  const flavorStats = FLAVOR_KEYS.map((k) => {
     const vals = samples
-      .map((s) => s[f.key])
+      .map((s) => s[k])
       .filter((v): v is number => typeof v === "number");
-    return { field: f, avg: mean(vals), count: vals.length };
+    return { key: k, avg: mean(vals), count: vals.length };
   });
 
   const highFlavors = flavorStats
     .filter(
-      (r): r is { field: (typeof FLAVOR_FIELDS)[number]; avg: number; count: number } =>
+      (r): r is { key: FlavorKey; avg: number; count: number } =>
         r.avg !== null && r.avg >= FLAVOR_AVG_THRESHOLD && r.count >= MIN_SAMPLE,
     )
     .sort((a, b) => b.avg - a.avg)
@@ -336,16 +329,16 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
 
   for (const r of highFlavors) {
     tags.push({
-      key: `flavor:${r.field.key}`,
-      label: r.field.label,
-      hint: `평균 ${r.avg.toFixed(1)}/10 · ${r.count}개 노트`,
+      key: `flavor:${r.key}`,
+      label: flavorLabel(r.key),
+      hint: tx("labels.tasteTagHints.flavorAvg", { avg: r.avg.toFixed(1), count: r.count }),
       tone: "amber",
     });
   }
 
   const lowFlavors = flavorStats
     .filter(
-      (r): r is { field: (typeof FLAVOR_FIELDS)[number]; avg: number; count: number } =>
+      (r): r is { key: FlavorKey; avg: number; count: number } =>
         r.avg !== null && r.avg <= FLAVOR_ANTI_THRESHOLD && r.count >= MIN_SAMPLE,
     )
     .sort((a, b) => a.avg - b.avg)
@@ -353,9 +346,9 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
 
   for (const r of lowFlavors) {
     tags.push({
-      key: `anti-flavor:${r.field.key}`,
-      label: r.field.antiLabel,
-      hint: `평균 ${r.avg.toFixed(1)}/10 · ${r.count}개 노트`,
+      key: `anti-flavor:${r.key}`,
+      label: antiFlavorLabel(r.key),
+      hint: tx("labels.tasteTagHints.flavorAvg", { avg: r.avg.toFixed(1), count: r.count }),
       tone: "rose",
     });
   }
@@ -371,8 +364,8 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
   ) {
     tags.push({
       key: "value",
-      label: "가성비 중시",
-      hint: `가성비 평균 ${valueAvg.toFixed(1)}/${VALUE_MAX}`,
+      label: i18n.t("labels.tasteTags.value"),
+      hint: tx("labels.tasteTagHints.value", { avg: valueAvg.toFixed(1), max: VALUE_MAX }),
       tone: "emerald",
     });
   }
@@ -386,15 +379,15 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
     if (ratio >= BUYBACK_HIGH) {
       tags.push({
         key: "buyback:high",
-        label: "재구매 관대",
-        hint: `${Math.round(ratio * 100)}%가 다시 구매 의사`,
+        label: i18n.t("labels.tasteTags.buyback.high"),
+        hint: tx("labels.tasteTagHints.buybackHigh", { pct: Math.round(ratio * 100) }),
         tone: "emerald",
       });
     } else if (ratio <= BUYBACK_LOW) {
       tags.push({
         key: "buyback:low",
-        label: "재구매 신중",
-        hint: `${Math.round(ratio * 100)}%만 다시 구매 의사`,
+        label: i18n.t("labels.tasteTags.buyback.low"),
+        hint: tx("labels.tasteTagHints.buybackLow", { pct: Math.round(ratio * 100) }),
         tone: "rose",
       });
     }
@@ -404,15 +397,15 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
     if (avgScoreRaw >= SCORE_HIGH) {
       tags.push({
         key: "score:high",
-        label: "고득점러",
-        hint: `평균 점수 ${avgScoreRaw.toFixed(1)}`,
+        label: i18n.t("labels.tasteTags.score.high"),
+        hint: tx("labels.tasteTagHints.scoreAvg", { avg: avgScoreRaw.toFixed(1) }),
         tone: "amber",
       });
     } else if (avgScoreRaw <= SCORE_LOW) {
       tags.push({
         key: "score:low",
-        label: "깐깐한 별점",
-        hint: `평균 점수 ${avgScoreRaw.toFixed(1)}`,
+        label: i18n.t("labels.tasteTags.score.low"),
+        hint: tx("labels.tasteTagHints.scoreAvg", { avg: avgScoreRaw.toFixed(1) }),
         tone: "rose",
       });
     }
@@ -433,12 +426,12 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
     topCountry.n >= COUNTRY_MIN_COUNT &&
     topCountry.n / total >= COUNTRY_RATIO
   ) {
-    const label = COUNTRY_LABEL[topCountry.c];
+    const label = countryTagLabel(topCountry.c);
     if (label) {
       tags.push({
         key: `country:${topCountry.c}`,
         label,
-        hint: `노트의 ${Math.round((topCountry.n / total) * 100)}%가 이 지역`,
+        hint: tx("labels.tasteTagHints.countryPct", { pct: Math.round((topCountry.n / total) * 100) }),
         tone: "sky",
       });
     }
@@ -461,8 +454,8 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
   ) {
     tags.push({
       key: `region:${topRegion.r.toLowerCase()}`,
-      label: `${topRegion.r} 러버`,
-      hint: `노트의 ${Math.round((topRegion.n / total) * 100)}%가 이 서브지역`,
+      label: tx("labels.tasteTags.region", { region: topRegion.r }),
+      hint: tx("labels.tasteTagHints.regionPct", { pct: Math.round((topRegion.n / total) * 100) }),
       tone: "sky",
     });
   }
@@ -482,12 +475,12 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
     topCask.n >= CASK_MIN_COUNT &&
     topCask.n / total >= CASK_RATIO
   ) {
-    const label = CASK_LABEL[topCask.c];
+    const label = caskTagLabel(topCask.c);
     if (label) {
       tags.push({
         key: `cask:${topCask.c}`,
         label,
-        hint: `노트의 ${Math.round((topCask.n / total) * 100)}%가 이 캐스크`,
+        hint: tx("labels.tasteTagHints.caskPct", { pct: Math.round((topCask.n / total) * 100) }),
         tone: "emerald",
       });
     }
@@ -509,8 +502,8 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
   ) {
     tags.push({
       key: `age:${topBand.b}`,
-      label: AGE_BAND_LABEL[topBand.b],
-      hint: `노트의 ${Math.round((topBand.n / total) * 100)}%가 이 숙성대`,
+      label: ageBandTagLabel(topBand.b),
+      hint: tx("labels.tasteTagHints.ageBandPct", { pct: Math.round((topBand.n / total) * 100) }),
       tone: "amber",
     });
   }
@@ -528,15 +521,15 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
     if (highRatio >= ABV_HIGH_RATIO) {
       tags.push({
         key: "abv:high",
-        label: "하이프루프 러버",
-        hint: `${Math.round(highRatio * 100)}%가 ${ABV_HIGH_MIN}% 이상`,
+        label: i18n.t("labels.tasteTags.abv.high"),
+        hint: tx("labels.tasteTagHints.abvHigh", { pct: Math.round(highRatio * 100), min: ABV_HIGH_MIN }),
         tone: "amber",
       });
     } else if (stdRatio >= ABV_STANDARD_RATIO) {
       tags.push({
         key: "abv:standard",
-        label: "표준 도수 선호",
-        hint: `${Math.round(stdRatio * 100)}%가 ${ABV_STANDARD_MIN}~${ABV_STANDARD_MAX}%`,
+        label: i18n.t("labels.tasteTags.abv.standard"),
+        hint: tx("labels.tasteTagHints.abvStandard", { pct: Math.round(stdRatio * 100), min: ABV_STANDARD_MIN, max: ABV_STANDARD_MAX }),
         tone: "amber",
       });
     }
@@ -548,15 +541,15 @@ export function buildTasteProfile(samples: TasteSample[]): TasteProfile {
     if (ratio >= EXPLORATION_HIGH) {
       tags.push({
         key: "exploration:high",
-        label: "탐험가",
-        hint: `${uniqueCount}종 · 대부분 새로운 시음`,
+        label: i18n.t("labels.tasteTags.exploration.high"),
+        hint: tx("labels.tasteTagHints.explorationHigh", { unique: uniqueCount }),
         tone: "emerald",
       });
     } else if (ratio <= EXPLORATION_LOW) {
       tags.push({
         key: "exploration:low",
-        label: "단골형",
-        hint: `${uniqueCount}종을 ${total}회 시음 · 반복 성향`,
+        label: i18n.t("labels.tasteTags.exploration.low"),
+        hint: tx("labels.tasteTagHints.explorationLow", { unique: uniqueCount, total }),
         tone: "emerald",
       });
     }

@@ -1,6 +1,7 @@
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
 import { supabase } from "./supabase";
+import { i18n } from "./i18n";
 
 export const TASTING_PHOTOS_BUCKET = "tasting-photos";
 export const BOTTLING_IMAGES_BUCKET = "bottling-images";
@@ -20,7 +21,7 @@ export async function pickAndUploadTastingPhoto(
 ): Promise<string | null> {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) {
-    throw new Error("사진 라이브러리 권한이 필요해요.");
+    throw new Error(i18n.t("mobileError.photoPermission"));
   }
 
   const picked = await ImagePicker.launchImageLibraryAsync({
@@ -68,7 +69,7 @@ export async function pickAndUploadPostPhoto(
 ): Promise<string | null> {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) {
-    throw new Error("사진 라이브러리 권한이 필요해요.");
+    throw new Error(i18n.t("mobileError.photoPermission"));
   }
   const picked = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ImagePicker.MediaTypeOptions.Images,

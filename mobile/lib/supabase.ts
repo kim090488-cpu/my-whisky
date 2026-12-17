@@ -10,7 +10,7 @@ const anon = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
 if (!url || !anon) {
   // eslint-disable-next-line no-console
-  console.warn("Supabase env 미설정 — .env에 EXPO_PUBLIC_SUPABASE_URL/KEY 확인");
+  console.warn("Supabase env missing — check EXPO_PUBLIC_SUPABASE_URL/KEY in .env");
 }
 
 // expo-router static web SSR(node) 환경에서 AsyncStorage가 window를 참조해 죽음.

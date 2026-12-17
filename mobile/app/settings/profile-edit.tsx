@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
 import {
-  View, Text, TextInput, Pressable, ScrollView, StyleSheet,
+  View, Text, TextInput, Pressable, StyleSheet,
   ActivityIndicator, KeyboardAvoidingView, Platform,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/auth-context";
+import { useTranslation } from "@/lib/i18n-context";
 
 const USERNAME_RE = /^[a-z0-9_가-힣]{3,30}$/;
 
 export default function ProfileEditScreen() {
   const router = useRouter();
   const { session, loading: sessionLoading } = useSession();
+  const { t } = useTranslation("mobileSettings.profileEdit");
 
   const [loading, setLoading] = useState(true);
   const [username, setUsername] = useState("");
@@ -48,15 +50,15 @@ export default function ProfileEditScreen() {
     const bioTrimmed = bio.trim();
 
     if (!USERNAME_RE.test(usernameRaw)) {
-      setError("아이디는 3~30자, 한글·영문 소문자·숫자·언더스코어(_)만 가능합니다.");
+      setError(t("usernameInvalid"));
       return;
     }
     if (displayTrimmed && displayTrimmed.length > 30) {
-      setError("닉네임은 30자 이하여야 합니다.");
+      setError(t("displayTooLong"));
       return;
     }
     if (bioTrimmed && bioTrimmed.length > 300) {
-      setError("소개는 300자 이하여야 합니다.");
+      setError(t("bioTooLong"));
       return;
     }
 
@@ -69,7 +71,7 @@ export default function ProfileEditScreen() {
         .neq("id", session.user.id)
         .maybeSingle();
       if (existing) {
-        setError("이미 사용 중인 아이디입니다.");
+        setError(t("usernameTaken"));
         setPending(false);
         return;
       }
@@ -85,13 +87,13 @@ export default function ProfileEditScreen() {
       if (upErr) {
         // race condition: 중복 체크와 update 사이 다른 유저가 같은 username 등록
         if (/unique|duplicate|profiles_username/i.test(upErr.message)) {
-          setError("이미 사용 중인 아이디입니다.");
+          setError(t("usernameTaken"));
           setPending(false);
           return;
         }
         // CHECK 제약(길이·형식) 위반
         if (/check constraint|check_constraint/i.test(upErr.message)) {
-          setError("입력값 형식이 올바르지 않습니다.");
+          setError(t("invalidFormat"));
           setPending(false);
           return;
         }
@@ -101,10 +103,10 @@ export default function ProfileEditScreen() {
       setUsername(usernameRaw);
       setDisplayName(displayTrimmed);
       setBio(bioTrimmed);
-      setOkMsg("저장됐어요.");
+      setOkMsg(t("saved"));
       setTimeout(() => router.back(), 600);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "저장에 실패했어요.");
+      setError(e instanceof Error ? e.message : t("saveFailed"));
     } finally {
       setPending(false);
     }
@@ -121,7 +123,7 @@ export default function ProfileEditScreen() {
   if (!session) {
     return (
       <View style={styles.center}>
-        <Text style={styles.emptyText}>로그인이 필요해요.</Text>
+        <Text style={styles.emptyText}>{t("loginRequired")}</Text>
       </View>
     );
   }
@@ -138,18 +140,18 @@ export default function ProfileEditScreen() {
         extraScrollHeight={80}
       >
         <Text style={styles.hint}>
-          아이디는 공개 프로필 URL에 사용돼요 (예:{" "}
-          <Text style={styles.hintCode}>/profile/{username || "<아이디>"}</Text>).
+          {t("hintBefore")}{" "}
+          <Text style={styles.hintCode}>/profile/{username || t("hintSample")}</Text>).
         </Text>
 
         <Field
-          label="아이디"
-          hint="3~30자, 한글·영문 소문자·숫자·언더스코어(_)"
+          label={t("usernameLabel")}
+          hint={t("usernameHint")}
         >
           <TextInput
             value={username}
             onChangeText={(v) => setUsername(v.toLowerCase())}
-            placeholder="myhandle"
+            placeholder={t("usernamePlaceholder")}
             placeholderTextColor="#525252"
             autoCapitalize="none"
             autoCorrect={false}
@@ -157,11 +159,11 @@ export default function ProfileEditScreen() {
           />
         </Field>
 
-        <Field label="닉네임" hint="다른 사용자에게 보여지는 이름 (선택)">
+        <Field label={t("displayLabel")} hint={t("displayHint")}>
           <TextInput
             value={displayName}
             onChangeText={setDisplayName}
-            placeholder="예: 위스키 탐험가"
+            placeholder={t("displayPlaceholder")}
             placeholderTextColor="#525252"
             maxLength={30}
             style={styles.input}
@@ -169,11 +171,11 @@ export default function ProfileEditScreen() {
           <Text style={styles.counter}>{displayName.length}/30</Text>
         </Field>
 
-        <Field label="소개" hint="300자 이내">
+        <Field label={t("bioLabel")} hint={t("bioHint")}>
           <TextInput
             value={bio}
             onChangeText={setBio}
-            placeholder="자기소개를 적어주세요"
+            placeholder={t("bioPlaceholder")}
             placeholderTextColor="#525252"
             multiline
             numberOfLines={4}
@@ -195,7 +197,7 @@ export default function ProfileEditScreen() {
             pressed && { opacity: 0.85 },
           ]}
         >
-          <Text style={styles.primaryBtnText}>{pending ? "저장 중…" : "저장"}</Text>
+          <Text style={styles.primaryBtnText}>{pending ? t("saving") : t("save")}</Text>
         </Pressable>
 
         <Pressable
@@ -203,7 +205,7 @@ export default function ProfileEditScreen() {
           disabled={pending}
           style={({ pressed }) => [styles.cancelBtn, pressed && { opacity: 0.7 }]}
         >
-          <Text style={styles.cancelBtnText}>취소</Text>
+          <Text style={styles.cancelBtnText}>{t("cancel")}</Text>
         </Pressable>
       </KeyboardAwareScrollView>
     </KeyboardAvoidingView>

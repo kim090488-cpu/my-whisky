@@ -1,33 +1,31 @@
+import { i18n } from "@/lib/i18n";
 import type { WhiskyCountry, CaskType, CollectionStatus, BottlerKind, PriceSource } from "@/types/database";
 
-export const PRICE_SOURCE_LABEL: Record<PriceSource, string> = {
-  retail: "리테일",
-  auction: "경매",
-  secondhand: "중고",
-  duty_free: "면세점",
-};
+// 번역 리소스를 Proxy로 감싸서 매 접근마다 현재 locale 기준 라벨을 돌려준다.
+// Record<T, string> 타입은 유지하면서 reactive(각 호출마다 fresh lookup).
 
-export function formatPrice(amount: number, currency: string = "KRW"): string {
-  if (currency === "KRW") return `${Math.round(amount).toLocaleString()}원`;
-  if (currency === "USD") return `$${amount.toLocaleString()}`;
-  return `${amount.toLocaleString()} ${currency}`;
+function makeLabelMap<T extends string>(ns: string): Record<T, string> {
+  return new Proxy({} as Record<T, string>, {
+    get: (_t, prop: string) => i18n.t(`${ns}.${prop}`),
+  });
 }
 
-export const COUNTRY_LABEL: Record<WhiskyCountry, string> = {
-  scotland: "스코틀랜드",
-  ireland: "아일랜드",
-  usa: "미국",
-  canada: "캐나다",
-  japan: "일본",
-  india: "인도",
-  taiwan: "대만",
-  australia: "호주",
-  france: "프랑스",
-  sweden: "스웨덴",
-  germany: "독일",
-  south_korea: "한국",
-  other: "기타",
-};
+function unit(key: string, n: number | string): string {
+  const raw = i18n.t(`labels.units.${key}`);
+  return raw.replace(/\{\{?n\}?\}/, String(n));
+}
+
+export const PRICE_SOURCE_LABEL: Record<PriceSource, string> = makeLabelMap<PriceSource>("labels.priceSource");
+
+export function formatPrice(amount: number, currency: string = "KRW"): string {
+  if (currency === "KRW") return unit("priceKrw", Math.round(amount).toLocaleString());
+  if (currency === "USD") return unit("priceUsd", amount.toLocaleString());
+  return i18n.t("labels.units.priceGeneric")
+    .replace(/\{\{?n\}?\}/, amount.toLocaleString())
+    .replace(/\{\{?currency\}?\}/, currency);
+}
+
+export const COUNTRY_LABEL: Record<WhiskyCountry, string> = makeLabelMap<WhiskyCountry>("labels.country");
 
 export const COUNTRY_FLAG: Record<WhiskyCountry, string> = {
   scotland: "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
@@ -45,42 +43,22 @@ export const COUNTRY_FLAG: Record<WhiskyCountry, string> = {
   other: "🏳️",
 };
 
-export const CASK_LABEL: Record<CaskType, string> = {
-  bourbon: "버번",
-  sherry: "셰리",
-  port: "포트",
-  wine: "와인",
-  rum: "럼",
-  virgin_oak: "버진오크",
-  refill: "리필",
-  mixed: "믹스",
-  other: "기타",
-  unknown: "—",
-};
+export const CASK_LABEL: Record<CaskType, string> = makeLabelMap<CaskType>("labels.cask");
 
-export const BOTTLER_LABEL: Record<BottlerKind, string> = {
-  official: "공식(OB)",
-  independent: "독립병입(IB)",
-  private: "프라이빗",
-};
+export const BOTTLER_LABEL: Record<BottlerKind, string> = makeLabelMap<BottlerKind>("labels.bottler");
 
-export const COLLECTION_LABEL: Record<CollectionStatus, string> = {
-  owned: "소장",
-  opened: "오픈됨",
-  finished: "비움",
-  wishlist: "위시리스트",
-};
+export const COLLECTION_LABEL: Record<CollectionStatus, string> = makeLabelMap<CollectionStatus>("labels.collection");
 
 export function formatAge(age: number | null): string {
-  return age === null ? "NAS" : `${age}년`;
+  return age === null ? i18n.t("labels.units.nas") : unit("ageYears", age);
 }
 
 export function formatAbv(abv: number | null): string {
-  return abv === null ? "—" : `${abv}%`;
+  return abv === null ? "—" : unit("abv", abv);
 }
 
 export function formatScore(score: number | null): string {
-  return score === null ? "—" : `${score}점`;
+  return score === null ? "—" : unit("scorePoints", score);
 }
 
 // updated_at이 created_at보다 명확히 늦으면(=5초 초과) 편집된 것으로 판단.

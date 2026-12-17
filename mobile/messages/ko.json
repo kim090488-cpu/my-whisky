@@ -23,19 +23,119 @@
     "changePassword": "비밀번호 변경",
     "forgotPassword": "비밀번호 찾기",
     "language": "언어",
-    "appInfo": "앱 정보"
+    "appInfo": "앱 정보",
+    "public": "공개 선반",
+    "pickShelf": "선반 선택",
+    "pickBottling": "위스키 선택",
+    "editDistillery": "증류소 수정"
   },
   "mobileError": {
     "title": "문제가 생겼어요",
     "subtitle": "잠깐의 오류가 있었어요. 아래 버튼을 눌러 다시 시도해 주세요.\n문제가 반복되면 앱을 완전히 종료했다가 다시 켜주세요.",
-    "retry": "다시 시도"
+    "retry": "다시 시도",
+    "photoPermission": "사진 라이브러리 권한이 필요해요."
   },
   "mobileSettings": {
     "language": "언어",
     "languageSystem": "시스템 기본",
     "languageKo": "한국어",
     "languageEn": "English",
-    "languageDesc": "앱에 표시할 언어를 선택하세요."
+    "languageDesc": "앱에 표시할 언어를 선택하세요.",
+    "profileEdit": {
+      "hintBefore": "아이디는 공개 프로필 URL에 사용돼요 (예:",
+      "hintSample": "<아이디>",
+      "usernameLabel": "아이디",
+      "usernameHint": "3~30자, 한글·영문 소문자·숫자·언더스코어(_)",
+      "usernamePlaceholder": "myhandle",
+      "displayLabel": "닉네임",
+      "displayHint": "다른 사용자에게 보여지는 이름 (선택)",
+      "displayPlaceholder": "예: 위스키 탐험가",
+      "bioLabel": "소개",
+      "bioHint": "300자 이내",
+      "bioPlaceholder": "자기소개를 적어주세요",
+      "save": "저장",
+      "saving": "저장 중…",
+      "saved": "저장됐어요.",
+      "cancel": "취소",
+      "loginRequired": "로그인이 필요해요.",
+      "usernameInvalid": "아이디는 3~30자, 한글·영문 소문자·숫자·언더스코어(_)만 가능합니다.",
+      "displayTooLong": "닉네임은 30자 이하여야 합니다.",
+      "bioTooLong": "소개는 300자 이하여야 합니다.",
+      "usernameTaken": "이미 사용 중인 아이디입니다.",
+      "invalidFormat": "입력값 형식이 올바르지 않습니다.",
+      "saveFailed": "저장에 실패했어요."
+    },
+    "feedback": {
+      "title": "문의·건의",
+      "intro": "앱 사용 중 불편한 점이나 기능 아이디어를 자유롭게 알려주세요. 버그 신고에는 재현 방법과 기기 정보를 함께 적어주시면 큰 도움이 돼요.",
+      "categoryLabel": "종류",
+      "categoryBug": "버그 신고",
+      "categorySuggestion": "기능 건의",
+      "categoryQuestion": "질문",
+      "categoryOther": "기타",
+      "subjectLabel": "제목 *",
+      "subjectPlaceholder": "예: 위스키 검색 시 자동완성이 느려요",
+      "bodyLabel": "내용 *",
+      "bodyPlaceholder": "자세한 상황·재현 방법·원하는 개선점을 자유롭게 적어주세요",
+      "subjectMissing": "제목을 입력해주세요.",
+      "bodyMissing": "내용을 입력해주세요.",
+      "subjectTooLong": "제목은 200자 이내로 입력해주세요.",
+      "bodyTooLong": "내용은 5000자 이내로 입력해주세요.",
+      "submit": "관리자에게 보내기",
+      "submitting": "전송 중…",
+      "cancel": "취소",
+      "doneTitle": "접수됐어요.",
+      "doneBody": "소중한 의견 감사합니다. 검토 후 반영할게요.",
+      "doneConfirm": "확인",
+      "loginRequired": "로그인 후 이용 가능합니다.",
+      "footerNote": "접수된 문의는 관리자만 확인할 수 있어요. 답변이 필요한 경우 프로필 이메일로 회신드립니다."
+    },
+    "deleteAccount": {
+      "title": "계정 삭제",
+      "desc": "아래 내용을 확인한 뒤 삭제하세요. 삭제는 즉시 반영되며 되돌릴 수 없습니다.",
+      "deletedHead": "즉시 삭제되는 데이터",
+      "deleted1": "프로필 정보 (사용자명·표시명·자기소개·아바타)",
+      "deleted2": "모든 테이스팅 노트·평점·첨부 사진",
+      "deleted3": "컬렉션 항목(소유·오픈·소진·위시리스트)",
+      "deleted4": "커뮤니티 게시글·댓글·좋아요·팔로우 관계",
+      "deleted5": "AI 큐레이터 대화 기록",
+      "deleted6": "푸시 알림 구독 및 알림 내역",
+      "deleted7": "신고·차단 이력",
+      "retainedHead": "보존되는 데이터",
+      "retained1": "위스키 카탈로그(bottling)에 기여한 편집 이력 — 카탈로그 무결성을 위해 작성자를 익명 처리하여 유지",
+      "retained2": "법령상 보관 의무가 있는 서버 접근 로그 — 위탁 사업자 정책에 따라 보관 후 파기",
+      "confirmBefore": "계속하려면 아래 입력란에 ",
+      "confirmWord": "삭제",
+      "confirmAfter": " 두 글자를 입력하세요.",
+      "confirmPlaceholder": "삭제",
+      "submit": "계정 영구 삭제",
+      "submitting": "삭제 중…",
+      "doneTitle": "계정이 삭제됐어요.",
+      "doneBody": "이용해주셔서 감사합니다.",
+      "doneConfirm": "확인",
+      "failed": "삭제에 실패했어요.",
+      "unknownError": "알 수 없는 오류"
+    },
+    "password": {
+      "title": "비밀번호 변경",
+      "intro": "새 비밀번호를 두 번 입력해주세요. 저장되면 바로 반영돼요.",
+      "newLabel": "새 비밀번호 *",
+      "newPlaceholder": "8자 이상",
+      "confirmLabel": "새 비밀번호 확인 *",
+      "confirmPlaceholder": "한 번 더",
+      "bothRequired": "새 비밀번호를 두 번 입력해주세요.",
+      "mismatch": "두 비밀번호가 일치하지 않아요.",
+      "tooShort": "비밀번호는 8자 이상이어야 합니다.",
+      "samePassword": "이전 비밀번호와 같아요. 다른 걸로 입력해주세요.",
+      "weakPassword": "유출된 적이 있는 비밀번호예요. 다른 걸로 바꿔주세요.",
+      "submit": "비밀번호 저장",
+      "submitting": "저장 중…",
+      "cancel": "취소",
+      "doneTitle": "변경 완료",
+      "doneBody": "새 비밀번호가 저장됐어요.",
+      "doneConfirm": "확인",
+      "loginRequired": "로그인 후 이용 가능합니다."
+    }
   },
   "mobileTabs": {
     "home": "홈",
@@ -108,7 +208,12 @@
     "sentSpamHint": "메일이 안 보이면 스팸함도 확인해주세요.\n링크는 브라우저에서 열려 새 비밀번호를 설정해요.",
     "callbackFailTitle": "로그인 실패",
     "callbackPending": "로그인 완료 중…",
-    "callbackBack": "돌아가기"
+    "callbackBack": "돌아가기",
+    "oauthNoUrl": "OAuth URL을 받지 못했어요.",
+    "oauthNoBrowser": "브라우저를 열 수 없어요.",
+    "appleIosOnly": "Apple 로그인은 iOS 기기에서만 지원해요.",
+    "appleNoToken": "Apple ID 토큰을 받지 못했어요.",
+    "appleFailed": "Apple 로그인 실패"
   },
   "mobileCommunity": {
     "searchPlaceholder": "제목 · 본문 · 댓글 검색",
@@ -2297,6 +2402,31 @@
       "age_asc": "숙성 낮은 순",
       "abv_desc": "도수 높은 순",
       "name": "이름"
+    },
+    "shelfThemes": {
+      "wood.label": "홈바",
+      "wood.description": "나무 선반, 따뜻한 홈바 분위기",
+      "glass.label": "유리 진열장",
+      "glass.description": "투명한 유리 캐비넷, 쇼케이스 느낌",
+      "modern.label": "모던 미니멀",
+      "modern.description": "뉴트럴 톤, 깔끔한 모던 인테리어",
+      "vintage.label": "빈티지 호텔 바",
+      "vintage.description": "딥 그린 + 골드 액센트, 올드 호텔 바"
+    },
+    "flavorShort": {
+      "smokiness": "스모키",
+      "sweetness": "달콤",
+      "fruitiness": "과일",
+      "spiciness": "스파이시",
+      "smoothness": "부드러움",
+      "complexity": "복잡함",
+      "finish_length": "긴 여운"
+    },
+    "ageBandShort": {
+      "young": "≤7년",
+      "mid": "8~15년",
+      "old": "16년+",
+      "nas": "NAS"
     }
   },
   "mobileTasting": {
@@ -3138,7 +3268,8 @@
     "sectionCasks": "자주 만난 캐스크",
     "sectionCountries": "자주 만난 국가",
     "totalLikes": "받은 좋아요",
-    "totalComments": "받은 댓글"
+    "totalComments": "받은 댓글",
+    "monthLabelFormat": "{n}월"
   },
   "mobileNotifications": {
     "loginRequired": "로그인 후 알림을 볼 수 있어요.",
@@ -3152,5 +3283,171 @@
     "timeMinutesAgo": "{n}분 전",
     "timeHoursAgo": "{n}시간 전",
     "timeDaysAgo": "{n}일 전"
+  },
+  "mobileMe": {
+    "loggedIn": "로그인",
+    "signUp": "가입",
+    "loginPending": "잠시만요…",
+    "signupPending": "잠시만요…",
+    "emailPlaceholder": "이메일",
+    "passwordPlaceholder": "비밀번호",
+    "passwordPlaceholderSignup": "비밀번호 (8자 이상)",
+    "emailOrPasswordMissing": "이메일과 비밀번호를 입력해주세요.",
+    "passwordTooShort": "비밀번호는 8자 이상이어야 합니다.",
+    "signupConfirmEmail": "{email}로 확인 메일을 보냈어요. 메일함에서 링크를 눌러 인증한 뒤 로그인해주세요.",
+    "genericError": "오류가 발생했어요.",
+    "googleContinue": "Google로 계속하기",
+    "googlePending": "Google로 이동 중…",
+    "kakaoContinue": "카카오로 계속하기",
+    "kakaoPending": "카카오로 이동 중…",
+    "oauthFailed": "로그인에 실패했어요.",
+    "orEmail": "또는 이메일",
+    "forgotPassword": "비밀번호를 잊으셨나요?",
+    "toggleToSignup": "계정이 없으신가요? 가입",
+    "toggleToLogin": "이미 계정이 있나요? 로그인",
+    "fallbackDisplayName": "사용자",
+    "viewPublicProfile": "내 공개 프로필 보기",
+    "statFollowers": "팔로워",
+    "statFollowing": "팔로잉",
+    "statMyNotes": "내 노트",
+    "statCollection": "컬렉션",
+    "menu": {
+      "editProfile": "프로필 편집",
+      "collection": "내 컬렉션",
+      "shelves": "내 선반장",
+      "moments": "내 모먼트",
+      "curator": "AI 큐레이터",
+      "notifications": "알림",
+      "notificationSettings": "알림 설정",
+      "feedback": "문의·건의",
+      "changePassword": "비밀번호 변경",
+      "language": "언어 / Language",
+      "instagram": "공식 인스타그램",
+      "admin": "관리자"
+    },
+    "push": {
+      "title": "푸시 알림",
+      "enableCta": "푸시 알림 받기",
+      "enabling": "등록 중…",
+      "testSend": "테스트 발송",
+      "testTitle": "my-whisky 테스트",
+      "testBody": "푸시 알림이 정상적으로 동작합니다 🥃",
+      "testSent": "Expo에 발송됨 — 잠시 후 알림 뜸 (앱이 백그라운드일 때 더 잘 보임)",
+      "notDevice": "실기기에서만 푸시 알림이 동작해요.",
+      "permissionDenied": "알림 권한이 거부됐어요. 설정에서 허용해주세요.",
+      "expoGoLimit": "Expo Go에서는 실제 푸시 알림을 받을 수 없어요.\n정식 앱 빌드가 준비되면 활성화됩니다.",
+      "registerFailed": "푸시 등록 실패",
+      "genericFailed": "실패"
+    },
+    "signOut": "로그아웃",
+    "signingOut": "로그아웃 중…",
+    "deleteAccount": "계정 삭제"
+  },
+  "mobileNotificationSettings": {
+    "loginRequired": "로그인 후 설정할 수 있어요.",
+    "desc": "받을 알림 종류를 선택할 수 있어요. 끄면 새 알림이 만들어지지 않아요.",
+    "likeLabel": "좋아요",
+    "likeDesc": "내 노트를 누가 좋아요 했을 때",
+    "commentLabel": "댓글",
+    "commentDesc": "내 노트나 내 댓글에 답이 달렸을 때",
+    "followLabel": "팔로우",
+    "followDesc": "누가 나를 팔로우했을 때",
+    "save": "저장",
+    "saving": "저장 중…",
+    "saved": "저장됐어요.",
+    "footerNote": "변경사항은 저장 후 새 알림부터 반영돼요."
+  },
+  "mobileComponents": {
+    "appVersionGate": {
+      "hardTitle": "업데이트가 필요해요",
+      "hardSubtitle": "현재 버전(v{current})은 더 이상 지원되지 않아요.\n원활한 이용을 위해 최신 버전으로 업데이트해 주세요.",
+      "hardMeta": "최소 지원 버전 v{min}",
+      "hardCta": "지금 업데이트하기",
+      "softTitle": "새 버전 v{latest} 출시",
+      "softSub": "지금 업데이트하면 최신 기능을 사용할 수 있어요.",
+      "softCta": "업데이트"
+    },
+    "tagInput": {
+      "placeholder": "태그 추가 (예: 피트, 입문)",
+      "add": "추가",
+      "hint": "{count}/{max} · 각 30자 이내 · 엔터로 추가"
+    },
+    "reportButton": {
+      "defaultLabel": "신고",
+      "title": "신고하기",
+      "reasonLabel": "사유",
+      "bodyLabel": "추가 설명 (선택, 1000자)",
+      "bodyPlaceholder": "어떤 점이 문제인지 알려주시면 처리에 도움돼요.",
+      "bodyTooLong": "설명은 1000자 이내.",
+      "loginRequired": "로그인이 필요해요.",
+      "duplicate": "이미 신고하신 항목이에요.",
+      "submit": "신고",
+      "submitting": "전송 중…",
+      "cancel": "취소",
+      "success": "신고가 접수됐어요. 검토 후 처리됩니다."
+    },
+    "badgeRow": {
+      "heading": "뱃지 · {count}",
+      "earnedSuffix": "획득",
+      "close": "닫기"
+    },
+    "bottlingSearchPicker": {
+      "title": "위스키 선택",
+      "placeholder": "이름·증류소로 검색 (한글 OK)",
+      "cancel": "취소",
+      "hintAll": "전체 위스키 (인기순 · {count}개)",
+      "hintSearching": "검색 중…",
+      "hintResults": "결과 {count}개",
+      "hintResultsTooMany": "결과 {count}개 — 검색어로 좁혀주세요",
+      "createNew": "\"{q}\" 새 위스키로 등록해서 선택",
+      "creating": "등록 중…",
+      "createFailed": "등록 실패",
+      "empty": "등록된 위스키가 없어요."
+    },
+    "collectionPicker": {
+      "heading": "내 컬렉션",
+      "tapToRemove": "· 다시 탭하면 제거",
+      "wishlist": "위시리스트",
+      "owned": "소장",
+      "opened": "오픈됨",
+      "finished": "비움",
+      "deleteFailed": "삭제 실패",
+      "saveFailed": "저장 실패"
+    },
+    "publicShelfCard": {
+      "empty": "비어있음",
+      "bottlesCount": "{count}병"
+    },
+    "bottlingFans": {
+      "heading": "이 위스키를 좋아한 사람들",
+      "subtitle": "85점 이상 준 유저의 취향을 함께 살펴보세요"
+    },
+    "tasteDashboard": {
+      "heading": "취향 상세",
+      "flavorsTitle": "향미 프로파일",
+      "countriesTitle": "즐겨 마신 국가",
+      "casksTitle": "캐스크",
+      "regionsTitle": "서브지역",
+      "ageBandsTitle": "숙성대",
+      "scoreTitle": "점수 분포",
+      "abvTitle": "ABV 분포",
+      "moreNotesHint": "노트가 쌓일수록 세밀해져요 (지금 {total}개)."
+    },
+    "tastingCard": {
+      "anonymous": "익명",
+      "edited": "· 수정됨",
+      "myNote": "내 노트",
+      "visibilityPrivate": "비공개",
+      "visibilityFollowers": "팔로워만",
+      "detail": "자세히 →",
+      "adminHide": "관리자 숨김",
+      "adminProcessing": "처리 중",
+      "adminHideConfirmTitle": "관리자 숨김",
+      "adminHideConfirmBody": "이 평점을 숨길까요?\n(/admin/tastings?hidden=1 에서 복구 가능)",
+      "adminHideReason": "관리자 숨김 (보틀링 상세)",
+      "adminHideFailed": "실패",
+      "confirmCancel": "취소",
+      "confirmHide": "숨김"
+    }
   }
 }

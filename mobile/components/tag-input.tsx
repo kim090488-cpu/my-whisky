@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "@/lib/i18n-context";
 
 type Props = {
   value: string[];
@@ -9,15 +10,16 @@ type Props = {
   placeholder?: string;
 };
 
-export function TagInput({ value, onChange, max = 10, placeholder = "태그 추가 (예: 피트, 입문)" }: Props) {
+export function TagInput({ value, onChange, max = 10, placeholder }: Props) {
+  const { t } = useTranslation("mobileComponents.tagInput");
   const [draft, setDraft] = useState("");
 
   function add() {
-    const t = draft.trim();
-    if (!t || t.length > 30) return;
-    if (value.includes(t)) { setDraft(""); return; }
+    const v = draft.trim();
+    if (!v || v.length > 30) return;
+    if (value.includes(v)) { setDraft(""); return; }
     if (value.length >= max) return;
-    onChange([...value, t]);
+    onChange([...value, v]);
     setDraft("");
   }
 
@@ -29,9 +31,9 @@ export function TagInput({ value, onChange, max = 10, placeholder = "태그 추�
     <View style={styles.wrap}>
       {value.length > 0 && (
         <View style={styles.chipRow}>
-          {value.map((t, i) => (
-            <View key={`${t}-${i}`} style={styles.chip}>
-              <Text style={styles.chipText}>#{t}</Text>
+          {value.map((tag, i) => (
+            <View key={`${tag}-${i}`} style={styles.chip}>
+              <Text style={styles.chipText}>#{tag}</Text>
               <Pressable onPress={() => remove(i)} hitSlop={6}>
                 <Ionicons name="close" size={12} color="#fbbf24" />
               </Pressable>
@@ -48,7 +50,7 @@ export function TagInput({ value, onChange, max = 10, placeholder = "태그 추�
             returnKeyType="done"
             maxLength={30}
             autoCapitalize="none"
-            placeholder={placeholder}
+            placeholder={placeholder ?? t("placeholder")}
             placeholderTextColor="#525252"
             style={styles.input}
           />
@@ -57,11 +59,11 @@ export function TagInput({ value, onChange, max = 10, placeholder = "태그 추�
             disabled={!draft.trim()}
             style={({ pressed }) => [styles.addBtn, !draft.trim() && { opacity: 0.4 }, pressed && { opacity: 0.7 }]}
           >
-            <Text style={styles.addBtnText}>추가</Text>
+            <Text style={styles.addBtnText}>{t("add")}</Text>
           </Pressable>
         </View>
       )}
-      <Text style={styles.hint}>{value.length}/{max} · 각 30자 이내 · 엔터로 추가</Text>
+      <Text style={styles.hint}>{t("hint", { count: value.length, max })}</Text>
     </View>
   );
 }

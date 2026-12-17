@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet, Pressable } from "react-native";
 import { useRouter } from "expo-router";
+import { useTranslation } from "@/lib/i18n-context";
 import type { BottlingFan } from "@/lib/social/bottling-fans";
 import type { TasteTagTone } from "@/lib/tastings/taste-profile";
 
@@ -14,11 +15,12 @@ const MAX_TAGS_PER_CARD = 4;
 
 export function BottlingFansSection({ fans }: { fans: BottlingFan[] }) {
   const router = useRouter();
+  const { t } = useTranslation("mobileComponents.bottlingFans");
   if (fans.length === 0) return null;
   return (
     <View style={styles.section}>
-      <Text style={styles.title}>이 위스키를 좋아한 사람들</Text>
-      <Text style={styles.sub}>85점 이상 준 유저의 취향을 함께 살펴보세요</Text>
+      <Text style={styles.title}>{t("heading")}</Text>
+      <Text style={styles.sub}>{t("subtitle")}</Text>
       <View style={styles.grid}>
         {fans.map((f) => {
           const name = f.displayName || f.username;

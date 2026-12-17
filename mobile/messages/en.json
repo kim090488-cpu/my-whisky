@@ -23,19 +23,119 @@
     "changePassword": "Change password",
     "forgotPassword": "Forgot password",
     "language": "Language",
-    "appInfo": "App info"
+    "appInfo": "App info",
+    "public": "Public shelves",
+    "pickShelf": "Pick a shelf",
+    "pickBottling": "Pick a whisky",
+    "editDistillery": "Edit distillery"
   },
   "mobileError": {
     "title": "Something went wrong",
     "subtitle": "A brief error occurred. Please tap the button below to retry.\nIf the problem persists, fully close and restart the app.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "photoPermission": "Photo library permission is required."
   },
   "mobileSettings": {
     "language": "Language",
     "languageSystem": "System default",
     "languageKo": "한국어",
     "languageEn": "English",
-    "languageDesc": "Choose the language to display in the app."
+    "languageDesc": "Choose the language to display in the app.",
+    "profileEdit": {
+      "hintBefore": "Your handle is used in your public profile URL (e.g.",
+      "hintSample": "<handle>",
+      "usernameLabel": "Handle",
+      "usernameHint": "3–30 chars, Hangul · lowercase letters · digits · underscore",
+      "usernamePlaceholder": "myhandle",
+      "displayLabel": "Display name",
+      "displayHint": "Shown to other users (optional)",
+      "displayPlaceholder": "e.g. Whisky Explorer",
+      "bioLabel": "Bio",
+      "bioHint": "Up to 300 characters",
+      "bioPlaceholder": "Tell others about yourself",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "cancel": "Cancel",
+      "loginRequired": "Sign-in required.",
+      "usernameInvalid": "Handle must be 3–30 chars using Hangul, lowercase letters, digits, or underscores.",
+      "displayTooLong": "Display name must be 30 characters or fewer.",
+      "bioTooLong": "Bio must be 300 characters or fewer.",
+      "usernameTaken": "This handle is already taken.",
+      "invalidFormat": "Input format is invalid.",
+      "saveFailed": "Failed to save."
+    },
+    "feedback": {
+      "title": "Feedback",
+      "intro": "Share bugs you've seen or ideas you'd like to try. For bug reports, please include steps to reproduce and your device info.",
+      "categoryLabel": "Type",
+      "categoryBug": "Bug report",
+      "categorySuggestion": "Feature idea",
+      "categoryQuestion": "Question",
+      "categoryOther": "Other",
+      "subjectLabel": "Subject *",
+      "subjectPlaceholder": "e.g. Search autocomplete is slow",
+      "bodyLabel": "Details *",
+      "bodyPlaceholder": "Describe the situation, steps to reproduce, and what you'd like to change.",
+      "subjectMissing": "Please enter a subject.",
+      "bodyMissing": "Please enter the details.",
+      "subjectTooLong": "Subject must be 200 characters or fewer.",
+      "bodyTooLong": "Details must be 5000 characters or fewer.",
+      "submit": "Send to admin",
+      "submitting": "Sending…",
+      "cancel": "Cancel",
+      "doneTitle": "Received.",
+      "doneBody": "Thanks for your feedback — we'll review and follow up.",
+      "doneConfirm": "OK",
+      "loginRequired": "Sign-in required.",
+      "footerNote": "Only admins can read submitted feedback. If a response is needed, we'll reply to your profile email."
+    },
+    "deleteAccount": {
+      "title": "Delete account",
+      "desc": "Confirm the information below before deleting. Deletion is immediate and can't be undone.",
+      "deletedHead": "Data deleted immediately",
+      "deleted1": "Profile info (username, display name, bio, avatar)",
+      "deleted2": "All tasting notes, scores, and attached photos",
+      "deleted3": "Collection items (owned, opened, finished, wishlist)",
+      "deleted4": "Community posts, comments, likes, follow relationships",
+      "deleted5": "AI curator conversation history",
+      "deleted6": "Push notification subscriptions and notification history",
+      "deleted7": "Report and block history",
+      "retainedHead": "Data retained",
+      "retained1": "Edit history you contributed to the whisky catalog (bottlings) — kept with anonymized authorship for catalog integrity",
+      "retained2": "Server access logs required by law — retained per vendor policy and then purged",
+      "confirmBefore": "To continue, type ",
+      "confirmWord": "delete",
+      "confirmAfter": " in the box below.",
+      "confirmPlaceholder": "delete",
+      "submit": "Permanently delete account",
+      "submitting": "Deleting…",
+      "doneTitle": "Account deleted.",
+      "doneBody": "Thanks for using the service.",
+      "doneConfirm": "OK",
+      "failed": "Failed to delete.",
+      "unknownError": "Unknown error"
+    },
+    "password": {
+      "title": "Change password",
+      "intro": "Enter your new password twice. It takes effect immediately after saving.",
+      "newLabel": "New password *",
+      "newPlaceholder": "8+ characters",
+      "confirmLabel": "Confirm new password *",
+      "confirmPlaceholder": "Enter it again",
+      "bothRequired": "Please enter the new password twice.",
+      "mismatch": "The two passwords don't match.",
+      "tooShort": "Password must be at least 8 characters.",
+      "samePassword": "Same as your current password. Please choose a different one.",
+      "weakPassword": "This password has appeared in known breaches. Please choose another.",
+      "submit": "Save password",
+      "submitting": "Saving…",
+      "cancel": "Cancel",
+      "doneTitle": "Changed",
+      "doneBody": "Your new password has been saved.",
+      "doneConfirm": "OK",
+      "loginRequired": "Sign-in required."
+    }
   },
   "mobileTabs": {
     "home": "Home",
@@ -108,7 +208,12 @@
     "sentSpamHint": "If you don't see it, check your spam folder.\nThe link opens in your browser to set a new password.",
     "callbackFailTitle": "Sign-in failed",
     "callbackPending": "Finishing sign-in…",
-    "callbackBack": "Back"
+    "callbackBack": "Back",
+    "oauthNoUrl": "Could not get the OAuth URL.",
+    "oauthNoBrowser": "Unable to open a browser.",
+    "appleIosOnly": "Apple sign-in is iOS only.",
+    "appleNoToken": "Could not get an Apple ID token.",
+    "appleFailed": "Apple sign-in failed"
   },
   "mobileCommunity": {
     "searchPlaceholder": "Search titles · posts · comments",
@@ -2297,6 +2402,31 @@
       "age_asc": "Age (low to high)",
       "abv_desc": "ABV (high to low)",
       "name": "Name"
+    },
+    "shelfThemes": {
+      "wood.label": "Home bar",
+      "wood.description": "Wooden shelves, warm home bar vibe",
+      "glass.label": "Glass cabinet",
+      "glass.description": "Clear glass cabinet, showcase feel",
+      "modern.label": "Modern minimal",
+      "modern.description": "Neutral tones, clean modern interior",
+      "vintage.label": "Vintage hotel bar",
+      "vintage.description": "Deep green + gold accents, classic hotel bar"
+    },
+    "flavorShort": {
+      "smokiness": "Smoky",
+      "sweetness": "Sweet",
+      "fruitiness": "Fruity",
+      "spiciness": "Spicy",
+      "smoothness": "Smooth",
+      "complexity": "Complex",
+      "finish_length": "Long finish"
+    },
+    "ageBandShort": {
+      "young": "≤7y",
+      "mid": "8–15y",
+      "old": "16y+",
+      "nas": "NAS"
     }
   },
   "mobileTasting": {
@@ -3138,7 +3268,8 @@
     "sectionCasks": "Top casks",
     "sectionCountries": "Top countries",
     "totalLikes": "Likes received",
-    "totalComments": "Comments received"
+    "totalComments": "Comments received",
+    "monthLabelFormat": "Month {n}"
   },
   "mobileNotifications": {
     "loginRequired": "Log in to see notifications.",
@@ -3152,5 +3283,171 @@
     "timeMinutesAgo": "{n}m ago",
     "timeHoursAgo": "{n}h ago",
     "timeDaysAgo": "{n}d ago"
+  },
+  "mobileMe": {
+    "loggedIn": "Log in",
+    "signUp": "Sign up",
+    "loginPending": "One moment…",
+    "signupPending": "One moment…",
+    "emailPlaceholder": "Email",
+    "passwordPlaceholder": "Password",
+    "passwordPlaceholderSignup": "Password (8+ chars)",
+    "emailOrPasswordMissing": "Enter email and password.",
+    "passwordTooShort": "Password must be at least 8 characters.",
+    "signupConfirmEmail": "Confirmation email sent to {email}. Tap the link in your inbox, then sign in.",
+    "genericError": "Something went wrong.",
+    "googleContinue": "Continue with Google",
+    "googlePending": "Opening Google…",
+    "kakaoContinue": "Continue with Kakao",
+    "kakaoPending": "Opening Kakao…",
+    "oauthFailed": "Sign-in failed.",
+    "orEmail": "or email",
+    "forgotPassword": "Forgot your password?",
+    "toggleToSignup": "No account yet? Sign up",
+    "toggleToLogin": "Already have an account? Sign in",
+    "fallbackDisplayName": "User",
+    "viewPublicProfile": "View my public profile",
+    "statFollowers": "Followers",
+    "statFollowing": "Following",
+    "statMyNotes": "My notes",
+    "statCollection": "Collection",
+    "menu": {
+      "editProfile": "Edit profile",
+      "collection": "My collection",
+      "shelves": "My shelves",
+      "moments": "My moments",
+      "curator": "AI curator",
+      "notifications": "Notifications",
+      "notificationSettings": "Notification settings",
+      "feedback": "Feedback",
+      "changePassword": "Change password",
+      "language": "언어 / Language",
+      "instagram": "Official Instagram",
+      "admin": "Admin"
+    },
+    "push": {
+      "title": "Push notifications",
+      "enableCta": "Enable push notifications",
+      "enabling": "Registering…",
+      "testSend": "Send test",
+      "testTitle": "my-whisky test",
+      "testBody": "Push notifications are working 🥃",
+      "testSent": "Sent to Expo — notification will appear shortly (works best when the app is in the background).",
+      "notDevice": "Push notifications only work on a real device.",
+      "permissionDenied": "Notification permission denied. Please allow it in system settings.",
+      "expoGoLimit": "Expo Go can't receive real push notifications.\nThis will work in the full app build.",
+      "registerFailed": "Push registration failed",
+      "genericFailed": "Failed"
+    },
+    "signOut": "Sign out",
+    "signingOut": "Signing out…",
+    "deleteAccount": "Delete account"
+  },
+  "mobileNotificationSettings": {
+    "loginRequired": "Sign in to change settings.",
+    "desc": "Choose which notifications you'd like to receive. Turning one off stops new notifications of that kind.",
+    "likeLabel": "Likes",
+    "likeDesc": "When someone likes one of your notes",
+    "commentLabel": "Comments",
+    "commentDesc": "When someone replies to your note or comment",
+    "followLabel": "Follows",
+    "followDesc": "When someone follows you",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "footerNote": "Changes apply to new notifications after saving."
+  },
+  "mobileComponents": {
+    "appVersionGate": {
+      "hardTitle": "Update required",
+      "hardSubtitle": "This version (v{current}) is no longer supported.\nPlease update to the latest version to continue.",
+      "hardMeta": "Minimum supported version v{min}",
+      "hardCta": "Update now",
+      "softTitle": "Version v{latest} is out",
+      "softSub": "Update now to get the latest features.",
+      "softCta": "Update"
+    },
+    "tagInput": {
+      "placeholder": "Add a tag (e.g. peat, beginner)",
+      "add": "Add",
+      "hint": "{count}/{max} · up to 30 chars each · press Enter to add"
+    },
+    "reportButton": {
+      "defaultLabel": "Report",
+      "title": "Report",
+      "reasonLabel": "Reason",
+      "bodyLabel": "Additional notes (optional, 1000 chars)",
+      "bodyPlaceholder": "Describe the problem so we can act on it.",
+      "bodyTooLong": "Description must be 1000 characters or fewer.",
+      "loginRequired": "Sign-in required.",
+      "duplicate": "You've already reported this item.",
+      "submit": "Report",
+      "submitting": "Sending…",
+      "cancel": "Cancel",
+      "success": "Your report was received. We'll review and act on it."
+    },
+    "badgeRow": {
+      "heading": "Badges · {count}",
+      "earnedSuffix": "earned",
+      "close": "Close"
+    },
+    "bottlingSearchPicker": {
+      "title": "Pick a whisky",
+      "placeholder": "Search by name or distillery (Hangul OK)",
+      "cancel": "Cancel",
+      "hintAll": "All whiskies (by popularity · {count})",
+      "hintSearching": "Searching…",
+      "hintResults": "{count} results",
+      "hintResultsTooMany": "{count} results — narrow your search",
+      "createNew": "Register \"{q}\" as a new whisky and pick it",
+      "creating": "Registering…",
+      "createFailed": "Failed to register",
+      "empty": "No whiskies yet."
+    },
+    "collectionPicker": {
+      "heading": "My collection",
+      "tapToRemove": "· tap again to remove",
+      "wishlist": "Wishlist",
+      "owned": "Owned",
+      "opened": "Opened",
+      "finished": "Finished",
+      "deleteFailed": "Failed to remove",
+      "saveFailed": "Failed to save"
+    },
+    "publicShelfCard": {
+      "empty": "Empty",
+      "bottlesCount": "{count} bottles"
+    },
+    "bottlingFans": {
+      "heading": "Fans of this whisky",
+      "subtitle": "See the tastes of users who scored it 85+"
+    },
+    "tasteDashboard": {
+      "heading": "Taste details",
+      "flavorsTitle": "Flavor profile",
+      "countriesTitle": "Favorite countries",
+      "casksTitle": "Casks",
+      "regionsTitle": "Sub-regions",
+      "ageBandsTitle": "Age bands",
+      "scoreTitle": "Score distribution",
+      "abvTitle": "ABV distribution",
+      "moreNotesHint": "Gets finer as you add notes ({total} so far)."
+    },
+    "tastingCard": {
+      "anonymous": "Anonymous",
+      "edited": "· edited",
+      "myNote": "My note",
+      "visibilityPrivate": "Private",
+      "visibilityFollowers": "Followers only",
+      "detail": "Details →",
+      "adminHide": "Admin hide",
+      "adminProcessing": "Processing",
+      "adminHideConfirmTitle": "Admin hide",
+      "adminHideConfirmBody": "Hide this rating?\n(Restore at /admin/tastings?hidden=1)",
+      "adminHideReason": "Admin hide (bottling detail)",
+      "adminHideFailed": "Failed",
+      "confirmCancel": "Cancel",
+      "confirmHide": "Hide"
+    }
   }
 }

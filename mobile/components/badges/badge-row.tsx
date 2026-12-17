@@ -3,10 +3,12 @@ import { View, Text, ScrollView, StyleSheet, Pressable, Modal } from "react-nati
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { BADGE_META } from "@/lib/badges";
+import { useTranslation } from "@/lib/i18n-context";
 
 type Badge = { code: string; earned_at: string };
 
 export function BadgeRow({ userId }: { userId: string }) {
+  const { t } = useTranslation("mobileComponents.badgeRow");
   const [badges, setBadges] = useState<Badge[]>([]);
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<Badge | null>(null);
@@ -29,7 +31,7 @@ export function BadgeRow({ userId }: { userId: string }) {
     <View style={styles.wrap}>
       <View style={styles.head}>
         <Ionicons name="ribbon-outline" size={14} color="#fbbf24" />
-        <Text style={styles.title}>뱃지 · {badges.length}</Text>
+        <Text style={styles.title}>{t("heading", { count: badges.length })}</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 12 }}>
         {badges.map((b) => {
@@ -55,9 +57,9 @@ export function BadgeRow({ userId }: { userId: string }) {
                 <Text style={styles.dialogEmoji}>{BADGE_META[detail.code].emoji}</Text>
                 <Text style={styles.dialogLabel}>{BADGE_META[detail.code].label}</Text>
                 <Text style={styles.dialogDesc}>{BADGE_META[detail.code].description}</Text>
-                <Text style={styles.dialogTime}>{detail.earned_at.slice(0, 10)} 획득</Text>
+                <Text style={styles.dialogTime}>{detail.earned_at.slice(0, 10)} {t("earnedSuffix")}</Text>
                 <Pressable onPress={() => setDetail(null)} hitSlop={6}>
-                  <Text style={styles.close}>닫기</Text>
+                  <Text style={styles.close}>{t("close")}</Text>
                 </Pressable>
               </>
             )}

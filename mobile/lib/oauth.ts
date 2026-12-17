@@ -2,6 +2,7 @@ import * as Linking from "expo-linking";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { Platform } from "react-native";
 import { supabase } from "./supabase";
+import { i18n } from "./i18n";
 
 export type OAuthProvider = "google" | "kakao";
 
@@ -26,12 +27,12 @@ export async function signInWithProvider(provider: OAuthProvider): Promise<Resul
     },
   });
   if (error) return { ok: false, error: error.message };
-  if (!data?.url) return { ok: false, error: "OAuth URL을 받지 못했어요." };
+  if (!data?.url) return { ok: false, error: i18n.t("mobileAuth.oauthNoUrl") };
 
   // 시스템 브라우저로 열기. 카카오는 kakaotalk 앱으로 스위치할 수 있어서
   // openAuthSessionAsync(in-app browser)로는 세션이 dismiss됨
   const canOpen = await Linking.canOpenURL(data.url);
-  if (!canOpen) return { ok: false, error: "브라우저를 열 수 없어요." };
+  if (!canOpen) return { ok: false, error: i18n.t("mobileAuth.oauthNoBrowser") };
   await Linking.openURL(data.url);
 
   // 실제 세션 교환은 app/auth/callback.tsx가 딥링크로 앱 복귀 시 처리
@@ -43,7 +44,7 @@ export async function signInWithProvider(provider: OAuthProvider): Promise<Resul
 // Android/웹은 Apple provider의 브라우저 OAuth 폴백을 쓸 수도 있지만 UX가 나빠서 iOS 전용
 export async function signInWithApple(): Promise<Result> {
   if (Platform.OS !== "ios") {
-    return { ok: false, error: "Apple 로그인은 iOS 기기에서만 지원해요." };
+    return { ok: false, error: i18n.t("mobileAuth.appleIosOnly") };
   }
   try {
     const credential = await AppleAuthentication.signInAsync({
@@ -53,7 +54,7 @@ export async function signInWithApple(): Promise<Result> {
       ],
     });
     if (!credential.identityToken) {
-      return { ok: false, error: "Apple ID 토큰을 받지 못했어요." };
+      return { ok: false, error: i18n.t("mobileAuth.appleNoToken") };
     }
     const { error } = await supabase.auth.signInWithIdToken({
       provider: "apple",
@@ -66,6 +67,6 @@ export async function signInWithApple(): Promise<Result> {
     if (e && typeof e === "object" && "code" in e && e.code === "ERR_REQUEST_CANCELED") {
       return { ok: false, cancelled: true };
     }
-    return { ok: false, error: e instanceof Error ? e.message : "Apple 로그인 실패" };
+    return { ok: false, error: e instanceof Error ? e.message : i18n.t("mobileAuth.appleFailed") };
   }
 }

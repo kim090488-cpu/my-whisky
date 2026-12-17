@@ -8,10 +8,12 @@ import { useRouter, Stack } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/auth-context";
+import { useTranslation } from "@/lib/i18n-context";
 
 export default function ChangePasswordScreen() {
   const router = useRouter();
   const { session } = useSession();
+  const { t } = useTranslation("mobileSettings.password");
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   const [pending, setPending] = useState(false);
@@ -19,9 +21,9 @@ export default function ChangePasswordScreen() {
 
   async function submit() {
     setError(null);
-    if (!password || !password2) { setError("새 비밀번호를 두 번 입력해주세요."); return; }
-    if (password !== password2) { setError("두 비밀번호가 일치하지 않아요."); return; }
-    if (password.length < 8) { setError("비밀번호는 8자 이상이어야 합니다."); return; }
+    if (!password || !password2) { setError(t("bothRequired")); return; }
+    if (password !== password2) { setError(t("mismatch")); return; }
+    if (password.length < 8) { setError(t("tooShort")); return; }
 
     setPending(true);
     const { error: updErr } = await supabase.auth.updateUser({ password });
@@ -30,27 +32,27 @@ export default function ChangePasswordScreen() {
     if (updErr) {
       const m = updErr.message.toLowerCase();
       if (m.includes("new password should be different") || m.includes("same_password")) {
-        setError("이전 비밀번호와 같아요. 다른 걸로 입력해주세요.");
+        setError(t("samePassword"));
       } else if (m.includes("password should be at least")) {
-        setError("비밀번호는 8자 이상이어야 합니다.");
+        setError(t("tooShort"));
       } else if (m.includes("password is known to be weak") || m.includes("pwned")) {
-        setError("유출된 적이 있는 비밀번호예요. 다른 걸로 바꿔주세요.");
+        setError(t("weakPassword"));
       } else {
         setError(updErr.message);
       }
       return;
     }
     Alert.alert(
-      "변경 완료",
-      "새 비밀번호가 저장됐어요.",
-      [{ text: "확인", onPress: () => router.back() }],
+      t("doneTitle"),
+      t("doneBody"),
+      [{ text: t("doneConfirm"), onPress: () => router.back() }],
     );
   }
 
   if (!session) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>로그인 후 이용 가능합니다.</Text>
+        <Text style={styles.muted}>{t("loginRequired")}</Text>
       </View>
     );
   }
@@ -62,7 +64,7 @@ export default function ChangePasswordScreen() {
       style={{ flex: 1, backgroundColor: "#0a0a0a" }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Stack.Screen options={{ title: "비밀번호 변경" }} />
+      <Stack.Screen options={{ title: t("title") }} />
       <KeyboardAwareScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
@@ -72,16 +74,16 @@ export default function ChangePasswordScreen() {
         <View style={styles.introCard}>
           <Ionicons name="key-outline" size={16} color="#fbbf24" />
           <Text style={styles.introText}>
-            새 비밀번호를 두 번 입력해주세요. 저장되면 바로 반영돼요.
+            {t("intro")}
           </Text>
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>새 비밀번호 *</Text>
+          <Text style={styles.label}>{t("newLabel")}</Text>
           <TextInput
             value={password}
             onChangeText={setPassword}
-            placeholder="8자 이상"
+            placeholder={t("newPlaceholder")}
             placeholderTextColor="#525252"
             secureTextEntry
             autoComplete="new-password"
@@ -90,11 +92,11 @@ export default function ChangePasswordScreen() {
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={styles.label}>새 비밀번호 확인 *</Text>
+          <Text style={styles.label}>{t("confirmLabel")}</Text>
           <TextInput
             value={password2}
             onChangeText={setPassword2}
-            placeholder="한 번 더"
+            placeholder={t("confirmPlaceholder")}
             placeholderTextColor="#525252"
             secureTextEntry
             autoComplete="new-password"
@@ -113,11 +115,11 @@ export default function ChangePasswordScreen() {
             pressed && { opacity: 0.85 },
           ]}
         >
-          <Text style={styles.submitText}>{pending ? "저장 중…" : "비밀번호 저장"}</Text>
+          <Text style={styles.submitText}>{pending ? t("submitting") : t("submit")}</Text>
         </Pressable>
 
         <Pressable onPress={() => router.back()} disabled={pending}>
-          <Text style={styles.cancel}>취소</Text>
+          <Text style={styles.cancel}>{t("cancel")}</Text>
         </Pressable>
       </KeyboardAwareScrollView>
     </KeyboardAvoidingView>

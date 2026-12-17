@@ -5,7 +5,8 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
-import { REPORT_REASON_LABEL, REPORT_REASONS } from "@/lib/report-labels";
+import { REPORT_REASONS } from "@/lib/report-labels";
+import { useTranslation } from "@/lib/i18n-context";
 import type { ReportReason, ReportTarget } from "@/types/database";
 
 type Props = {
@@ -21,15 +22,19 @@ type Props = {
 
 export function ReportButton({
   targetTable, targetId, ownerId, currentUserId,
-  label = "신고",
+  label,
   compact = true,
 }: Props) {
   const router = useRouter();
+  const { t } = useTranslation("mobileComponents.reportButton");
+  const { t: tr } = useTranslation("labels.reportReasons");
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ReportReason>("spam");
   const [body, setBody] = useState("");
   const [pending, setPending] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
+  const triggerLabel = label ?? t("defaultLabel");
 
   // 본인 것은 신고 버튼 자체 숨김
   if (currentUserId && ownerId && currentUserId === ownerId) return null;
@@ -58,12 +63,12 @@ export function ReportButton({
 
     const trimmed = body.trim();
     if (trimmed.length > 1000) {
-      setMsg({ kind: "err", text: "설명은 1000자 이내." });
+      setMsg({ kind: "err", text: t("bodyTooLong") });
       setPending(false);
       return;
     }
     if (!currentUserId) {
-      setMsg({ kind: "err", text: "로그인이 필요해요." });
+      setMsg({ kind: "err", text: t("loginRequired") });
       setPending(false);
       return;
     }
@@ -79,14 +84,14 @@ export function ReportButton({
     if (error) {
       const errMsg =
         error.code === "23505"
-          ? "이미 신고하신 항목이에요."
+          ? t("duplicate")
           : error.message;
       setMsg({ kind: "err", text: errMsg });
       setPending(false);
       return;
     }
 
-    setMsg({ kind: "ok", text: "신고가 접수됐어요. 검토 후 처리됩니다." });
+    setMsg({ kind: "ok", text: t("success") });
     setPending(false);
     setTimeout(() => {
       setOpen(false);
@@ -100,7 +105,7 @@ export function ReportButton({
     <>
       <Pressable onPress={trigger} hitSlop={4}>
         <Text style={compact ? styles.triggerCompact : styles.triggerNormal}>
-          {label}
+          {triggerLabel}
         </Text>
       </Pressable>
 
@@ -120,9 +125,9 @@ export function ReportButton({
             style={styles.dialog}
             onPress={(e) => e.stopPropagation()}
           >
-            <Text style={styles.title}>신고하기</Text>
+            <Text style={styles.title}>{t("title")}</Text>
 
-            <Text style={styles.fieldLabel}>사유</Text>
+            <Text style={styles.fieldLabel}>{t("reasonLabel")}</Text>
             <View style={styles.reasonList}>
               {REPORT_REASONS.map((r) => {
                 const active = r === reason;
@@ -140,20 +145,20 @@ export function ReportButton({
                       {active && <View style={styles.radioDot} />}
                     </View>
                     <Text style={[styles.reasonText, active && styles.reasonTextActive]}>
-                      {REPORT_REASON_LABEL[r]}
+                      {tr(r)}
                     </Text>
                   </Pressable>
                 );
               })}
             </View>
 
-            <Text style={styles.fieldLabel}>추가 설명 (선택, 1000자)</Text>
+            <Text style={styles.fieldLabel}>{t("bodyLabel")}</Text>
             <TextInput
               value={body}
               onChangeText={setBody}
               multiline
               maxLength={1000}
-              placeholder="어떤 점이 문제인지 알려주시면 처리에 도움돼요."
+              placeholder={t("bodyPlaceholder")}
               placeholderTextColor="#525252"
               style={styles.textInput}
             />
@@ -174,7 +179,7 @@ export function ReportButton({
                   pending && { opacity: 0.5 },
                 ]}
               >
-                <Text style={styles.cancelText}>취소</Text>
+                <Text style={styles.cancelText}>{t("cancel")}</Text>
               </Pressable>
               <Pressable
                 onPress={submit}
@@ -188,7 +193,7 @@ export function ReportButton({
                 {pending ? (
                   <ActivityIndicator color="#fff" size="small" />
                 ) : (
-                  <Text style={styles.submitText}>신고</Text>
+                  <Text style={styles.submitText}>{t("submit")}</Text>
                 )}
               </Pressable>
             </View>

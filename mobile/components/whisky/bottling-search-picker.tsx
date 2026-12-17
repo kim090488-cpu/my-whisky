@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/auth-context";
 import { COUNTRY_FLAG } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n-context";
 import type { WhiskyCountry } from "@/types/database";
 
 export type PickedBottling = {
@@ -25,12 +26,16 @@ type Props = {
   title?: string;
 };
 
-export function BottlingSearchPicker({ onSelect, onCancel, title = "위스키 선택" }: Props) {
+export function BottlingSearchPicker({ onSelect, onCancel, title }: Props) {
   const { session } = useSession();
+  const { t } = useTranslation("mobileComponents.bottlingSearchPicker");
   const [q, setQ] = useState("");
   const [results, setResults] = useState<PickedBottling[]>([]);
   const [searching, setSearching] = useState(true);
   const [creating, setCreating] = useState(false);
+
+  const defaultTitle = t("title");
+  const effectiveTitle = title ?? defaultTitle;
 
   useEffect(() => {
     let cancelled = false;
@@ -72,7 +77,7 @@ export function BottlingSearchPicker({ onSelect, onCancel, title = "위스키 �
       .select("id")
       .single();
     setCreating(false);
-    if (error) return Alert.alert("등록 실패", error.message);
+    if (error) return Alert.alert(t("createFailed"), error.message);
     const newId = (data as unknown as { id: string } | null)?.id;
     if (!newId) return;
     onSelect({
@@ -81,6 +86,15 @@ export function BottlingSearchPicker({ onSelect, onCancel, title = "위스키 �
       country: "other" as WhiskyCountry,
     });
   }
+
+  const hint =
+    q.trim().length === 0
+      ? t("hintAll", { count: results.length })
+      : searching
+        ? t("hintSearching")
+        : results.length >= 100
+          ? t("hintResultsTooMany", { count: results.length })
+          : t("hintResults", { count: results.length });
 
   return (
     <KeyboardAvoidingView
@@ -93,19 +107,17 @@ export function BottlingSearchPicker({ onSelect, onCancel, title = "위스키 �
           <TextInput
             value={q}
             onChangeText={setQ}
-            placeholder={title === "위스키 선택" ? "이름·증류소로 검색 (한글 OK)" : title}
+            placeholder={title ? effectiveTitle : t("placeholder")}
             placeholderTextColor="#525252"
             autoCapitalize="none"
             autoFocus
             style={styles.searchInput}
           />
           <Pressable onPress={onCancel} hitSlop={6}>
-            <Text style={styles.cancel}>취소</Text>
+            <Text style={styles.cancel}>{t("cancel")}</Text>
           </Pressable>
         </View>
-        <Text style={styles.hint}>
-          {q.trim().length === 0 ? `전체 위스키 (인기순 · ${results.length}개)` : searching ? "검색 중…" : `결과 ${results.length}개${results.length >= 100 ? " — 검색어로 좁혀주세요" : ""}`}
-        </Text>
+        <Text style={styles.hint}>{hint}</Text>
         <KeyboardAwareScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingBottom: 24, gap: 8 }}
@@ -125,12 +137,12 @@ export function BottlingSearchPicker({ onSelect, onCancel, title = "위스키 �
             >
               <Ionicons name="add-circle-outline" size={16} color="#fbbf24" />
               <Text style={styles.createBtnText} numberOfLines={1}>
-                {creating ? "등록 중…" : `"${q.trim()}" 새 위스키로 등록해서 선택`}
+                {creating ? t("creating") : t("createNew", { q: q.trim() })}
               </Text>
             </Pressable>
           )}
           {!searching && results.length === 0 && q.trim().length === 0 ? (
-            <Text style={styles.empty}>등록된 위스키가 없어요.</Text>
+            <Text style={styles.empty}>{t("empty")}</Text>
           ) : (
             <View style={styles.resultList}>
               {results.map((r) => (

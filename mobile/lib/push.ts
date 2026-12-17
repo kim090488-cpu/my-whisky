@@ -25,17 +25,13 @@ export type PushRegisterResult =
  */
 export async function registerForPushNotifications(userId: string): Promise<PushRegisterResult> {
   if (!Device.isDevice) {
-    return { ok: false, reason: "not_device", message: "실기기에서만 푸시 알림이 동작해요." };
+    return { ok: false, reason: "not_device" };
   }
 
   // Expo Go 환경 감지: SDK 53+에서 Android remote push 지원 안 함
   // ExecutionEnvironment: 'standalone' | 'storeClient' (Expo Go) | 'bare'
   if (Constants.executionEnvironment === "storeClient") {
-    return {
-      ok: false,
-      reason: "expo_go_limit",
-      message: "Expo Go에서는 실제 푸시 알림을 받을 수 없어요. 정식 앱 빌드가 필요합니다.",
-    };
+    return { ok: false, reason: "expo_go_limit" };
   }
 
   // Android: 채널 설정 필요
@@ -111,6 +107,6 @@ export async function sendTestPush(token: string, title: string, body: string) {
     },
     body: JSON.stringify({ to: token, title, body, sound: null, priority: "default" }),
   });
-  if (!res.ok) throw new Error(`Push 실패: ${res.status}`);
+  if (!res.ok) throw new Error(`Push failed: ${res.status}`);
   return await res.json();
 }

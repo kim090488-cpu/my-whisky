@@ -3,6 +3,7 @@ import {
   View, Text, Pressable, StyleSheet, Linking, SafeAreaView, StatusBar,
 } from "react-native";
 import { checkAppVersion, type VersionStatus } from "@/lib/app-version-check";
+import { useTranslation } from "@/lib/i18n-context";
 
 /**
  * 앱 시작 시 서버 min_supported/latest 조회:
@@ -11,6 +12,7 @@ import { checkAppVersion, type VersionStatus } from "@/lib/app-version-check";
  *   - ok / 체크 실패 → children 그대로
  */
 export function AppVersionGate({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation("mobileComponents.appVersionGate");
   const [status, setStatus] = useState<VersionStatus | null>(null);
   const [softDismissed, setSoftDismissed] = useState(false);
 
@@ -26,19 +28,18 @@ export function AppVersionGate({ children }: { children: React.ReactNode }) {
       <SafeAreaView style={styles.hardRoot}>
         <StatusBar barStyle="light-content" />
         <View style={styles.hardBox}>
-          <Text style={styles.hardTitle}>업데이트가 필요해요</Text>
+          <Text style={styles.hardTitle}>{t("hardTitle")}</Text>
           <Text style={styles.hardSubtitle}>
-            현재 버전(v{status.current})은 더 이상 지원되지 않아요.{"\n"}
-            원활한 이용을 위해 최신 버전으로 업데이트해 주세요.
+            {t("hardSubtitle", { current: status.current })}
           </Text>
-          <Text style={styles.hardMeta}>최소 지원 버전 v{status.minSupported}</Text>
+          <Text style={styles.hardMeta}>{t("hardMeta", { min: status.minSupported })}</Text>
           <Pressable
             style={({ pressed }) => [styles.hardBtn, pressed && { opacity: 0.85 }]}
             onPress={() => {
               void Linking.openURL(status.storeUrl).catch(() => {});
             }}
           >
-            <Text style={styles.hardBtnText}>지금 업데이트하기</Text>
+            <Text style={styles.hardBtnText}>{t("hardCta")}</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -52,8 +53,8 @@ export function AppVersionGate({ children }: { children: React.ReactNode }) {
       {!softDismissed && (
         <View style={styles.softBanner}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.softTitle}>새 버전 v{status.latest} 출시</Text>
-            <Text style={styles.softSub}>지금 업데이트하면 최신 기능을 사용할 수 있어요.</Text>
+            <Text style={styles.softTitle}>{t("softTitle", { latest: status.latest })}</Text>
+            <Text style={styles.softSub}>{t("softSub")}</Text>
           </View>
           <Pressable
             onPress={() => {
@@ -61,7 +62,7 @@ export function AppVersionGate({ children }: { children: React.ReactNode }) {
             }}
             style={({ pressed }) => [styles.softBtn, pressed && { opacity: 0.85 }]}
           >
-            <Text style={styles.softBtnText}>업데이트</Text>
+            <Text style={styles.softBtnText}>{t("softCta")}</Text>
           </Pressable>
           <Pressable
             onPress={() => setSoftDismissed(true)}
