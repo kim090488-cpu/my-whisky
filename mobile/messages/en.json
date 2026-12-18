@@ -3376,6 +3376,11 @@
       "softSub": "Update now to get the latest features.",
       "softCta": "Update"
     },
+    "inAppUpdate": {
+      "readyTitle": "Update ready",
+      "readySub": "The app will briefly restart to apply.",
+      "installCta": "Install now"
+    },
     "tagInput": {
       "placeholder": "Add a tag (e.g. peat, beginner)",
       "add": "Add",

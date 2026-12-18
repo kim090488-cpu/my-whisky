@@ -7,6 +7,7 @@ import * as Sentry from "@sentry/react-native";
 import { SessionProvider } from "@/lib/auth-context";
 import { I18nProvider, useTranslation } from "@/lib/i18n-context";
 import { AppVersionGate } from "@/components/app-version-gate";
+import { InAppUpdateGate } from "@/components/in-app-update-gate";
 
 const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN;
 
@@ -144,7 +145,9 @@ function RootLayout() {
         <SessionProvider>
           <StatusBar style="light" />
           <AppVersionGate>
-            <StackRoutes />
+            <InAppUpdateGate>
+              <StackRoutes />
+            </InAppUpdateGate>
           </AppVersionGate>
         </SessionProvider>
       </I18nProvider>

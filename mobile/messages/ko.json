@@ -3376,6 +3376,11 @@
       "softSub": "지금 업데이트하면 최신 기능을 사용할 수 있어요.",
       "softCta": "업데이트"
     },
+    "inAppUpdate": {
+      "readyTitle": "업데이트가 준비됐어요",
+      "readySub": "지금 적용하면 앱이 잠깐 재시작돼요.",
+      "installCta": "지금 적용"
+    },
     "tagInput": {
       "placeholder": "태그 추가 (예: 피트, 입문)",
       "add": "추가",
