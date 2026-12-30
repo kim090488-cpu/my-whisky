@@ -1,17 +1,18 @@
 "use client";
 
 import { useState, useCallback, useTransition } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Languages } from "lucide-react";
 
 type EntityType = "tasting" | "community_post" | "moment" | "comment";
+type TargetLang = "en" | "ja";
 
 type Props = {
   entityType: EntityType;
   entityId: string;
   field: string;      // notes/nose/palate/finish/body/caption/content
   text: string;       // 원문 (ko). 비어있으면 버튼 렌더링 X — 상위에서 처리 권장
-  targetLang?: "en"; // 지금은 en만 지원
+  targetLang?: TargetLang;
   className?: string;
   // 번역이 본문을 완전히 덮어쓸 때 true. 기본은 inline 추가 표시.
   // (화면 레이아웃에 따라 상위에서 결정)
@@ -29,11 +30,15 @@ export function TranslateButton({
   entityId,
   field,
   text,
-  targetLang = "en",
+  targetLang,
   className,
   onTranslated,
 }: Props) {
   const t = useTranslations("translate");
+  const locale = useLocale();
+  // UI locale 기반 기본값 — ko 유저는 영어로, 그 외는 자기 UI 언어로
+  const effectiveTarget: TargetLang =
+    targetLang ?? (locale === "ja" ? "ja" : "en");
   const [state, setState] = useState<State>({ kind: "idle" });
   const [showTranslated, setShowTranslated] = useState(false);
   const [, startTransition] = useTransition();
@@ -51,7 +56,13 @@ export function TranslateButton({
       const res = await fetch("/api/translate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ entityType, entityId, field, text, targetLang }),
+        body: JSON.stringify({
+          entityType,
+          entityId,
+          field,
+          text,
+          targetLang: effectiveTarget,
+        }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         translated?: string;
@@ -80,7 +91,7 @@ export function TranslateButton({
     } catch {
       setState({ kind: "error", message: t("error") });
     }
-  }, [entityType, entityId, field, text, targetLang, state, showTranslated, t, onTranslated]);
+  }, [entityType, entityId, field, text, effectiveTarget, state, showTranslated, t, onTranslated]);
 
   const label =
     state.kind === "pending"

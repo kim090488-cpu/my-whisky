@@ -10,6 +10,7 @@ import { routing } from "@/i18n/routing";
 const LABEL: Record<(typeof routing.locales)[number], string> = {
   ko: "한국어",
   en: "English",
+  ja: "日本語",
 };
 
 export function LocaleSwitcher() {

@@ -40,6 +40,7 @@
     "languageSystem": "System default",
     "languageKo": "한국어",
     "languageEn": "English",
+    "languageJa": "Japanese",
     "languageDesc": "Choose the language to display in the app.",
     "profileEdit": {
       "hintBefore": "Your handle is used in your public profile URL (e.g.",

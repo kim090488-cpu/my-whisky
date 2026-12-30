@@ -142,7 +142,7 @@ export async function generateMetadata({
     alternates: { canonical: canonicalUrl },
     openGraph: {
       type: "article",
-      locale: locale === "en" ? "en_US" : "ko_KR",
+      locale: locale === "en" ? "en_US" : locale === "ja" ? "ja_JP" : "ko_KR",
       siteName: "ds.whiskey",
       title: `${displayName} | ds.whiskey`,
       description,

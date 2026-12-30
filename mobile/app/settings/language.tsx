@@ -2,15 +2,19 @@ import { ScrollView, StyleSheet, Text, View, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "@/lib/i18n-context";
 
-type Option = "system" | "ko" | "en";
+type Option = "system" | "ko" | "en" | "ja";
 
 export default function LanguageScreen() {
   const { t, preference, setPreference } = useTranslation("mobileSettings");
 
-  const options: { value: Option; labelKey: "languageSystem" | "languageKo" | "languageEn" }[] = [
+  const options: {
+    value: Option;
+    labelKey: "languageSystem" | "languageKo" | "languageEn" | "languageJa";
+  }[] = [
     { value: "system", labelKey: "languageSystem" },
     { value: "ko", labelKey: "languageKo" },
     { value: "en", labelKey: "languageEn" },
+    { value: "ja", labelKey: "languageJa" },
   ];
 
   return (

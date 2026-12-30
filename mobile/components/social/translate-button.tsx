@@ -7,13 +7,14 @@ import { supabase } from "@/lib/supabase";
 const API_BASE = process.env.EXPO_PUBLIC_API_BASE ?? "https://dswhiskey.com";
 
 type EntityType = "tasting" | "community_post" | "moment" | "comment";
+type TargetLang = "en" | "ja";
 
 type Props = {
   entityType: EntityType;
   entityId: string;
   field: string;
   text: string;
-  targetLang?: "en";
+  targetLang?: TargetLang;
   // 상위 컨테이너와 간격을 맞추고 싶으면 넘겨준다
   style?: object;
 };
@@ -29,10 +30,12 @@ export function TranslateButton({
   entityId,
   field,
   text,
-  targetLang = "en",
+  targetLang,
   style,
 }: Props) {
-  const { t } = useTranslation("translate");
+  const { t, locale } = useTranslation("translate");
+  const effectiveTarget: TargetLang =
+    targetLang ?? (locale === "ja" ? "ja" : "en");
   const [state, setState] = useState<State>({ kind: "idle" });
   const [showTranslated, setShowTranslated] = useState(false);
 
@@ -52,7 +55,13 @@ export function TranslateButton({
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ entityType, entityId, field, text, targetLang }),
+        body: JSON.stringify({
+          entityType,
+          entityId,
+          field,
+          text,
+          targetLang: effectiveTarget,
+        }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         translated?: string;
@@ -78,7 +87,7 @@ export function TranslateButton({
     } catch {
       setState({ kind: "error", message: t("error") });
     }
-  }, [entityType, entityId, field, text, targetLang, state, t]);
+  }, [entityType, entityId, field, text, effectiveTarget, state, t]);
 
   const label =
     state.kind === "pending"

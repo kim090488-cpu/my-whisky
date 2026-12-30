@@ -27,7 +27,7 @@ export async function generateMetadata({
     keywords: t("keywords").split(","),
     openGraph: {
       type: "website",
-      locale: locale === "ko" ? "ko_KR" : "en_US",
+      locale: locale === "ko" ? "ko_KR" : locale === "ja" ? "ja_JP" : "en_US",
       siteName: "ds.whiskey",
       title: t("rootTitle"),
       description: t("ogDescription"),
@@ -44,6 +44,7 @@ export async function generateMetadata({
       languages: {
         ko: "/",
         en: "/en",
+        ja: "/ja",
         "x-default": "/",
       },
     },
@@ -74,7 +75,8 @@ export default async function LocaleLayout({
             name: "ds.whiskey",
             alternateName: t("rootTitle"),
             url: "https://dswhiskey.com",
-            inLanguage: locale === "ko" ? "ko-KR" : "en-US",
+            inLanguage:
+              locale === "ko" ? "ko-KR" : locale === "ja" ? "ja-JP" : "en-US",
             potentialAction: {
               "@type": "SearchAction",
               target: {

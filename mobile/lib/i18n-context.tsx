@@ -40,7 +40,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       try {
         const saved = await AsyncStorage.getItem(STORAGE_KEY);
         const p: Preference =
-          saved === "ko" || saved === "en" || saved === "system" ? saved : "system";
+          saved === "ko" || saved === "en" || saved === "ja" || saved === "system"
+            ? saved
+            : "system";
         if (cancelled) return;
         setPreferenceState(p);
         const next = resolve(p);
